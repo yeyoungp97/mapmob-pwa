@@ -3290,6 +3290,120 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   .sample-kicker{ color: var(--ink-3); }
   .sample-confirm{ background: var(--ink); color: var(--bg); }
 
+  /* ---------- Home-screen backup notice (PWA standalone, 2026-12-26) ---------- */
+  /* Same dimmed scrim and warm card as the delete / sample dialogs, a touch
+     smaller and calmer. z-index 39: above the capture sheet (30) and those
+     dialogs (35 / 37), below the toast (40), the onboarding guide (50) and
+     the splash (60). Hidden with [hidden] until JS opens it. */
+  #pwaBackupLayer{
+    position: absolute;
+    inset: 0;
+    z-index: 39;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(env(safe-area-inset-top, 0px) + 20px) 20px calc(env(safe-area-inset-bottom, 0px) + 20px);
+    pointer-events: none;
+  }
+  #pwaBackupLayer.is-open{ pointer-events: auto; }
+  #pwaBackupBackdrop{
+    position: absolute;
+    inset: 0;
+    background: var(--backdrop);
+    opacity: 0;
+    transition: opacity .22s ease;
+  }
+  #pwaBackupLayer.is-open #pwaBackupBackdrop{ opacity: 1; }
+  #pwaBackupDialog{
+    position: relative;
+    z-index: 1;
+    width: min(340px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 22px 22px 14px;
+    border-radius: 24px;
+    border: 1px solid var(--line);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-float);
+    opacity: 0;
+    transform: scale(.92) translateY(6px);
+    transition: opacity .2s ease, transform .26s cubic-bezier(.22, 1, .36, 1);
+  }
+  #pwaBackupLayer.is-open #pwaBackupDialog{ opacity: 1; transform: scale(1) translateY(0); }
+  .bk-head{ display: flex; align-items: center; gap: 10px; }
+  .bk-ico{
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bk-ico svg{ width: 18px; height: 18px; display: block; }
+  .bk-kicker{ color: var(--ink-3); }
+  .bk-title{
+    margin: 13px 0 0;
+    font-size: 18px;
+    line-height: 1.36;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    color: var(--ink);
+  }
+  .bk-body{
+    margin: 10px 0 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bk-p{
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.56;
+    letter-spacing: -.005em;
+    color: var(--ink-2);
+  }
+  .bk-confirm{
+    display: block;
+    width: 100%;
+    height: 46px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 15px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: transform .15s ease, opacity .15s ease;
+  }
+  .bk-confirm:active{ transform: scale(.97); }
+  .bk-confirm:focus-visible{ outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+  .bk-link{
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    margin-top: 4px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .bk-link:active{ background: var(--surface-2); color: var(--ink); }
+  .bk-link:focus-visible{ outline: none; box-shadow: 0 0 0 2px var(--accent-soft); }
+  html[lang="ko"] .bk-title,
+  html[lang="ko"] .bk-p{
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
   .grabber{ width: 38px; height: 4px; border-radius: 2px; background: var(--surface-3); margin: 0 auto 14px; }
   .sheet-head{
     display: flex;
@@ -5651,7 +5765,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             <span class="pp-item-no" aria-hidden="true">2.1</span>
             <div class="pp-item-body">
               <div class="pp-k">Where it is kept</div>
-              <p class="pp-v">Thoughts, Trash and settings live in local storage: <code class="pp-key">mapmob:thought:</code> (photo ids only), <code class="pp-key">mapmob:trash:v1</code>, <code class="pp-key">mapmob:autoConnect:v1</code>, <code class="pp-key">mapmob:recentSearches:v1</code>, <code class="pp-key">mapmob:lang:v1</code>, <code class="pp-key">mapmob:tone:v1</code>, <code class="pp-key">mapmob:lastView:v1</code>, <code class="pp-key">mapmob:lastScreen:v1</code> (the screen you last had open and when). Attached photos are stored in this browser's IndexedDB (<code class="pp-key">mapmob-photos</code>), so they stay on this device only.</p>
+              <p class="pp-v">Thoughts, Trash and settings live in local storage: <code class="pp-key">mapmob:thought:</code> (photo ids only), <code class="pp-key">mapmob:trash:v1</code>, <code class="pp-key">mapmob:autoConnect:v1</code>, <code class="pp-key">mapmob:recentSearches:v1</code>, <code class="pp-key">mapmob:lang:v1</code>, <code class="pp-key">mapmob:tone:v1</code>, <code class="pp-key">mapmob:lastView:v1</code>, <code class="pp-key">mapmob:lastScreen:v1</code> (the screen you last had open and when), <code class="pp-key">mapmob_pwa_backup_notice_v1</code> (whether the home-screen backup notice was dismissed). Attached photos are stored in this browser's IndexedDB (<code class="pp-key">mapmob-photos</code>), so they stay on this device only.</p>
             </div>
           </div>
           <div class="pp-item">
@@ -6014,6 +6128,32 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
         <button class="del-cancel" id="sampleCancel" type="button">Cancel</button>
         <button class="del-confirm sample-confirm" id="sampleConfirm" type="button">Add sample thoughts</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Home-screen backup notice (PWA standalone only, 2026-12-26): shown once
+       when MapMob is opened from its home screen icon. iOS and Android get
+       their own wording from the user agent; another device gets the plain
+       browser-data line; the app language (ko / en) is followed. OK, the
+       backdrop or Escape saves mapmob_pwa_backup_notice_v1 = 1 and it never
+       opens again on this icon. The quiet second button runs the same
+       exportBackup() the Settings row does, then closes the notice. -->
+  <div id="pwaBackupLayer" role="dialog" aria-modal="true" aria-labelledby="pwaBackupTitle" aria-describedby="pwaBackupBody" aria-hidden="true" hidden>
+    <div id="pwaBackupBackdrop"></div>
+    <div id="pwaBackupDialog" role="document">
+      <div class="bk-head">
+        <span class="bk-ico" aria-hidden="true">
+          <svg class="ic icj" viewBox="0 0 24 24" stroke-width="1.8"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M4 14v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></svg>
+        </span>
+        <div class="micro bk-kicker" id="pwaBackupKicker">Backup reminder</div>
+      </div>
+      <h2 class="bk-title" id="pwaBackupTitle">Back up before clearing browser data</h2>
+      <div class="bk-body" id="pwaBackupBody">
+        <p class="bk-p" id="pwaBackupP1"></p>
+        <p class="bk-p" id="pwaBackupP2" hidden></p>
+      </div>
+      <button class="bk-confirm" id="pwaBackupOk" type="button">OK</button>
+      <button class="bk-link" id="pwaBackupExport" type="button">Go to backup (Export)</button>
     </div>
   </div>
 
@@ -9183,6 +9323,18 @@ var I18N = {
     sampleConfirmTitle: 'Fill with sample data?',
     sampleConfirmDesc: 'Add 12 sample thoughts across three themes: deep focus and rest, reading and writing, and everyday observation. They link and form insights right away, and you can delete them anytime. Your own thoughts stay as they are.',
     sampleConfirmAdd: 'Add sample thoughts',
+    /* home-screen backup notice (PWA standalone, 2026-12-26) */
+    pwaBackupKicker: 'Backup reminder',
+    pwaBackupOk: 'OK',
+    pwaBackupExport: 'Go to backup (Export)',
+    pwaBackupTitleIos: 'Back up before you delete the icon',
+    pwaBackupP1Ios: 'On iPhone, each home screen icon has its own separate storage. If you delete this icon, the thoughts and photos inside it are deleted with it, and adding it back starts empty. (It is separate from Safari browser data too.)',
+    pwaBackupP2Ios: 'Use Export in the menu to back up ahead of time whenever you need to.',
+    pwaBackupTitleAndroid: 'Back up before clearing data',
+    pwaBackupP1Android: 'Android usually shares storage with Chrome, but if you clear browser or app data or delete the installed web app, your thoughts and photos can disappear with it.',
+    pwaBackupP2Android: 'Back up important records ahead of time with Export in the menu.',
+    pwaBackupTitleOther: 'Back up before clearing browser data',
+    pwaBackupP1Other: 'All thoughts and photos are stored only in this browser on this device. Before clearing site data, back up with Export in the menu.',
     toastSamplesAdded: function(n){ return 'Added ' + n + ' sample thought' + (n === 1 ? '' : 's') + '. You can delete them anytime.'; },
     toastSamplesAllThere: 'All sample thoughts are already on your map.',
     settingsDeleteSubEmpty: 'No thoughts to delete',
@@ -9407,6 +9559,18 @@ var I18N = {
     sampleConfirmTitle: '샘플 데이터로 채울까요?',
     sampleConfirmDesc: '집중과 휴식, 독서와 글쓰기, 일상 관찰 — 세 갈래 예시 생각 12개를 추가해요. 바로 연결되고 인사이트가 만들어지며, 언제든 지울 수 있어요. 이미 가진 생각은 그대로 남아요.',
     sampleConfirmAdd: '예시 생각 추가',
+    /* 홈 화면 백업 안내 (PWA standalone, 2026-12-26) */
+    pwaBackupKicker: '백업 안내',
+    pwaBackupOk: '확인',
+    pwaBackupExport: '백업(내보내기)으로 이동',
+    pwaBackupTitleIos: '아이콘을 지우기 전에 백업해 주세요',
+    pwaBackupP1Ios: '아이폰은 홈 화면 아이콘마다 저장 공간을 따로 써요. 이 아이콘을 지우면 안에 있는 생각·사진도 함께 삭제되고, 다시 추가하면 빈 상태로 시작돼요. (사파리 브라우저 데이터와도 따로예요.)',
+    pwaBackupP2Ios: '필요할 때 메뉴의 내보내기로 미리 백업해 두세요.',
+    pwaBackupTitleAndroid: '데이터 삭제 전 백업을 권장해요',
+    pwaBackupP1Android: '안드로이드는 보통 크롬과 저장 공간을 함께 쓰지만, 브라우저·앱 데이터를 지우거나 설치된 웹 앱을 삭제하면 생각·사진이 함께 사라질 수 있어요.',
+    pwaBackupP2Android: '중요한 기록은 메뉴의 내보내기로 미리 백업해 두세요.',
+    pwaBackupTitleOther: '브라우저 데이터 삭제 전 백업해 주세요',
+    pwaBackupP1Other: '모든 생각·사진은 이 기기 브라우저에만 저장돼요. 사이트 데이터를 지우기 전에 메뉴의 내보내기로 백업해 두세요.',
     toastSamplesAdded: function(n){ return '예시 생각 ' + n + '개를 추가했어요. 언제든 지울 수 있어요.'; },
     toastSamplesAllThere: '예시 생각이 이미 다 있어요.',
     settingsDeleteSubEmpty: '삭제할 생각이 없어요',
@@ -9621,7 +9785,7 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">2.1</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">보관 장소</div>',
-      '              <p class="pp-v">이 앱의 로컬 저장소에 생각은 <code class="pp-key">mapmob:thought:</code> 아래(사진은 ID만), 휴지통은 <code class="pp-key">mapmob:trash:v1</code>, 자동 연결 스위치는 <code class="pp-key">mapmob:autoConnect:v1</code>, 최근 검색어는 <code class="pp-key">mapmob:recentSearches:v1</code>, 화면 언어는 <code class="pp-key">mapmob:lang:v1</code>, 색상 톤은 <code class="pp-key">mapmob:tone:v1</code>, 마지막으로 보던 화면(링/맵)은 <code class="pp-key">mapmob:lastView:v1</code>, 마지막으로 열어 둔 화면과 그 시각은 <code class="pp-key">mapmob:lastScreen:v1</code> 아래에 저장돼요. 첨부한 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에 보관되어 이 기기에만 남아요.</p>',
+      '              <p class="pp-v">이 앱의 로컬 저장소에 생각은 <code class="pp-key">mapmob:thought:</code> 아래(사진은 ID만), 휴지통은 <code class="pp-key">mapmob:trash:v1</code>, 자동 연결 스위치는 <code class="pp-key">mapmob:autoConnect:v1</code>, 최근 검색어는 <code class="pp-key">mapmob:recentSearches:v1</code>, 화면 언어는 <code class="pp-key">mapmob:lang:v1</code>, 색상 톤은 <code class="pp-key">mapmob:tone:v1</code>, 마지막으로 보던 화면(링/맵)은 <code class="pp-key">mapmob:lastView:v1</code>, 마지막으로 열어 둔 화면과 그 시각은 <code class="pp-key">mapmob:lastScreen:v1</code>, 홈 화면 백업 안내를 닫은 기록은 <code class="pp-key">mapmob_pwa_backup_notice_v1</code> 아래에 저장돼요. 첨부한 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에 보관되어 이 기기에만 남아요.</p>',
       '            </div>',
       '          </div>',
       '          <div class="pp-item">',
@@ -10527,6 +10691,15 @@ function cacheEls(){
   el.photoLightboxClose = $('photoLightboxClose');
   el.splashScreen = $('splashScreen');
   el.onboardingOverlay = $('onboardingOverlay');
+  el.pwaBackupLayer = $('pwaBackupLayer');
+  el.pwaBackupBackdrop = $('pwaBackupBackdrop');
+  el.pwaBackupDialog = $('pwaBackupDialog');
+  el.pwaBackupKicker = $('pwaBackupKicker');
+  el.pwaBackupTitle = $('pwaBackupTitle');
+  el.pwaBackupP1 = $('pwaBackupP1');
+  el.pwaBackupP2 = $('pwaBackupP2');
+  el.pwaBackupOk = $('pwaBackupOk');
+  el.pwaBackupExport = $('pwaBackupExport');
   el.obSkip = $('obSkip');
   el.obViewport = $('obViewport');
   el.obTrack = $('obTrack');
@@ -13593,6 +13766,7 @@ function setView(v, fromBoot){
   if (v !== 'list') MM_EMPTY.search = false;
   if (!fromBoot) saveLastScreen();
   mmFlowSync();
+  if (!fromBoot && v !== 'list') pwaBackupNoticeSchedule();
 }
 
 /* ---------- view transform ---------- */
@@ -16085,6 +16259,8 @@ function closeDetail(){
   closePhotoLightbox();
   hideDeleteLayerNow();
   unpushDetail();
+  /* Back on the home screen after the thought screen slides away. */
+  pwaBackupNoticeSchedule(PWA_BACKUP_AFTER_MOVE_MS);
 }
 
 function startEdit(){
@@ -16378,6 +16554,8 @@ function finishDrawerClose(){
   if (DRAW.closeTimer){ clearTimeout(DRAW.closeTimer); DRAW.closeTimer = 0; }
   DRAW.closeToken = null;
   if (el.drawerLayer) el.drawerLayer.hidden = true;
+  /* The drawer is gone: the home screen is back in front. */
+  pwaBackupNoticeSchedule();
 }
 
 function closeDrawer(){
@@ -17835,6 +18013,8 @@ function closeMenuView(ctl){
   ctl.view.classList.remove('open');
   ctl.view.setAttribute('aria-hidden', 'true');
   syncPushDim();
+  /* Back on the home screen once the page slides away. */
+  pwaBackupNoticeSchedule(PWA_BACKUP_AFTER_MOVE_MS);
   if (!anim) return;
   waapiStart(ctl.view, key, [
     { transform: fromT },
@@ -18353,6 +18533,9 @@ function bindEvents(){
       return openOnboarding();
     });
   }
+  if (el.pwaBackupOk && el.pwaBackupOk.addEventListener) el.pwaBackupOk.addEventListener('click', onPwaBackupOkTap);
+  if (el.pwaBackupExport && el.pwaBackupExport.addEventListener) el.pwaBackupExport.addEventListener('click', onPwaBackupExportTap);
+  if (el.pwaBackupBackdrop && el.pwaBackupBackdrop.addEventListener) el.pwaBackupBackdrop.addEventListener('click', onPwaBackupOkTap);
   if (el.obNext && el.obNext.addEventListener) el.obNext.addEventListener('click', onObNextTap);
   if (el.obSkip && el.obSkip.addEventListener) el.obSkip.addEventListener('click', onObSkipTap);
   if (el.obDots && el.obDots.addEventListener) el.obDots.addEventListener('click', onObDotTap);
@@ -18373,6 +18556,7 @@ function bindEvents(){
     document.addEventListener('error', onPhotoImgError, true);
     document.addEventListener('keydown', function(e){
       if (!e || e.key !== 'Escape') return;
+      if (PWA_NOTICE.open){ closePwaBackupNotice(true); return; }
       if (PHOTO_LIGHT.open){ closePhotoLightbox(); return; }
       if (SAMPLE_UI.open){ closeSampleConfirm(); return; }
       if (el.deleteLayer && !el.deleteLayer.hidden){ closeDeleteConfirm(); return; }
@@ -18853,6 +19037,8 @@ function hideSplashNow(){
 }
 function afterSplash(){
   openPendingGuide();
+  /* The cover is gone: show the notice only if the home screen itself is in front. */
+  pwaBackupNoticeSchedule();
 }
 /* The one place the auto guide opens: from finishSplash while the cover is
    still opaque, or from hideSplashNow should the cover ever leave without a
@@ -18968,6 +19154,8 @@ function closeOnboarding(markDone){
     if (ONB.closeToken !== token) return;
     ONB.closing = false;
     node.hidden = true;
+    /* The home screen is back under the guide: the backup notice may come up now. */
+    pwaBackupNoticeSchedule();
   }, ONB_CLOSE_MS);
   return true;
 }
@@ -19052,6 +19240,155 @@ function onObUp(e){
   if (target < 0) target = 0;
   if (target > 2) target = 2;
   goObSlide(target);
+}
+
+/* ---------- Home-screen backup notice (PWA standalone, 2026-12-26) ---------- */
+/* One small card, shown once when MapMob is opened from its home screen icon
+   (a standalone web app) and the plain home screen is up. It speaks to the
+   device it is on: an iPhone home screen icon keeps its own storage, so
+   deleting the icon deletes the thoughts inside it; on Android clearing
+   browser/app data or uninstalling the web app can do the same. While the
+   onboarding guide is up the notice waits — it opens only after the guide
+   closes and the home screen shows. OK, the backdrop or Escape saves
+   mapmob_pwa_backup_notice_v1 = 1 so it never opens again on this icon, and
+   the quiet Export button runs exportBackup() like Settings -> Export thoughts.
+   A plain browser tab (not standalone) never sees it. */
+var PWA_BACKUP_KEY = 'mapmob_pwa_backup_notice_v1';
+var PWA_BACKUP_DELAY_MS = 450;       /* beat after the home screen is revealed */
+var PWA_BACKUP_AFTER_MOVE_MS = 560;  /* after a 500ms close of a page over home */
+var PWA_BACKUP_CLOSE_MS = 260;       /* card fade-out, then the layer is hidden */
+var PWA_NOTICE = { open: false, shown: false, platform: 'other', timer: 0, schedToken: 0, closeTimer: 0, closeToken: null, openToken: 0 };
+
+function pwaIsStandalone(){
+  try {
+    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    if (typeof navigator !== 'undefined' && navigator.standalone === true) return true;
+  } catch (e) {}
+  return false;
+}
+function pwaDetectOS(){
+  try {
+    var nav = (typeof navigator !== 'undefined') ? navigator : null;
+    if (!nav) return 'other';
+    var ua = String(nav.userAgent || '');
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+    /* iPadOS in desktop mode reports a Mac platform with touch. */
+    if (nav.platform === 'MacIntel' && Number(nav.maxTouchPoints) > 1) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+  } catch (e) {}
+  return 'other';
+}
+function pwaBackupNoticeSeen(){
+  try { return store.getItem(PWA_BACKUP_KEY) === '1'; } catch (e) { return false; }
+}
+function markPwaBackupNoticeSeen(){
+  try { store.setItem(PWA_BACKUP_KEY, '1'); } catch (e) {}
+}
+/* True only while the plain home screen (Ring or Map) is what is showing:
+   no onboarding guide, thought screen, search list, capture sheet, menu page,
+   drawer, all-thoughts sheet or dialog over it. */
+function pwaHomeScreenShowing(){
+  if (typeof state === 'undefined' || !state) return false;
+  if (ONB.open || ONB.autoPending || ONB.closing) return false;
+  if (SPLASH.active) return false;
+  if (PWA_NOTICE.open) return false;
+  if (state.detailId || state.sheetOpen || state.deleteConfirm) return false;
+  if (state.view === 'list') return false;
+  if (DRAW.open || SETTINGS.open || ABOUT.open || PRIVACY.open || TRASH.open || IMPORT.open) return false;
+  if (el.drawerLayer && !el.drawerLayer.hidden) return false;
+  if (ALLT.open || PHOTO_LIGHT.open || SAMPLE_UI.open) return false;
+  return true;
+}
+/* Called from every place the home screen comes into view (boot, the guide
+   closing, a page sliding away, the drawer leaving). One timer at a time; at
+   fire time the home screen must really be in front, or nothing opens and the
+   next home entry asks again. */
+function pwaBackupNoticeSchedule(delay){
+  try {
+    if (PWA_NOTICE.shown || PWA_NOTICE.open) return false;
+    if (!pwaIsStandalone() || pwaBackupNoticeSeen()) return false;
+    if (ONB.open || ONB.autoPending || ONB.closing) return false;
+    if (PWA_NOTICE.timer) return true;
+    var wait = (typeof delay === 'number' && isFinite(delay)) ? delay : PWA_BACKUP_DELAY_MS;
+    if (wait < 0) wait = 0;
+    var token = ++PWA_NOTICE.schedToken;
+    PWA_NOTICE.timer = setTimeout(function(){
+      PWA_NOTICE.timer = 0;
+      if (token !== PWA_NOTICE.schedToken) return;
+      if (!pwaHomeScreenShowing()) return;
+      openPwaBackupNotice();
+    }, wait);
+    return true;
+  } catch (e) { return false; }
+}
+function pwaBackupNoticeCancel(){
+  PWA_NOTICE.schedToken++;
+  if (PWA_NOTICE.timer){ clearTimeout(PWA_NOTICE.timer); PWA_NOTICE.timer = 0; }
+}
+function renderPwaBackupNotice(){
+  var suffix = (PWA_NOTICE.platform === 'ios') ? 'Ios' : (PWA_NOTICE.platform === 'android' ? 'Android' : 'Other');
+  if (el.pwaBackupKicker) el.pwaBackupKicker.textContent = t('pwaBackupKicker');
+  if (el.pwaBackupTitle) el.pwaBackupTitle.textContent = t('pwaBackupTitle' + suffix);
+  if (el.pwaBackupP1) el.pwaBackupP1.textContent = t('pwaBackupP1' + suffix);
+  if (el.pwaBackupP2){
+    var p2 = (suffix === 'Other') ? '' : t('pwaBackupP2' + suffix);
+    el.pwaBackupP2.textContent = p2;
+    el.pwaBackupP2.hidden = !p2;
+  }
+  if (el.pwaBackupOk) el.pwaBackupOk.textContent = t('pwaBackupOk');
+  if (el.pwaBackupExport) el.pwaBackupExport.textContent = t('pwaBackupExport');
+}
+function openPwaBackupNotice(){
+  if (!el.pwaBackupLayer || PWA_NOTICE.open) return false;
+  var layer = el.pwaBackupLayer;
+  pwaBackupNoticeCancel();
+  PWA_NOTICE.platform = pwaDetectOS();
+  PWA_NOTICE.open = true;
+  PWA_NOTICE.shown = true;
+  if (PWA_NOTICE.closeTimer){ clearTimeout(PWA_NOTICE.closeTimer); PWA_NOTICE.closeTimer = 0; }
+  PWA_NOTICE.closeToken = null;
+  renderPwaBackupNotice();
+  if (layer.classList) layer.classList.remove('is-open');
+  layer.hidden = false;
+  layer.setAttribute('aria-hidden', 'false');
+  void layer.offsetWidth;
+  var token = ++PWA_NOTICE.openToken;
+  nextFrame(function(){
+    if (token !== PWA_NOTICE.openToken || !PWA_NOTICE.open) return;
+    if (layer.classList) layer.classList.add('is-open');
+    try { if (el.pwaBackupOk && el.pwaBackupOk.focus) el.pwaBackupOk.focus(); } catch (e) {}
+  });
+  return true;
+}
+function closePwaBackupNotice(markSeen){
+  if (!PWA_NOTICE.open) return false;
+  if (markSeen !== false) markPwaBackupNoticeSeen();
+  PWA_NOTICE.open = false;
+  PWA_NOTICE.openToken++;
+  var layer = el.pwaBackupLayer;
+  if (layer){
+    if (layer.classList) layer.classList.remove('is-open');
+    layer.setAttribute('aria-hidden', 'true');
+  }
+  if (PWA_NOTICE.closeTimer){ clearTimeout(PWA_NOTICE.closeTimer); PWA_NOTICE.closeTimer = 0; }
+  var token = {};
+  PWA_NOTICE.closeToken = token;
+  PWA_NOTICE.closeTimer = setTimeout(function(){
+    PWA_NOTICE.closeTimer = 0;
+    if (PWA_NOTICE.open || PWA_NOTICE.closeToken !== token) return;
+    PWA_NOTICE.closeToken = null;
+    if (layer) layer.hidden = true;
+  }, PWA_BACKUP_CLOSE_MS);
+  return true;
+}
+function onPwaBackupOkTap(e){
+  if (e && e.preventDefault) e.preventDefault();
+  return closePwaBackupNotice(true);
+}
+function onPwaBackupExportTap(e){
+  if (e && e.preventDefault) e.preventDefault();
+  closePwaBackupNotice(true);
+  try { return exportBackup(); } catch (err) { return 'none'; }
 }
 
 function boot(){
@@ -19156,6 +19493,9 @@ function boot(){
   /* Reopen the screen left open when the app was put away (within 30 min):
      instant, no push animation. A detail whose thought is gone stays home. */
   if (lastTarget) restoreLastScreen(lastTarget);
+  /* Home-screen web app (standalone): the one-time backup notice, once the home
+     screen is really showing (it waits while the guide or a restored screen is up). */
+  pwaBackupNoticeSchedule();
   /* Saved photos live in this browser's IndexedDB: read them into MEDIA.mem
      now and redraw a thought screen that was just restored, so its photos
      appear the moment they are available. */
