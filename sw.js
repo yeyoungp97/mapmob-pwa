@@ -4,10 +4,13 @@
  * - Same-origin GET only: network-first, so a new deploy shows on the next
  *   open; when offline the cached copy answers instead.
  * - Cross-origin requests and non-GET requests are left untouched.
+ * - Google Analytics (googletagmanager.com gtag.js, google-analytics.com
+ *   beacons) is never cached and never answered from the cache: those hosts
+ *   are named explicitly below and passed straight through to the network.
  * - Every path is relative to this file, so the same worker works at the
  *   site root and under a sub-path such as https://<id>.github.io/<repo>/.
  */
-var VERSION = 'mapmob-pwa-v1';
+var VERSION = 'mapmob-pwa-v2';
 var PRECACHE = [
   './',
   './index.html',
@@ -41,6 +44,10 @@ self.addEventListener('fetch', function (event) {
   if (req.method !== 'GET') return;
   var url;
   try { url = new URL(req.url); } catch (e) { return; }
+  /* Google Analytics: network passthrough only — never respondWith, never
+     cache.put, never a cached answer when offline. */
+  var host = String(url.hostname || '').toLowerCase();
+  if (/(^|\.)googletagmanager\.com$/.test(host) || /(^|\.)google-analytics\.com$/.test(host) || /(^|\.)analytics\.google\.com$/.test(host)) return;
   if (url.origin !== self.location.origin) return;
   event.respondWith(
     fetch(req).then(function (res) {

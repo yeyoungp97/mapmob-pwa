@@ -15,7 +15,8 @@
 | `icons/icon-512.png` | PWA 아이콘 (512×512) |
 | `icons/icon-512-maskable.png` | 안드로이드 적응형 아이콘 (512×512, 안전 영역 패딩) |
 
-- **서버(Python/Flask) 없음**: 생각·설정은 브라우저 `localStorage`, 사진은 같은 브라우저의 `IndexedDB`(`mapmob-photos`)에 저장됩니다. 사진을 포함한 어떤 데이터도 외부로 전송되지 않습니다.
+- **서버(Python/Flask) 없음**: 생각·설정은 브라우저 `localStorage`, 사진은 같은 브라우저의 `IndexedDB`(`mapmob-photos`)에 저장됩니다. 생각 원문·검색어·사진은 어디로도 전송되지 않습니다. `index.html`에 GA4 측정 ID가 설정되어 있으면 **익명 이용 이벤트**(버튼·흐름 이름과 횟수 구간 같은 작은 값)만 Google Analytics 4로 전송됩니다.
+- **의견 링크(Tally)**: 왼쪽 서랍의 `개선 요청하기`(Send feedback)에 더해, 인사이트 카드를 펼친 목록 맨 아래에 작은 한 줄 `의견 남기기`(Share feedback) 링크가 있습니다. 둘 다 `https://tally.so/r/M15EQ8`을 새 탭으로 엽니다.
 - 모든 경로가 `./` 상대 경로라서 `https://<아이디>.github.io/<저장소>/` 같은 **하위 경로에서도 그대로 동작**합니다.
 - 올리기 전에 `PWA_DEPLOY/` 밖의 `miniapps/mapmob/`(스토어판)과 `miniapps/mapmob-full/`(피클 미니앱 원본)은 건드리지 않았습니다.
 
@@ -63,7 +64,15 @@
 - 데이터는 **기기·브라우저마다 따로** 저장됩니다(계정·동기화 없음). 다른 기기에서 열면 빈 지도로 시작합니다.
 - 브라우저의 **사이트 데이터 삭제**로 생각과 사진이 모두 지워집니다. 옮기거나 남기려면 **설정 → 생각 내보내기**로 `.json` 파일을 받아 두세요.
 - 앱을 고쳐 `index.html`을 다시 올리면, 다음 방문 때 새 버전이 표시됩니다(네트워크 우선, 오프라인일 때만 캐시 사용).
-- 이 배포판의 9조항 개인정보 처리방침은 서버 없는 로컬 저장(IndexedDB) 기준으로 문구가 맞춰져 있습니다.
+- 이 배포판의 9조항 개인정보 처리방침은 서버 없는 로컬 저장(IndexedDB) + Google Analytics 4 익명 이용 통계 기준으로 문구가 맞춰져 있습니다.
+
+## 익명 이용 통계 (GA4) — 켜기/끄기
+
+- 측정 ID는 `index.html`의 `<script data-ga4>` 안 **`const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK';`** 한 줄에 있습니다(현재 GA4 직접 태그 `G-TKH7QND9YK` 연결됨. GTM 컨테이너 `GTM-…`가 아님).
+- 이 값을 `''`로 비우면 외부 스크립트를 아예 불러오지 않아 요청 0건·에러 0건으로 통계가 꺼집니다.
+- 값이 들어 있으면 `https://www.googletagmanager.com/gtag/js?id=G-TKH7QND9YK`를 불러오고 `anonymize_ip: true`, `allow_google_signals: false`, `allow_ad_personalization_signals: false`로 동작합니다.
+- 이벤트는 화이트리스트(`mmTrack`)를 통과한 이름과 값만 전송합니다: 이벤트 이름, 횟수 구간(`0`·`1-3`·`4+`), 사진 첨부 여부(true/false), 입력 모드(`auto`·`sentence`·`paragraph`), 화면 언어(`ko`·`en`), 색상 톤, 화면 이동 `from → to` 같은 비식별 값뿐이며 **메모 원문·검색어·사진·이메일은 절대 전송하지 않습니다.**
+- `sw.js`(v2)는 `googletagmanager.com`·`google-analytics.com` 요청을 캐시하지 않고 네트워크로만 통과시킵니다.
 
 ## 로컬에서 미리 보기
 

@@ -15,6 +15,105 @@
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <title>MapMob</title>
+<!-- GA4 anonymous usage statistics (PWA only).
+     The ONE line to change is GA4_MEASUREMENT_ID: a GA4 Measurement ID
+     (G-XXXXXXXXXX, not a GTM container ID). While it is empty no external
+     script is loaded and no request leaves the page; with a valid ID the
+     gtag.js loader is added and anonymous events are sent. mmTrack() accepts
+     only the event names and parameter values in SPEC below: thought text,
+     search terms, photos and any other typed content can never be attached
+     to an event. -->
+<script data-ga4>
+const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (G-XXXXXXXXXX); '' = off */
+(function(){
+  var id = '';
+  try { id = String(GA4_MEASUREMENT_ID || '').replace(/^\s+|\s+$/g, ''); } catch (e) { id = ''; }
+  var valid = /^G-[A-Za-z0-9]{4,20}$/.test(id);
+  window.MAPMOB_GA4 = { active: valid, id: valid ? id : '' };
+  if (valid){
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', id, {
+      anonymize_ip: true,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false
+    });
+    try {
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+      s.setAttribute('data-ga4-loader', '');
+      (document.head || document.documentElement).appendChild(s);
+    } catch (e) {}
+  }
+  /* Whitelist: event name -> allowed parameters. 'bool' means true/false; an
+     array is the exact set of values the parameter may take. Anything not in
+     this table is dropped before gtag sees it (event or parameter), so a
+     thought's text, a search term or a photo can never travel as an event
+     parameter even by mistake. */
+  var SPEC = {
+    thought_add: { has_photo: 'bool', mode: ['auto', 'sentence', 'paragraph'], lang: ['ko', 'en'] },
+    view_switch: { target: ['ring', 'map'] },
+    insight_open: { level: ['group', 'sub'], snap: [1, 2] },
+    search_run: { result_count_bucket: ['0', '1-3', '4+'] },
+    search_zero_results: { result_count_bucket: ['0'] },
+    export_thoughts: { count_bucket: ['0', '1-3', '4+'] },
+    import_thoughts: { count_bucket: ['0', '1-3', '4+'] },
+    pwa_install_prompt: {},
+    pwa_installed: {},
+    tally_feedback_click: { location: ['drawer', 'home_or_insight'] },
+    lang_switch: { lang: ['ko', 'en'] },
+    theme_switch: { tone: ['default', 'primary', 'vivid'] },
+    sample_data_load: { count_bucket: ['0', '1-3', '4+'] },
+    onboarding_step: { step: [1, 2, 3], is_first_visit: 'bool' },
+    onboarding_skip: { step: [1, 2, 3] },
+    onboarding_complete: { is_first_visit: 'bool' },
+    first_action: { action: ['add_sheet_open', 'sample_load', 'view_map', 'search_open', 'menu_open', 'tally_feedback'] },
+    add_sheet_open: { thought_count_bucket: ['0', '1-3', '4+'] },
+    add_sheet_abandon: { had_text: 'bool', thought_count_bucket: ['0', '1-3', '4+'] },
+    empty_state_seen: { view: ['ring', 'map', 'search', 'all_thoughts'] },
+    flow_transition: { from: ['ring', 'map', 'insight', 'add', 'search', 'detail', 'all_thoughts', 'menu', 'settings', 'about', 'trash', 'import'], to: ['ring', 'map', 'insight', 'add', 'search', 'detail', 'all_thoughts', 'menu', 'settings', 'about', 'trash', 'import'] }
+  };
+  function mmClean(name, params){
+    var rule = SPEC[name];
+    if (!rule) return null;
+    var out = {};
+    for (var k in rule){
+      if (!Object.prototype.hasOwnProperty.call(rule, k)) continue;
+      var allow = rule[k];
+      var v = params ? params[k] : undefined;
+      if (allow === 'bool'){ out[k] = !!v; continue; }
+      var ok = false;
+      for (var i = 0; i < allow.length; i++){ if (allow[i] === v){ ok = true; break; } }
+      if (!ok) return null;
+      out[k] = v;
+    }
+    return out;
+  }
+  /* Send one anonymous event. No window.gtag (no measurement ID configured,
+     and no test mock) means a silent no-op: no error, no request. */
+  window.mmTrack = function(name, params){
+    try {
+      if (typeof window === 'undefined' || typeof window.gtag !== 'function') return false;
+      var clean = mmClean(name, params);
+      if (!clean) return false;
+      window.gtag('event', name, clean);
+      return true;
+    } catch (e) { return false; }
+  };
+  window.mmCountBucket = function(n){
+    n = Number(n) || 0;
+    return n <= 0 ? '0' : (n <= 3 ? '1-3' : '4+');
+  };
+  /* PWA install funnel: beforeinstallprompt fires when the app can be
+     installed, appinstalled when the person finishes installing. */
+  if (window.addEventListener){
+    window.addEventListener('beforeinstallprompt', function(){ window.mmTrack('pwa_install_prompt', {}); });
+    window.addEventListener('appinstalled', function(){ window.mmTrack('pwa_installed', {}); });
+  }
+})();
+</script>
 <!-- Splash gate: a tiny synchronous script that runs before the stylesheet is parsed,
      and the ONE master switch for the splash cover (ENABLE_SPLASH).
      · ENABLE_SPLASH = false (2026-12-23, option 1 — the mini-app build): .is-nosplash is
@@ -1080,6 +1179,26 @@
      the way into the thought (drawn 9.19px tall, 11.19px wide, 1.2px line). */
   .is-chev svg{ width: 16px; height: 16px; display: block; }
   .is-item:active{ background: var(--surface-2); }
+  /* One quiet feedback line at the foot of the expanded insight list: muted
+     ink, centred under the rows, only reachable while the list is open. */
+  .is-fb{
+    display: flex;
+    justify-content: center;
+    padding: 2px 0 calc(env(safe-area-inset-bottom, 0px) + 14px);
+  }
+  .is-fb-link{
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .02em;
+    color: var(--ink-3);
+    text-decoration: none;
+  }
+  .is-fb-link:active{ background: var(--surface-2); color: var(--ink-2); }
 
   /* ---------- All Thoughts sheet (the ring centre's list) ---------- */
   /* The layer covers the whole screen but only takes touches while it is
@@ -5122,6 +5241,13 @@
           <div class="is-list-wrap" id="insightListWrap">
             <div class="micro is-list-lab" id="insightListLab"></div>
             <div class="is-list" id="insightList"></div>
+            <!-- Tally feedback: one quiet line under the expanded list (the
+                 drawer's own Send feedback stays where it was). -->
+            <div class="is-fb" id="insightFeedbackRow">
+              <a class="is-fb-link" id="insightFeedback" href="https://tally.so/r/M15EQ8" target="_blank" rel="noopener">
+                <span class="is-fb-label">Share feedback</span>
+              </a>
+            </div>
           </div>
         </div>
       </section>
@@ -5476,7 +5602,7 @@
           </div>
         </div>
 
-        <p class="pp-intro">This policy states, article by article, what MapMob processes and why, how long it keeps it, whether it goes to anyone else, and what you can do about it. MapMob has no account. Your thoughts, links and settings stay in this app's local storage; attached photos are stored only in this browser (IndexedDB, mapmob-photos) and never leave your device.</p>
+        <p class="pp-intro">This policy states, article by article, what MapMob processes and why, how long it keeps it, whether it goes to anyone else, and what you can do about it. MapMob has no account. Your thoughts, links and settings stay in this app's local storage; attached photos are stored only in this browser (IndexedDB, mapmob-photos) and never leave your device. The only thing that can leave it is anonymous usage statistics — event names and small counts, never what you write (6.1).</p>
 
         <article class="pp-art">
           <div class="pp-art-head">
@@ -5510,7 +5636,7 @@
                 <span class="pp-chip">Payment information</span>
                 <span class="pp-chip">Location</span>
                 <span class="pp-chip">Device identifiers</span>
-                <span class="pp-chip">Behavioral analytics</span>
+                <span class="pp-chip">Advertising ID</span>
               </div>
             </div>
           </div>
@@ -5539,7 +5665,7 @@
             <span class="pp-item-no" aria-hidden="true">2.3</span>
             <div class="pp-item-body">
               <div class="pp-k">Photos in this browser</div>
-              <p class="pp-v">Attached photos are stored only in this browser's IndexedDB (mapmob-photos); there is no server copy, no cloud sync, no backup service and no analytics log. Thought text, links and settings stay in the app's local storage, and nothing is sent to any server.</p>
+              <p class="pp-v">Attached photos are stored only in this browser's IndexedDB (mapmob-photos); there is no server copy, no cloud sync and no backup service. Thought text, search terms, photos, links and settings stay in the app's local storage and are never sent anywhere. The only thing that leaves the device is the anonymous usage statistics in 6.1.</p>
             </div>
           </div>
         </article>
@@ -5553,21 +5679,21 @@
             <span class="pp-item-no" aria-hidden="true">3.1</span>
             <div class="pp-item-body">
               <div class="pp-k">Third-party sharing</div>
-              <p class="pp-v">None. No thought, keyword, photo or preference is sold, rented, shared with or transmitted to a third party, for any purpose. Attached photos stay in your browser and are never transmitted to anyone.</p>
+              <p class="pp-v">No thought, keyword, search term, photo or preference is sold, rented, shared with or transmitted to anyone, for any purpose. Attached photos stay in your browser and are never transmitted to anyone. The one external service is Google Analytics 4 (Google LLC), which receives only the anonymous usage events described in 6.1: an event name and a small value such as a count range, a mode or a language.</p>
             </div>
           </div>
           <div class="pp-item">
             <span class="pp-item-no" aria-hidden="true">3.2</span>
             <div class="pp-item-body">
               <div class="pp-k">External processors &amp; SDKs</div>
-              <p class="pp-v">None. This app runs no analytics, crash-reporting, advertising or attribution SDK, and embeds no third-party code of any kind.</p>
+              <p class="pp-v">Google Analytics 4 (Google LLC) is the only external service. When a measurement ID is configured, the app loads gtag.js from googletagmanager.com and sends anonymous event names with small non-identifying values: an event type, a count range, whether a photo was attached (yes/no), a split mode, the interface language or the color tone. It never receives thought text, search terms, photos, a name, an email or any account data. IP anonymization is requested, and Google Signals and ad personalization are turned off. No crash-reporting, advertising or attribution SDK is used. When no measurement ID is configured, nothing is loaded at all.</p>
             </div>
           </div>
           <div class="pp-item">
             <span class="pp-item-no" aria-hidden="true">3.3</span>
             <div class="pp-item-body">
               <div class="pp-k">What you send yourself</div>
-              <p class="pp-v">Data leaves only when you send it. Export thoughts writes a .json file and hands it to your device's share sheet; ⋯ → Share passes on what is saved here to the people you invite. Both start from your tap, and what they send goes where you send it.</p>
+              <p class="pp-v">Data leaves when you send it or through the anonymous events in 6.1. Export thoughts writes a .json file and hands it to your device's share sheet; ⋯ → Share passes on what is saved here to the people you invite. Send feedback opens a Tally form (tally.so) in a new tab; what you type there is sent to Tally only when you submit it. Each starts from your tap, and what it sends goes where you send it.</p>
             </div>
           </div>
         </article>
@@ -5644,21 +5770,21 @@
             <span class="pp-item-no" aria-hidden="true">6.1</span>
             <div class="pp-item-body">
               <div class="pp-k">Cookies</div>
-              <p class="pp-v">None. MapMob sets no cookie, no tracking pixel and no advertising identifier.</p>
+              <p class="pp-v">MapMob itself sets no cookie and no advertising identifier, and no tracking pixel is used. For the anonymous usage statistics, Google Analytics 4 may set its own first-party cookies in this browser (_ga, _ga_…) to tell one visit from another. You can clear them with this site's data or block them in the browser; the app works the same. If no measurement ID is configured, no analytics cookie is set.</p>
             </div>
           </div>
           <div class="pp-item">
             <span class="pp-item-no" aria-hidden="true">6.2</span>
             <div class="pp-item-body">
               <div class="pp-k">Profiling &amp; trackers</div>
-              <p class="pp-v">No behavioral profiling, no cross-site tracking, no fingerprinting: what you write is never read to build a profile.</p>
+              <p class="pp-v">No behavioral profiling, no cross-site tracking, no fingerprinting: what you write is never read to build a profile. The anonymous events carry no text and are not used for ads; Google Signals and ad personalization are off.</p>
             </div>
           </div>
           <div class="pp-item">
             <span class="pp-item-no" aria-hidden="true">6.3</span>
             <div class="pp-item-body">
               <div class="pp-k">The only store</div>
-              <p class="pp-v">Essential storage is all MapMob keeps — your thoughts and settings in this app's local browser storage, attached photos in this browser's IndexedDB (mapmob-photos), the Trash of deleted thoughts, and the preference keys named in Article 2. Clearing it is described in Article 4.</p>
+              <p class="pp-v">Essential storage is all MapMob keeps — your thoughts and settings in this app's local browser storage, attached photos in this browser's IndexedDB (mapmob-photos), the Trash of deleted thoughts, and the preference keys named in Article 2. When usage statistics are on, the Google Analytics cookies named in 6.1 may also be stored. Clearing them is described in Article 4 and in your browser's site-data settings.</p>
             </div>
           </div>
         </article>
@@ -5672,7 +5798,7 @@
             <span class="pp-item-no" aria-hidden="true">7.1</span>
             <div class="pp-item-body">
               <div class="pp-k">Isolation</div>
-              <p class="pp-v">Thoughts and photos stay in this browser's own local storage inside the device's app sandbox. MapMob makes no network connection, keeps no stored credential and has no remote access path.</p>
+              <p class="pp-v">Thoughts and photos stay in this browser's own local storage inside the device's app sandbox. The only network requests MapMob makes are loading Google Analytics 4 and sending its anonymous events (6.1); no thought text, search term or photo is included. It keeps no stored credential and has no remote access path.</p>
             </div>
           </div>
           <div class="pp-item">
@@ -6161,9 +6287,51 @@ var STOP = makeSet([
   '이나','이나마','그는','그가','그를','그에게','그의','그와','그도','그만','그녀','그녀는','그들','그들이','그들을','그들에게','너','너를','너에게',
   '새로운','새롭다','새로워','오래','오랫동안','매일','이번','저번','다음','지난','이날','그날','갑자기','천천히','빨리','열심히','조용히','가만히','다행히',
   '비로소','마침','반드시','겨우','마치','무려','불과','오직','비록','설령','설사','가령','제발','부디','어서','얼른','당장','즉각','예뻐','예뻐요',
-  '귀여워','귀여워요','재미있어','재미없어','새로'
+  '귀여워','귀여워요','재미있어','재미없어','새로',
+  /* Demonstratives and bound nouns that were still missing */
+  '저곳','대로','리','채','듯','터','점','이','그','저','이것저것','이런저런','이래저래','것들',
+  /* 2026-12-26 — 지시대명사·지시관형사·지시부사·의존명사와 조사/어미 결합형.
+     한 음절 의존명사(것·수·데·바·줄·리·때·곳·쪽·뿐·채·듯·터·점·등·중·거·건·게)는
+     stripKo가 두 글자 이상일 때만 조사를 떼므로 '것이·것은·것을·수가·데는·줄을'
+     같은 꼬리 형태를 여기에 직접 넣는다. 정확한 토큰 일치로만 걸러 일반 명사
+     (정리·관리·데이터·리서치·디자인·점수·관점·수도·수로·때로…)는 그대로 둔다. */
+  '이','그','저','이것','그것','저것','이거','그거','저거','이곳','그곳','저곳','여기','거기','저기',
+  '이것이','이것은','이것을','이것도','이것만','이것의','이것과','이것으로','이것부터','이것까지','이것처럼','이것보다','이것에',
+  '그것이','그것은','그것을','그것도','그것만','그것의','그것과','그것으로','그것부터','그것까지','그것처럼','그것보다','그것에',
+  '저것이','저것은','저것을','저것도','저것만','저것의','저것과','저것으로','저것부터','저것까지','저것처럼','저것보다','저것에',
+  '이거는','이거를','이거도','이거만','이거의','이거로','이게','이건',
+  '그거는','그거를','그거도','그거만','그거의','그거로','그게','그건',
+  '저거는','저거를','저거도','저거만','저거의','저거로','저게','저건',
+  '이곳은','이곳이','이곳을','이곳에','이곳도','이곳만','이곳으로',
+  '그곳은','그곳이','그곳을','그곳에','그곳도','그곳만','그곳으로',
+  '저곳은','저곳이','저곳을','저곳에','저곳도','저곳만','저곳으로',
+  '여기는','여기에','여기로','여기도','여기만','여기까지','여기부터','여기서는','여기서도','여기저기',
+  '거기는','거기에','거기로','거기도','거기만','거기까지','거기부터','거기서는','거기서도',
+  '저기는','저기에','저기로','저기도','저기만','저기까지','저기부터','저기서는','저기서도',
+  '이런','그런','저런','이런건','그런건','저런건','이런거','그런거','저런거','이런게','그런게','저런게',
+  '이런것','그런것','저런것','이런데','그런데','저런데','이런저런','이것저것','이리저리',
+  '이렇게','그렇게','저렇게','이렇게는','그렇게는','저렇게는','이렇게도','그렇게도','저렇게도','이리','그리','저리',
+  '것','수','데','바','줄','리','때','곳','쪽','뿐','채','듯','터','만큼','대로','중','등','점','거','건','게',
+  '것이','것은','것을','것도','것만','것의','것과','것으로','것부터','것까지','것처럼','것보다','것에','것이고','것이며',
+  '수가','수는','수를','수에','수와','수밖','수밖에',
+  '데가','데는','데를','데에','데도','데만','데의','데로',
+  '바가','바는','바를','바에','바도','바만','바의',
+  '줄이','줄은','줄을','줄에','줄도','줄만','줄의',
+  '때가','때는','때를','때에','때도','때만','때의','때까지','때부터','때마다',
+  '곳에','곳은','곳이','곳을','곳도','곳만','곳의','곳으로','곳까지','곳부터',
+  '쪽에','쪽은','쪽이','쪽을','쪽도','쪽만','쪽의','쪽으로','쪽까지','쪽부터',
+  '뿐만','뿐이다','뿐이','뿐더러',
+  '채로','채가','채는','채를','채에',
+  '듯이','듯도',
+  '터에','터는','터를','터가','터도','터인데',
+  '만큼은','만큼을','만큼의','만큼도','만큼이','만큼에',
+  '대로는','대로를','대로의','대로에','대로가',
+  '중에','중에는','중을','중이','중은','중도','중만','중에서','중으로',
+  '등이','등을','등에','등은','등도','등의','등으로','등과',
+  '점이','점은','점을','점에','점도','점만','점의','점으로','점에서',
+  '거는','거를','거가','거도','건은','건이','건을','건도','게는','게를','게가',
+  '할수'
 ]);
-
 var KO_SUFFIX = ['에서는','에서도','에서의','에게서','에게는','에게도','한테서','한테는','으로부터','으로서','으로써','으로는','으로의','까지는','부터는','처럼은',
   '되었습니다','이었습니다','였습니다','했습니다','되었어요','이었어요','였어요','했어요',
   '이라고','이라는','이라도',
@@ -6197,6 +6365,11 @@ var KO_PREDICATE_ENDINGS = ['아요','어요','여요','네요','세요','으세
 /* A few nouns that genuinely end in 다, kept out of the predicate filter. */
 var KO_NOUN_DA = makeSet(['바다','소다','사이다','캐나다']);
 
+/* Real nouns that would otherwise look like a one-syllable bound noun or
+   stop word plus a particle (것은 → 것), or like a ㄹ-stem verb + 수
+   (필수, 실수 …). stripKo and koIsPredicate leave these whole. */
+var KO_KEEP_WHOLE = makeSet(['수요','수도','아이','편의','속도','이의','수다','중도','수은','수로','참가','안과','필수','실수','홀수','일수','골수']);
+
 /* True when the Korean token is a conjugated verb/adjective (or a stop word)
    rather than a noun: 맞아요, 않아요, 맛있었어요, 넣었더니, 부르지 … */
 function koIsPredicate(raw){
@@ -6213,6 +6386,11 @@ function koIsPredicate(raw){
     if (w.length >= e.length && w.slice(w.length - e.length) === e) return true;
   }
   if (w.length >= 3 && w.slice(-1) === '다') return true;
+  /* -(으)ㄹ 수: the syllable before 수 ends in ㄹ (할수, 될수, 찾을수, 먹을수). */
+  if (w.length >= 2 && w.slice(-1) === '수' && !has(KO_KEEP_WHOLE, w)){
+    var c = w.charCodeAt(w.length - 2) - 0xAC00;
+    if (c >= 0 && c % 28 === 8) return true;
+  }
   /* Adjectival 관형형: 따뜻한, 중요한, 소중한. One-syllable nouns that end in 한
      (권한, 기한, 제한, 무한) are shorter and stay. */
   if (w.length >= 3 && w.slice(-1) === '한') return true;
@@ -6899,7 +7077,7 @@ function stripKo(word){
       var suf = KO_SUFFIX[i];
       if (w.length - suf.length >= 1 && w.slice(w.length - suf.length) === suf){
         var rest = w.slice(0, w.length - suf.length);
-        if (rest.length >= 2 || has(CANON, rest)){
+        if (rest.length >= 2 || has(CANON, rest) || (has(STOP, rest) && !has(KO_KEEP_WHOLE, w) && !has(KO_NOUN_DA, w))){
           w = rest;
           changed = true;
           break;
@@ -6980,6 +7158,7 @@ function keywordTokens(text){
     } else {
       if (koIsPredicate(orig)) continue;
       var stripped = stripKo(orig);
+      if (stripped !== orig && koIsPredicate(stripped)) continue;
       if (stripped.length < 2 && !has(CANON, stripped)) continue;
       out.push({ lang: 'ko', raw: orig, tok: stripped, acronym: false, particle: stripped !== orig });
     }
@@ -8761,6 +8940,88 @@ var state = {
 };
 
 /* =========================================================
+   MapMob — anonymous usage events (GA4, PWA only)
+   =========================================================
+   Every call goes through mmTrack() from the <head> module (data-ga4): only
+   whitelisted event names and small non-identifying values are accepted there.
+   Thought text, search terms and photos are never passed. With no GA4
+   measurement ID (and no window.gtag) mmTrack is a silent no-op. */
+var FIRST_ACTION_KEY = 'mapmob:firstAction:v1';
+var FIRST_ACTION_MEM = '';
+/* The first core action a person takes on this device is sent once as
+   first_action (add_sheet_open / sample_load / view_map / search_open /
+   menu_open / tally_feedback); every later call does nothing. */
+function mmFirstAction(action){
+  try {
+    if (FIRST_ACTION_MEM) return false;
+    var seen = null;
+    try { seen = store.getItem(FIRST_ACTION_KEY); } catch (e) {}
+    if (seen){ FIRST_ACTION_MEM = String(seen); return false; }
+    FIRST_ACTION_MEM = action;
+    try { store.setItem(FIRST_ACTION_KEY, action); } catch (e) {}
+    mmTrack('first_action', { action: action });
+    return true;
+  } catch (e) { return false; }
+}
+/* ---------- flow transitions: from -> to between the main screens ---------- */
+var MM_FLOW = { cur: null, timer: 0 };
+var MM_BOOT_DONE = false;
+function mmPlace(){
+  try {
+    if (state.detailId) return 'detail';
+    if (state.sheetOpen) return 'add';
+    if (ALLT.open) return 'all_thoughts';
+    if (TRASH.open) return 'trash';
+    if (IMPORT.open) return 'import';
+    if (SETTINGS.open) return 'settings';
+    if (ABOUT.open || PRIVACY.open) return 'about';
+    if (DRAW.open) return 'menu';
+    if (state.view === 'list') return 'search';
+    if (el.insightLayer && el.insightLayer.hidden === false) return 'insight';
+    return state.view === 'graph' ? 'map' : 'ring';
+  } catch (e) { return null; }
+}
+/* Screens change in the same tap (the drawer closes as Settings opens), so the
+   check is queued on a 0ms timer and reads where the app really landed. */
+function mmFlowSync(){
+  try {
+    if (MM_FLOW.timer) return;
+    MM_FLOW.timer = setTimeout(mmFlowFlush, 0);
+  } catch (e) {}
+}
+function mmFlowFlush(){
+  MM_FLOW.timer = 0;
+  var place = mmPlace();
+  if (!place) return;
+  /* A last-screen restore at boot is not a transition the person made. */
+  if (LAST_RESTORE.on || MM_FLOW.cur === null){ MM_FLOW.cur = place; return; }
+  if (place === MM_FLOW.cur) return;
+  var prev = MM_FLOW.cur;
+  MM_FLOW.cur = place;
+  mmTrack('flow_transition', { from: prev, to: place });
+}
+/* An empty state is counted once each time it comes on screen, not on every
+   redraw while it stays up. */
+var MM_EMPTY = { ring: false, map: false, search: false, all: false };
+function mmEmptySeen(view, shown){
+  if (view === 'ring'){ if (!shown){ MM_EMPTY.ring = false; return; } if (MM_EMPTY.ring) return; MM_EMPTY.ring = true; }
+  else if (view === 'map'){ if (!shown){ MM_EMPTY.map = false; return; } if (MM_EMPTY.map) return; MM_EMPTY.map = true; }
+  else if (view === 'search'){ if (!shown){ MM_EMPTY.search = false; return; } if (MM_EMPTY.search) return; MM_EMPTY.search = true; }
+  else if (view === 'all_thoughts'){ if (!shown){ MM_EMPTY.all = false; return; } if (MM_EMPTY.all) return; MM_EMPTY.all = true; }
+  else return;
+  mmTrack('empty_state_seen', { view: view });
+}
+/* A submitted search (Enter or a recent chip): the result count bucket only,
+   never the term. A zero-result search also fires search_zero_results. */
+function mmSearchRan(){
+  var n = 0;
+  try { n = el.listResults ? el.listResults.querySelectorAll('[data-thought-id]').length : 0; } catch (e) { n = 0; }
+  var bucket = mmCountBucket(n);
+  mmTrack('search_run', { result_count_bucket: bucket });
+  if (bucket === '0') mmTrack('search_zero_results', { result_count_bucket: '0' });
+}
+
+/* =========================================================
    MapMob — language (ko / en)
    ========================================================= */
 /* One preference key of its own, like the auto-connect switch: 'ko' or 'en',
@@ -8902,6 +9163,7 @@ var I18N = {
     settings: 'Settings',
     about: 'About',
     feedback: 'Send feedback',
+    insightFeedback: 'Share feedback',
     /* settings */
     language: 'Language',
     languageSub: 'App text only, not your notes',
@@ -9125,6 +9387,7 @@ var I18N = {
     settings: '설정',
     about: '앱 정보',
     feedback: '개선 요청하기',
+    insightFeedback: '의견 남기기',
     /* settings */
     language: '언어',
     languageSub: '직접 쓴 생각 외에 모두 바뀌어요',
@@ -9309,7 +9572,7 @@ var I18N = {
       '          </div>',
       '        </div>',
       '',
-      '        <p class="pp-intro">이 방침은 MapMob이 무엇을, 왜 처리하는지, 얼마나 보관하는지, 다른 사람에게 전달되는지, 그리고 이용자가 할 수 있는 일이 무엇인지 조항별로 밝혀요. MapMob에는 계정이 없어요. 생각 본문, 연결, 설정은 이 앱의 로컬 저장소에, 첨부한 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에만 보관되어 기기 밖으로 나가지 않아요.</p>',
+      '        <p class="pp-intro">이 방침은 MapMob이 무엇을, 왜 처리하는지, 얼마나 보관하는지, 다른 사람에게 전달되는지, 그리고 이용자가 할 수 있는 일이 무엇인지 조항별로 밝혀요. MapMob에는 계정이 없어요. 생각 본문, 연결, 설정은 이 앱의 로컬 저장소에, 첨부한 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에만 보관되어 기기 밖으로 나가지 않아요. 기기 밖으로 나가는 것은 익명 이용 통계(이벤트 이름과 작은 횟수 값)뿐이고, 적은 내용은 실리지 않아요(6.1).</p>',
       '',
       '        <article class="pp-art">',
       '          <div class="pp-art-head">',
@@ -9343,7 +9606,7 @@ var I18N = {
       '                <span class="pp-chip">결제 정보</span>',
       '                <span class="pp-chip">위치</span>',
       '                <span class="pp-chip">기기 식별자</span>',
-      '                <span class="pp-chip">행동 분석</span>',
+      '                <span class="pp-chip">광고 식별자</span>',
       '              </div>',
       '            </div>',
       '          </div>',
@@ -9372,7 +9635,7 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">2.3</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">브라우저에 보관하는 사진</div>',
-      '              <p class="pp-v">첨부한 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에만 보관돼요. 서버 사본, 클라우드 동기화, 백업 서비스, 분석 로그는 없어요. 생각 본문, 연결, 설정은 앱의 로컬 저장소에만 있고 어느 서버로도 보내지 않아요.</p>',
+      '              <p class="pp-v">첨부한 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에만 보관돼요. 서버 사본, 클라우드 동기화, 백업 서비스는 없어요. 생각 본문, 검색어, 사진, 연결, 설정은 앱의 로컬 저장소에만 있고 어디로도 보내지 않아요. 기기 밖으로 나가는 것은 6.1의 익명 이용 통계뿐이에요.</p>',
       '            </div>',
       '          </div>',
       '        </article>',
@@ -9386,21 +9649,21 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">3.1</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">제3자 제공</div>',
-      '              <p class="pp-v">없음. 어떤 생각, 키워드, 사진, 설정도 어떤 목적으로도 판매, 대여, 공유 또는 제3자에게 전송되지 않아요. 첨부 사진은 브라우저 안에만 있고 누구에게도 전송되지 않아요.</p>',
+      '              <p class="pp-v">어떤 생각, 키워드, 검색어, 사진, 설정도 어떤 목적으로도 판매, 대여, 공유 또는 제3자에게 전송되지 않아요. 첨부 사진은 브라우저 안에만 있고 누구에게도 전송되지 않아요. 외부 서비스는 Google Analytics 4(Google LLC) 하나뿐이고, 이곳에는 6.1의 익명 이용 이벤트만 가요. 이벤트 이름과 횟수 구간, 모드, 언어 같은 작은 값뿐이에요.</p>',
       '            </div>',
       '          </div>',
       '          <div class="pp-item">',
       '            <span class="pp-item-no" aria-hidden="true">3.2</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">외부 처리자 및 SDK</div>',
-      '              <p class="pp-v">없음. 이 앱은 분석, 오류 보고, 광고, 기여도 측정 SDK를 실행하지 않고 어떤 제3자 코드도 넣지 않아요.</p>',
+      '              <p class="pp-v">외부 서비스는 Google Analytics 4(Google LLC) 하나뿐이에요. 측정 ID가 설정되어 있으면 googletagmanager.com에서 gtag.js를 불러오고, 이벤트 이름과 작은 비식별 값(이벤트 종류, 횟수 구간, 사진 첨부 여부 예/아니요, 분할 모드, 화면 언어 또는 색상 톤)만 보내요. 생각 본문, 검색어, 사진, 이름, 이메일, 계정 정보는 보내지 않아요. IP 익명화를 요청하고 Google 신호와 광고 개인화는 꺼 둬요. 오류 보고, 광고, 기여도 측정 SDK는 쓰지 않아요. 측정 ID가 비어 있으면 아무것도 불러오지 않아요.</p>',
       '            </div>',
       '          </div>',
       '          <div class="pp-item">',
       '            <span class="pp-item-no" aria-hidden="true">3.3</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">이용자가 직접 보내는 것</div>',
-      '              <p class="pp-v">데이터는 이용자가 보낼 때만 나가요. 생각 내보내기는 .json 파일을 만들어 기기의 공유 시트로 넘기고, ⋯ → 공유는 여기 저장된 내용을 초대한 사람에게 전달해요. 둘 다 이용자가 누를 때 시작되고, 보낸 내용은 이용자가 보낸 곳으로 가요.</p>',
+      '              <p class="pp-v">데이터는 이용자가 보낼 때와 6.1의 익명 이벤트로 나가요. 생각 내보내기는 .json 파일을 만들어 기기의 공유 시트로 넘기고, ⋯ → 공유는 여기 저장된 내용을 초대한 사람에게 전달해요. 개선 요청하기·의견 남기기는 새 탭에서 Tally 양식(tally.so)을 열고, 거기에 적은 내용은 이용자가 제출할 때 Tally로 가요. 모두 이용자가 누를 때 시작되고, 보낸 내용은 이용자가 보낸 곳으로 가요.</p>',
       '            </div>',
       '          </div>',
       '        </article>',
@@ -9477,21 +9740,21 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">6.1</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">쿠키</div>',
-      '              <p class="pp-v">없음. MapMob은 쿠키, 추적 픽셀, 광고 식별자를 설정하지 않아요.</p>',
+      '              <p class="pp-v">MapMob 자체는 쿠키와 광고 식별자를 설정하지 않고 추적 픽셀도 쓰지 않아요. 익명 이용 통계를 위해 Google Analytics 4가 이 브라우저에 자사 쿠키(_ga, _ga_…)를 설정해 방문을 구분할 수 있어요. 브라우저의 사이트 데이터 삭제로 지우거나 차단해도 앱은 그대로 동작해요. 측정 ID가 비어 있으면 분석 쿠키도 설정되지 않아요.</p>',
       '            </div>',
       '          </div>',
       '          <div class="pp-item">',
       '            <span class="pp-item-no" aria-hidden="true">6.2</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">프로파일링 및 추적기</div>',
-      '              <p class="pp-v">행동 프로파일링, 교차 사이트 추적, 지문 수집 모두 없어요. 적은 내용은 프로필을 만들기 위해 읽히지 않아요.</p>',
+      '              <p class="pp-v">행동 프로파일링, 교차 사이트 추적, 지문 수집 모두 없어요. 적은 내용은 프로필을 만들기 위해 읽히지 않아요. 익명 이벤트에는 적은 내용이 실리지 않으며 광고에 쓰이지 않아요. Google 신호와 광고 개인화는 꺼 둬요.</p>',
       '            </div>',
       '          </div>',
       '          <div class="pp-item">',
       '            <span class="pp-item-no" aria-hidden="true">6.3</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">유일한 저장소</div>',
-      '              <p class="pp-v">꼭 필요한 저장소만 보관해요. 생각과 설정은 이 앱의 로컬 브라우저 저장소에, 첨부 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에, 삭제된 생각의 휴지통과 제2조에 적은 설정 키도 함께 보관해요. 지우는 방법은 제4조에 적었어요.</p>',
+      '              <p class="pp-v">꼭 필요한 저장소만 보관해요. 생각과 설정은 이 앱의 로컬 브라우저 저장소에, 첨부 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에, 삭제된 생각의 휴지통과 제2조에 적은 설정 키도 함께 보관해요. 이용 통계가 켜져 있으면 6.1의 Google Analytics 쿠키도 저장될 수 있어요. 지우는 방법은 제4조와 브라우저의 사이트 데이터 설정에 적었어요.</p>',
       '            </div>',
       '          </div>',
       '        </article>',
@@ -9505,7 +9768,7 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">7.1</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">격리</div>',
-      '              <p class="pp-v">생각과 사진은 기기의 브라우저 안, 이 앱의 로컬 저장소에 있어요. MapMob은 네트워크에 연결하지 않고, 저장된 인증 정보도, 원격 접근 경로도 없어요.</p>',
+      '              <p class="pp-v">생각과 사진은 기기의 브라우저 안, 이 앱의 로컬 저장소에 있어요. MapMob이 밖으로 연결하는 것은 Google Analytics 4를 불러오고 익명 이벤트를 보내는 것뿐이고(6.1), 생각 본문, 검색어, 사진은 실리지 않아요. 저장된 인증 정보도, 원격 접근 경로도 없어요.</p>',
       '            </div>',
       '          </div>',
       '          <div class="pp-item">',
@@ -9612,6 +9875,7 @@ var STATIC_I18N = [
   { sel: '#drawerRecent', attr: 'aria-label', key: 'recentThoughtsAria' },
   { sel: '#drawerTrash .dr-label', key: 'trash' },
   { sel: '#drawerFeedback .dr-label', key: 'feedback' },
+  { sel: '#insightFeedback .is-fb-label', key: 'insightFeedback' },
   { sel: '#drawerSettings .dr-label', key: 'settings' },
   { sel: '#drawerAbout .dr-label', key: 'about' },
   { sel: '#settingsBack', attr: 'aria-label', key: 'back' },
@@ -9835,9 +10099,11 @@ function applyLanguage(){
    redraw in the new language in the same tap. */
 function setLang(lang){
   lang = (lang === 'ko') ? 'ko' : 'en';
+  var prevLang = activeLang();
   state.lang = lang;
   saveLang(lang);
   applyLanguage();
+  if (prevLang !== lang) mmTrack('lang_switch', { lang: lang });
   return state.lang;
 }
 
@@ -9930,8 +10196,10 @@ function redrawToneViews(){
 }
 function setTone(tone){
   tone = normalizeTone(tone);
+  var prevTone = normalizeTone(state.tone);
   saveTone(tone);
   applyTone(tone);
+  if (prevTone !== tone) mmTrack('theme_switch', { tone: tone });
   return state.tone;
 }
 function onToneTap(e){
@@ -10103,6 +10371,7 @@ function cacheEls(){
   el.drawerSettings = $('drawerSettings');
   el.drawerAbout = $('drawerAbout');
   el.drawerFeedback = $('drawerFeedback');
+  el.insightFeedback = $('insightFeedback');
   el.settingsView = $('settingsView');
   el.settingsBack = $('settingsBack');
   el.settingsScroll = $('settingsScroll');
@@ -10608,10 +10877,13 @@ function renderRing(){
     el.insightLayer.hidden = true;
     RING_SHOWN.cat = state.ringSel;
     RING_SHOWN.sub = state.subSel;
+    if (MM_BOOT_DONE && state.view === 'ring') mmEmptySeen('ring', true);
+    else mmEmptySeen('ring', false);
     return;
   }
   el.ringStage.hidden = false;
   el.ringEmpty.hidden = true;
+  mmEmptySeen('ring', false);
   el.ringTotalNum.textContent = String(total);
   var insightCount = clusters.length + subs.length;
   el.ringTotalBadge.textContent = t('insightsCount', insightCount);
@@ -11207,6 +11479,7 @@ function hideInsightCard(){
   if (el.insightLayer && el.insightLayer.classList) el.insightLayer.classList.remove('open');
   if (el.insightLayer && el.insightLayer.hidden !== true) el.insightLayer.hidden = true;
   clearInsightInline();
+  mmFlowSync();
 }
 
 /* Paint one group's card: its reading, its stats and the list of its thoughts.
@@ -11288,6 +11561,7 @@ function showInsightCard(c, idx, sub, src){
   /* Resting shape is written with its --is-y / --is-enter-from: release the
      held arrival now so mm-insight-in plays from rest + 16px up to rest. */
   if (fresh && el.insightSheet && el.insightSheet.style) el.insightSheet.style.animation = '';
+  mmFlowSync();
 }
 
 /* Ring: the arc that is selected owns the card. */
@@ -11413,6 +11687,10 @@ function setInsightStage(stage){
   INSIGHT.open = stage > INSIGHT_REST;
   INSIGHT.raised = stage === INSIGHT_TOP;
   var changed = stage !== prev;
+  /* The list was pulled open to a snap stop: 1 = mid sheet, 2 = full height. */
+  if (changed && stage > prev && stage > INSIGHT_REST){
+    mmTrack('insight_open', { level: state.subSel ? 'sub' : 'group', snap: stage });
+  }
   insightSyncPadBias();
   var restShape = insightStopShape(INSIGHT_REST);
   var canAnim = waapiOk(sheet);
@@ -12060,6 +12338,7 @@ function finishInsightDismiss(){
      re-applied, so nothing animates on a layer nobody can see. */
   clearInsightInline();
   setInsightStage(INSIGHT_REST);
+  mmFlowSync();
 }
 
 /* Redraw whatever view owns the card's source: the ring with no arc marked
@@ -12174,6 +12453,7 @@ function renderAllThoughts(){
       '<span class="is-chev">' + ARROW_RIGHT + '</span></button>';
   });
   el.allThoughtsList.innerHTML = html;
+  mmEmptySeen('all_thoughts', total === 0);
 }
 
 function openAllThoughts(){
@@ -12190,6 +12470,7 @@ function openAllThoughts(){
   if (!el.allThoughtsLayer || !el.allThoughtsSheet) return;
   renderAllThoughts();
   ALLT.open = true;
+  mmFlowSync();
   if (ALLT.closeTimer){ clearTimeout(ALLT.closeTimer); ALLT.closeTimer = 0; }
   ALLT.closeToken = null;
   if (el.allThoughtsSheet.classList) el.allThoughtsSheet.classList.remove('quick');
@@ -12248,6 +12529,7 @@ function finishAllThoughtsClose(){
     el.allThoughtsSheet.style.maxHeight = '';
   }
   if (el.allThoughtsLayer) el.allThoughtsLayer.hidden = true;
+  mmFlowSync();
 }
 
 /* Quick is for a picked row: the list leaves in the time the detail view takes
@@ -12255,6 +12537,7 @@ function finishAllThoughtsClose(){
 function closeAllThoughts(quick){
   if (!ALLT.open && (!el.allThoughtsLayer || el.allThoughtsLayer.hidden)) return;
   ALLT.open = false;
+  mmFlowSync();
   ALLT.openToken = null;
   ALLT.drag = null;
   var fromY = ALLT.closeFromY;
@@ -12337,6 +12620,7 @@ function hideAllThoughtsNow(){
     el.allThoughtsLayer.setAttribute('aria-hidden', 'true');
     el.allThoughtsLayer.hidden = true;
   }
+  mmFlowSync();
 }
 
 function onAllThoughtsDown(e){
@@ -12505,6 +12789,7 @@ function openSearch(){
      from the last one, so the recent strip has the top of the screen. */
   clearSearchField();
   setView('list');
+  mmFirstAction('search_open');
   /* The results start where a search starts: at their top, not wherever the
      last visit left them. */
   if (el.listScroll) el.listScroll.scrollTop = 0;
@@ -12694,9 +12979,12 @@ function renderGraph(){
     el.emptyState.hidden = false;
     nodeRadiusMap = {};
     hideNodePop();
+    if (MM_BOOT_DONE && state.view === 'graph') mmEmptySeen('map', true);
+    else mmEmptySeen('map', false);
     return;
   }
   el.emptyState.hidden = true;
+  mmEmptySeen('map', false);
   var colorIdx = {};
   clusters.forEach(function(c, i){ colorIdx[c.category] = i % PALETTE_N; });
   var g = computeGraph(state.thoughts);
@@ -12989,6 +13277,7 @@ function settleSearch(){
   LIST_LAYOUT.settled = true;
   syncListLayout();
   nextFrame(syncListLayout);
+  mmSearchRan();
 }
 
 /* A chip picked: its term goes back into the field and the results narrow at
@@ -13006,6 +13295,7 @@ function runRecentSearch(term){
   renderListResults();
   if (el.listScroll) el.listScroll.scrollTop = 0;
   if (state.view === 'list') saveLastScreen();
+  mmSearchRan();
   return true;
 }
 
@@ -13090,6 +13380,7 @@ function renderListResults(){
   /* The results are redrawn: a settled search re-checks whether its column
      still fits (and anchors low) or has outgrown the screen (top + scroll). */
   syncListLayout();
+  if (state.view === 'list') mmEmptySeen('search', shown === 0);
 }
 
 /* The screen the person last had open — the home tab ('ring' | 'graph'),
@@ -13232,9 +13523,15 @@ function restoreLastScreen(target){
 
 function setView(v, fromBoot){
   if (v !== 'ring' && v !== 'graph' && v !== 'list') v = 'ring';
+  var prevMainView = state.mainView;
+  if (fromBoot) MM_BOOT_DONE = true;
   if (v === 'ring' || v === 'graph'){
     state.mainView = v;
     if (!fromBoot) saveLastView(v);
+    if (!fromBoot && v !== prevMainView){
+      mmTrack('view_switch', { target: v === 'graph' ? 'map' : 'ring' });
+      if (v === 'graph') mmFirstAction('view_map');
+    }
   }
   state.view = v;
   /* A ring that leaves the screen must not start a leftover arc grow / shrink
@@ -13293,7 +13590,9 @@ function setView(v, fromBoot){
     if (el.insightLayer) el.insightLayer.hidden = true;
     renderList();
   }
+  if (v !== 'list') MM_EMPTY.search = false;
   if (!fromBoot) saveLastScreen();
+  mmFlowSync();
 }
 
 /* ---------- view transform ---------- */
@@ -13649,6 +13948,7 @@ var SHEET_KB_GLIDE_MS = 180;  /* at-rest keyboard change: the top glides, never 
 var SHEET_UI = { openToken: null, closeToken: null, closeTimer: 0, closeFromY: null, raised: false, restH: 0, room: 0, full: 0,
                  closing: false, phase: '', H: 0, topBefore: null, kbCapTimer: 0, kbSettleTimer: 0 };
 var SHEET_PENDING = { revealId: null, afterClose: null };
+var SHEET_SAVING = false;   /* true only around the closeSheet() a save triggers */
 var SHEET_DRAG_MIN_CLOSE = 65;   /* px pulled down before the handle lets the sheet go */
 var SHEET_DRAG = { drag: null, ignoreTouchUntil: 0 };
 
@@ -14018,6 +14318,9 @@ function openSheet(){
   hideAllThoughtsNow();   /* one sheet at a time */
   hideMenuViewsNow();
   state.sheetOpen = true;
+  mmTrack('add_sheet_open', { thought_count_bucket: mmCountBucket(state.thoughts.length) });
+  mmFirstAction('add_sheet_open');
+  mmFlowSync();
   SHEET_PENDING.revealId = null;
   sheetFlushAfterClose();
   var layer = el.sheetLayer;
@@ -14160,6 +14463,13 @@ function sheetAfterViewport(){
 
 function closeSheet(){
   if (!state.sheetOpen && el.sheetLayer.hidden) return;
+  /* Closed without saving (a save sets SHEET_SAVING around closeSheet): the
+     abandon signal — whether text was typed or not, and the map size. */
+  if (!SHEET_SAVING){
+    var abandonHadText = String(el.captureText ? el.captureText.value : '').trim().length > 0;
+    mmTrack('add_sheet_abandon', { had_text: abandonHadText, thought_count_bucket: mmCountBucket(state.thoughts.length) });
+  }
+  mmFlowSync();
   state.sheetOpen = false;
   SHEET_UI.openToken = null;
   sheetClearKbTimers();
@@ -14754,6 +15064,9 @@ function saveNewThought(){
     if (mediaPut(rec)) photoIds.push(rec.id);
   });
   draft.photoIds = photoIds;
+  /* Anonymous: one thought added — with a photo or not, auto-sorted, in this
+     interface language. The text itself is never passed. */
+  mmTrack('thought_add', { has_photo: photoIds.length > 0, mode: 'auto', lang: activeLang() });
   var pos = layoutNewThought(draft, existing, chosen);
   draft.x = Math.round(pos.x * 10) / 10;
   draft.y = Math.round(pos.y * 10) / 10;
@@ -14767,7 +15080,9 @@ function saveNewThought(){
   /* On Ring, the saved thought's cluster card opens once the sheet is fully
      closed, then closes itself after 5 seconds unless the user touches it. */
   SHEET_PENDING.revealId = (state.view === 'ring') ? id : null;
+  SHEET_SAVING = true;
   closeSheet();
+  SHEET_SAVING = false;
   /* The sheet keeps its fields and its box until the exit has landed (so
      nothing under the slide changes height or flashes a placeholder). The
      reset runs in finishSheetClose — or at the next open if the sheet is
@@ -15673,6 +15988,7 @@ function openDetail(id){
   state.editing = false;
   resetEditPhotos(null);
   hideDeleteLayerNow();
+  mmFlowSync();
   /* The DOM swap happens while the card is still parked off the right edge, so
      the frame the push starts from is the finished thought, not the previous
      one. */
@@ -15762,6 +16078,7 @@ function unpushDetail(){
 function closeDetail(){
   state.detailId = null;
   state.editing = false;
+  mmFlowSync();
   resetEditLinks(null);
   resetEditPhotos(null);
   resetEditSensitive();
@@ -16015,6 +16332,8 @@ function openDrawer(){
   if (state.ringSel !== null || state.graphSel || insightCardUp()) dismissInsight();
   renderDrawer();
   DRAW.open = true;
+  mmFirstAction('menu_open');
+  mmFlowSync();
   if (DRAW.closeTimer){ clearTimeout(DRAW.closeTimer); DRAW.closeTimer = 0; }
   DRAW.closeToken = null;
   var layer = el.drawerLayer;
@@ -16064,6 +16383,7 @@ function finishDrawerClose(){
 function closeDrawer(){
   if (!DRAW.open && (!el.drawerLayer || el.drawerLayer.hidden)) return;
   DRAW.open = false;
+  mmFlowSync();
   DRAW.openToken = null;
   DRAW.drag = null;
   var fromX = DRAW.closeFromX;
@@ -17029,6 +17349,9 @@ function importNewId(stamp){
 function importSaveAll(){
   var items = importActiveItems();
   if (!items.length) return 0;
+  mmTrack('import_thoughts', { count_bucket: mmCountBucket(items.length) });
+  var importSplit = (IMPORT_UI.split === 'sentence' || IMPORT_UI.split === 'paragraph') ? IMPORT_UI.split : 'auto';
+  mmTrack('thought_add', { has_photo: false, mode: importSplit, lang: activeLang() });
   var now = Date.now();
   var createdIds = [];
   for (var i = 0; i < items.length; i++){
@@ -17365,6 +17688,8 @@ function fillSampleThoughts(){
   renderAbout();
   renderTrash();
   if (state.view === 'graph'){ state.userMovedView = false; fitView(); }
+  mmTrack('sample_data_load', { count_bucket: mmCountBucket(created.length) });
+  mmFirstAction('sample_load');
   showToast(t('toastSamplesAdded', created.length));
   return created.length;
 }
@@ -17416,6 +17741,7 @@ function openMenuView(ctl, render){
   /* Already on screen: its content was just read again, with no second push. */
   if (ctl.open) return;
   ctl.open = true;
+  mmFlowSync();
   ctl.openToken++;
   var token = ctl.openToken;
   var key = menuViewKey(ctl);
@@ -17490,6 +17816,7 @@ function closeMenuView(ctl){
   ctl.view = n.view;
   if (!ctl.view || !ctl.open) return;
   ctl.open = false;
+  mmFlowSync();
   ctl.openToken++;
   var key = menuViewKey(ctl);
   saveLastScreen();
@@ -17606,6 +17933,7 @@ function saveBackupFile(name, text){
    the toast never claims a backup that is not there. */
 function exportBackup(){
   var saved = loadThoughts();
+  mmTrack('export_thoughts', { count_bucket: mmCountBucket(saved.length) });
   if (!saved.length){
     showToast(t('toastBackupEmpty'));
     return 'empty';
@@ -17680,7 +18008,18 @@ function bindEvents(){
   /* The feedback row is a plain https link (the app opens it after its own
      confirmation): a tap just folds the drawer away behind it. */
   if (el.drawerFeedback && el.drawerFeedback.addEventListener){
-    el.drawerFeedback.addEventListener('click', function(){ closeDrawer(); });
+    el.drawerFeedback.addEventListener('click', function(){
+      mmTrack('tally_feedback_click', { location: 'drawer' });
+      mmFirstAction('tally_feedback');
+      closeDrawer();
+    });
+  }
+  /* The one-line feedback link at the foot of the expanded insight list. */
+  if (el.insightFeedback && el.insightFeedback.addEventListener){
+    el.insightFeedback.addEventListener('click', function(){
+      mmTrack('tally_feedback_click', { location: 'home_or_insight' });
+      mmFirstAction('tally_feedback');
+    });
   }
   bindMenuView(SETTINGS);
   bindMenuView(ABOUT);
@@ -18372,7 +18711,7 @@ var OB_SWIPE_SLOP = 8;       /* px of travel before a touch is a swipe */
 var OB_SWIPE_RATIO = 0.18;   /* share of the track a release must pass to move */
 var OB_SWIPE_VEL = 0.35;     /* px/ms flick that moves past the ratio */
 var SPLASH = { active: false, leaving: false, done: true, holdTimer: 0, fadeTimer: 0 };
-var ONB = { open: false, closing: false, index: 0, autoPending: false, token: 0, closeToken: 0, closeTimer: 0 };
+var ONB = { open: false, closing: false, index: 0, autoPending: false, firstVisit: false, token: 0, closeToken: 0, closeTimer: 0 };
 var OB_DRAG = { active: false, id: null, x0: 0, y0: 0, dx: 0, t0: 0, lock: null };
 
 function hasOnboarded(){
@@ -18575,6 +18914,7 @@ function goObSlide(i){
   ONB.index = next;
   if (el.obTrack && el.obTrack.classList) el.obTrack.classList.remove('dragging');
   renderOnboarding();
+  if (changed) mmTrack('onboarding_step', { step: next + 1, is_first_visit: !!ONB.firstVisit });
   return changed;
 }
 function openOnboarding(){
@@ -18590,6 +18930,10 @@ function openOnboarding(){
   node.hidden = false;
   node.setAttribute('aria-hidden', 'false');
   renderOnboarding();
+  /* is_first_visit: the guide that opens by itself on a first visit (the head
+     gate's .is-first-visit) rather than the Settings -> View guide replay. */
+  ONB.firstVisit = isFirstVisitClass();
+  mmTrack('onboarding_step', { step: 1, is_first_visit: !!ONB.firstVisit });
   /* First visit: .is-first-visit already paints the guide opaque from frame 0,
      so slide 1 is active at once — no 2-frame wait and no 600ms fade-in. */
   if (isFirstVisitClass()){
@@ -18634,12 +18978,14 @@ function onObNextTap(e){
     goObSlide(ONB.index + 1);
     return 'next';
   }
+  mmTrack('onboarding_complete', { is_first_visit: !!ONB.firstVisit });
   closeOnboarding(true);
   return 'done';
 }
 function onObSkipTap(e){
   if (e && e.preventDefault) e.preventDefault();
   if (!ONB.open) return 'closed';
+  mmTrack('onboarding_skip', { step: ONB.index + 1 });
   closeOnboarding(true);
   return 'skip';
 }
