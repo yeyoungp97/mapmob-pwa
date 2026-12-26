@@ -531,6 +531,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     }
   }
   .seg-btn:active{ transform: scale(.97); }
+  /* Header view switch (Ring | Map): one step larger, capsule shape (2026-12-26). */
+  #viewSeg{ padding: 4px; gap: 2px; border-radius: 999px; }
+  #viewSeg .seg-btn{ font-size: 14px; line-height: 18px; padding: 8px 16px; border-radius: 999px; }
 
   .icon-btn{
     width: 36px; height: 36px;
@@ -2513,12 +2516,16 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      sides (2 + 24 + 18 + 2 = 46; here 2 + 38 + 42 + 2 = 84). ENG sits centred
      in the left 42px half and 한 in the right 42px half, so each label is
      centred over the knob in its own state with clear breathing room (~6px
-     inside the 38px knob for ENG, ~8px from the track's left edge unselected). The labels sit above the
+     inside the 38px knob for ENG, ~8px from the track's left edge unselected).
+     Both the track and the knob are true capsules (border-radius 999px on the
+     84x32 track and on the 38x28 knob, 2026-12-26 IMG_6823): the selected knob
+     has straight horizontal top/bottom edges and 14px semicircular ends, not
+     the 50% ellipse a 38x28 box gets from .ms-switch::after. The labels sit above the
      knob (z-index 2), so the chosen side is printed in ink on the knob and
      the other side stays legible on the track: grey + ink-2 while English
      is on, ink + a dimmed accent-ink while Korean is on. */
-  .ms-switch-lang{ width: 84px; height: 32px; }
-  .ms-switch-lang::after{ left: 2px; width: 38px; height: 28px; z-index: 1; }
+  .ms-switch-lang{ width: 84px; height: 32px; border-radius: 999px; }
+  .ms-switch-lang::after{ left: 2px; width: 38px; height: 28px; z-index: 1; border-radius: 999px; }
   .ms-switch-lang.is-on::after{ transform: translate3d(42px, 0, 0); }
   .ms-switch-lang .ls-opt{
     position: absolute;
