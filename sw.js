@@ -10,15 +10,15 @@
  * - Every path is relative to this file, so the same worker works at the
  *   site root and under a sub-path such as https://<id>.github.io/<repo>/.
  */
-var VERSION = 'mapmob-pwa-v4';
+var VERSION = 'mapmob-pwa-v5';
 var PRECACHE = [
   './',
   './index.html',
-  './manifest.webmanifest',
-  './icons/icon-180.png',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-512-maskable.png'
+  './manifest.webmanifest?v=4',
+  './icons/icon-180.png?v=4',
+  './icons/icon-192.png?v=4',
+  './icons/icon-512.png?v=4',
+  './icons/icon-512-maskable.png?v=4'
 ];
 
 self.addEventListener('install', function (event) {
