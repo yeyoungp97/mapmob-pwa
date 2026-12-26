@@ -18685,11 +18685,25 @@ function settleAppHeight(){
   var v = readViewport();
   var h = v.h ? Math.round(v.h) : 0;
   if (!h) return;
-  var diff = h - VIEW.h;
+  var target = h;
+  /* iOS 26 can also keep innerHeight at the large viewport (the whole screen)
+     while the visible web view sits below the opaque status bar. When the
+     layout viewport claims the entire physical screen, no top safe inset is
+     reported (the page is not drawn under the status bar — a notched phone in
+     full-screen mode would report one), and the visual viewport is a status
+     bar shorter, the visual viewport is the box actually shown. */
+  var vv = (typeof window !== 'undefined') ? window.visualViewport : null;
+  var sh = (typeof screen !== 'undefined' && screen && screen.height) ? Math.round(screen.height) : 0;
+  var topInset = (el && el.safeTopProbe && el.safeTopProbe.offsetHeight) ? el.safeTopProbe.offsetHeight : 0;
+  if (vv && typeof vv.height === 'number' && vv.height > 0 && sh && !topInset
+      && Math.abs(h - sh) < 2 && vv.height < h - 1.5 && vv.height >= h - STANDALONE_CHROME_MAX){
+    target = Math.round(vv.height);
+  }
+  var diff = target - VIEW.h;
   if (Math.abs(diff) < 2) return;                            /* still on the pinned height */
   if (Math.abs(diff) > STANDALONE_CHROME_MAX) return;        /* keyboard-sized: not chrome */
-  VIEW.h = h;
-  setRootVar('--app-h', h + 'px');
+  VIEW.h = target;
+  setRootVar('--app-h', target + 'px');
   syncViewportBox();
   resizeSvg();
   /* The constellation depends on the container aspect, so rebuild the graph
