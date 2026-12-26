@@ -18609,7 +18609,9 @@ function readViewport(){
    a height that only shrinks (or climbs back) never re-pins; pinning it
    mid-exit collapsed the sheet layer and its scrim to the keyboard's box (the
    close bounce and the bare band under the dim). Only a width change
-   (rotation, a desktop window, a tablet split view) re-pins. */
+   (rotation, a desktop window, a tablet split view) re-pins here; in a
+   standalone app a status-bar-sized, settled height-only change re-pins from
+   settleAppHeight() below (iOS 26 Home Screen app chrome settling). */
 function pinAppHeight(){
   var v = readViewport();
   if (!v.h) return false;
@@ -18625,6 +18627,76 @@ function pinAppHeight(){
   VIEW.h = v.h;
   setRootVar('--app-h', v.h + 'px');
   return true;
+}
+
+
+/* ---------- standalone height settle (iOS 26+ Home Screen app, 2026-12-26) ---------- */
+/* An iPhone Home Screen app opens with its web view as tall as the whole screen
+   for the first frames and then settles below the opaque status bar, firing a
+   height-only resize (393x852 iPhone: 852 -> 793, the status bar's 59px). Boot
+   had already pinned --app-h to 852, and pinAppHeight() reads every height-only
+   change as the software keyboard, so the pin stayed 852: #app hung 59px below
+   the visible box and #bottomBar, absolute 34 + 14px above #app's own bottom,
+   was cut off by the screen edge (IMG_6822, 2026-12-26). In a browser tab a
+   height-only change is the keyboard or a toolbar, so the pin is never moved
+   there. In a standalone app there is no toolbar, and a difference of only a
+   status bar's size (well under any software keyboard) with no text field
+   focused is that chrome settling — or the app growing once the chrome
+   settled. It re-pins only after the height has been still for
+   APP_H_SETTLE_MS, so the in-flight steps of a keyboard rising or falling
+   never re-pin. */
+var STANDALONE_CHROME_MAX = 120;  /* px: taller than any status bar, well under any keyboard */
+var APP_H_SETTLE_MS = 320;        /* the height has to hold still this long before re-pinning */
+var APP_H_TIMER = 0;
+
+function isStandaloneApp(){
+  try {
+    if (typeof navigator !== 'undefined' && navigator.standalone === true) return true;
+    if (typeof window !== 'undefined' && window.matchMedia){
+      var mq = window.matchMedia('(display-mode: standalone)');
+      if (mq && mq.matches) return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+/* True while a text field has focus: the software keyboard is up (or on its
+   way), so the height belongs to the keyboard, not to the standalone chrome. */
+function isEditableFocused(){
+  var a = (typeof document !== 'undefined') ? document.activeElement : null;
+  if (!a || !a.tagName) return false;
+  var t = String(a.tagName).toUpperCase();
+  if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return true;
+  return a.isContentEditable === true;
+}
+
+function scheduleAppHeightSettle(){
+  if (!isStandaloneApp()) return;
+  if (APP_H_TIMER){ clearTimeout(APP_H_TIMER); APP_H_TIMER = 0; }
+  APP_H_TIMER = setTimeout(settleAppHeight, APP_H_SETTLE_MS);
+}
+
+/* Re-pin to the resting window height when the pinned one is off by a status
+   bar's worth with nobody typing; then re-fit the screen exactly like a
+   rotation does. A keyboard-sized difference is left alone. */
+function settleAppHeight(){
+  APP_H_TIMER = 0;
+  if (!VIEW.h || !isStandaloneApp() || isEditableFocused()) return;
+  var v = readViewport();
+  var h = v.h ? Math.round(v.h) : 0;
+  if (!h) return;
+  var diff = h - VIEW.h;
+  if (Math.abs(diff) < 2) return;                            /* still on the pinned height */
+  if (Math.abs(diff) > STANDALONE_CHROME_MAX) return;        /* keyboard-sized: not chrome */
+  VIEW.h = h;
+  setRootVar('--app-h', h + 'px');
+  syncViewportBox();
+  resizeSvg();
+  /* The constellation depends on the container aspect, so rebuild the graph
+     for the new size before fitting the view. */
+  if (state.view === 'graph') renderGraph();
+  if (!state.userMovedView) fitView(); else applyTransform();
+  if (ONB.open) applyObTrack(0);
 }
 
 /* The keyboard is up exactly when the visible box ends above the app's own
@@ -18846,14 +18918,17 @@ function pinPageScroll(){
 function onVisibleBoxChange(){
   pinPageScroll();
   syncViewportBox();
+  scheduleAppHeightSettle();
 }
 
 function onViewportResize(){
   pinPageScroll();
   if (!pinAppHeight()){
     /* Keyboard only: the size behind the sheet must not change with it, so
-       the graph is neither re-measured nor re-fitted mid-slide. */
+       the graph is neither re-measured nor re-fitted mid-slide. A standalone
+       app re-pins once the height has settled (see settleAppHeight). */
     syncViewportBox();
+    scheduleAppHeightSettle();
     return;
   }
   syncViewportBox();
@@ -19405,6 +19480,9 @@ function boot(){
   var savedThoughts = storedThoughtCount();
   pinAppHeight();
   syncViewportBox();
+  /* Standalone chrome that settles right after boot (no resize event yet):
+     one settle check on the stats it lands with. */
+  scheduleAppHeightSettle();
   seedIfNeeded();
   /* Trashed thoughts that have sat 30 days are erased on every app load. */
   purgeTrash();
@@ -19434,6 +19512,9 @@ function boot(){
   fitView();
   if (typeof window !== 'undefined' && window.addEventListener){
     window.addEventListener('resize', onViewportResize);
+    /* A Home Screen app coming back from the background re-checks its size
+       like a resize (pageshow fires on every return and on bfcache restore). */
+    window.addEventListener('pageshow', onViewportResize);
     window.addEventListener('scroll', pinPageScroll, true);
     window.addEventListener('pagehide', function(){ saveLastScreen(); });
     if (window.visualViewport && window.visualViewport.addEventListener){
@@ -19457,6 +19538,7 @@ function boot(){
        screen open right now with the moment of leaving. */
     document.addEventListener('visibilitychange', function(){
       if (document.visibilityState === 'hidden' || document.hidden === true) saveLastScreen();
+      else scheduleAppHeightSettle();
     });
   }
   if (typeof ResizeObserver !== 'undefined'){
