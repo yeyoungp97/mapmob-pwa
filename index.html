@@ -121,10 +121,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
        from frame 0 (never painted, out of layout), and the page script marks the splash
        done at once — no timer, no animation. A first visit's guide still opens straight
        away through afterSplash().
-     · ENABLE_SPLASH = true (flip this one flag to bring the splash back): the 2026-12-20
-       splash plays as designed. A reader who already has mapmob:onboarded:v1 saved (any
-       truthy value except '0'/'false') gets .is-returning and skips the cover; a first
-       visit sees the splash exactly as before.
+     · ENABLE_SPLASH = true (PWA, 2026-12-26): the 2026-12-20 splash plays as designed on
+       EVERY open. A returning reader (mapmob:onboarded:v1 saved) sees the cover too, then
+       lands on the home screen; a first visit sees the cover and then the guide.
      · First visit, either switch (2026-12-23, onboarding from frame 0): when
        mapmob:onboarded:v1 is missing/falsy and the store holds no mapmob:thought:*
        key yet, the gate adds .is-first-visit before the stylesheet is parsed. The
@@ -134,7 +133,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      The data attribute keeps this gate apart from the page script block at the end of
      <body>. -->
 <script data-splash-gate>(function(){
-  var ENABLE_SPLASH = false; /* master switch: false = no splash on any open (option 1) */
+  var ENABLE_SPLASH = true; /* master switch: true = splash cover on every open (PWA, 2026-12-26) */
   window.MAPMOB_ENABLE_SPLASH = ENABLE_SPLASH;
   var root = document.documentElement;
   try {
@@ -142,7 +141,6 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     var v = localStorage.getItem('mapmob:onboarded:v1');
     var isReturning = !!v && v !== '0' && v !== 'false';
     if (isReturning){
-      if (ENABLE_SPLASH && root && root.classList) root.classList.add('is-returning');
       return;
     }
     /* A map that already holds saved thoughts (no onboarded flag yet) is not a
@@ -2505,21 +2503,23 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   }
   /* The language switch is the same pill as the auto-connect switch below it
      — the same track and knob, the same .2s background and slide, and the
-     same 2px of air around the knob on every side. The 28px knob sits 2px
-     in from the top, bottom and left edge (its centre 16px is the centre of
-     the left 32px half) and slides 32px — the 64px track is exactly twice
-     its 32px height — to rest 2px in from the top, bottom and right edge
-     (its centre 48px is the centre of the right 32px half), matching the
-     46x28 auto-connect switch whose 24px knob keeps 2px on all four sides
-     (2 + 24 + 18 + 2 = 46, and 2 + 28 + 32 + 2 = 64 here). ENG sits centred
-     in the left 32px half and 한 in the right 32px half, so each label is
-     centred right over the knob in its own state. The labels sit above the
+     same 2px of air around the knob on every side. The language pill is wider
+     (84px since 2026-12-26) so ENG never touches the knob or the track edge:
+     the 38px knob sits 2px in from the top, bottom and left edge (its centre
+     21px is the centre of the left 42px half) and slides 42px — the 84px track
+     is exactly twice its 42px half — to rest 2px in from the top, bottom and
+     right edge (its centre 63px is the centre of the right 42px half). The
+     46x28 auto-connect switch below keeps its 24px knob with 2px on all four
+     sides (2 + 24 + 18 + 2 = 46; here 2 + 38 + 42 + 2 = 84). ENG sits centred
+     in the left 42px half and 한 in the right 42px half, so each label is
+     centred over the knob in its own state with clear breathing room (~6px
+     inside the 38px knob for ENG, ~8px from the track's left edge unselected). The labels sit above the
      knob (z-index 2), so the chosen side is printed in ink on the knob and
      the other side stays legible on the track: grey + ink-2 while English
      is on, ink + a dimmed accent-ink while Korean is on. */
-  .ms-switch-lang{ width: 64px; height: 32px; }
-  .ms-switch-lang::after{ left: 2px; width: 28px; height: 28px; z-index: 1; }
-  .ms-switch-lang.is-on::after{ transform: translate3d(32px, 0, 0); }
+  .ms-switch-lang{ width: 84px; height: 32px; }
+  .ms-switch-lang::after{ left: 2px; width: 38px; height: 28px; z-index: 1; }
+  .ms-switch-lang.is-on::after{ transform: translate3d(42px, 0, 0); }
   .ms-switch-lang .ls-opt{
     position: absolute;
     top: 0;
@@ -4663,10 +4663,8 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     -webkit-tap-highlight-color: transparent;
   }
   #splashScreen.is-leaving{ opacity: 0; }
-  /* Returning reader: the head gate put .is-returning on <html> before this sheet
-     was parsed, so the cover is out of layout from frame 0 and never painted; boot()
-     also marks the splash done and hides it so no animation or timer ever starts. */
-  html.is-returning #splashScreen{ display: none; }
+  /* 2026-12-26 (PWA): the splash plays on every open, returning readers included,
+     so the head gate no longer adds .is-returning and nothing hides the cover. */
   /* Mini-app option 1 (2026-12-23): the splash switch is off (ENABLE_SPLASH = false in
      the head gate). The gate puts .is-nosplash on <html> before this sheet is parsed, so
      the cover is display:none from frame 0 — never painted and out of layout. */
@@ -6132,9 +6130,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   </div>
 
   <!-- Home-screen backup notice (PWA standalone only, 2026-12-26): shown once
-       when MapMob is opened from its home screen icon. iOS and Android get
-       their own wording from the user agent; another device gets the plain
-       browser-data line; the app language (ko / en) is followed. OK, the
+       when MapMob is opened from its home screen icon. iOS, Android and other
+       devices all share one short line (2026-12-26); the app language (ko / en)
+       is followed. OK, the
        backdrop or Escape saves mapmob_pwa_backup_notice_v1 = 1 and it never
        opens again on this icon. The quiet second button runs the same
        exportBackup() the Settings row does, then closes the notice. -->
@@ -6147,7 +6145,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
         </span>
         <div class="micro bk-kicker" id="pwaBackupKicker">Backup reminder</div>
       </div>
-      <h2 class="bk-title" id="pwaBackupTitle">Back up before clearing browser data</h2>
+      <h2 class="bk-title" id="pwaBackupTitle">Back up before removing this shortcut</h2>
       <div class="bk-body" id="pwaBackupBody">
         <p class="bk-p" id="pwaBackupP1"></p>
         <p class="bk-p" id="pwaBackupP2" hidden></p>
@@ -9327,14 +9325,15 @@ var I18N = {
     pwaBackupKicker: 'Backup reminder',
     pwaBackupOk: 'OK',
     pwaBackupExport: 'Go to backup (Export)',
-    pwaBackupTitleIos: 'Back up before you delete the icon',
-    pwaBackupP1Ios: 'On iPhone, each home screen icon has its own separate storage. If you delete this icon, the thoughts and photos inside it are deleted with it, and adding it back starts empty. (It is separate from Safari browser data too.)',
-    pwaBackupP2Ios: 'Use Export in the menu to back up ahead of time whenever you need to.',
-    pwaBackupTitleAndroid: 'Back up before clearing data',
-    pwaBackupP1Android: 'Android usually shares storage with Chrome, but if you clear browser or app data or delete the installed web app, your thoughts and photos can disappear with it.',
-    pwaBackupP2Android: 'Back up important records ahead of time with Export in the menu.',
-    pwaBackupTitleOther: 'Back up before clearing browser data',
-    pwaBackupP1Other: 'All thoughts and photos are stored only in this browser on this device. Before clearing site data, back up with Export in the menu.',
+    /* 2026-12-26 (user request): one short copy for iOS, Android and other alike. */
+    pwaBackupTitleIos: 'Back up before removing this shortcut',
+    pwaBackupP1Ios: 'Removing the Home Screen shortcut deletes your thoughts and photos too, so please back up first. You can restore everything right away anytime via Settings → Import thoughts.',
+    pwaBackupP2Ios: '',
+    pwaBackupTitleAndroid: 'Back up before removing this shortcut',
+    pwaBackupP1Android: 'Removing the Home Screen shortcut deletes your thoughts and photos too, so please back up first. You can restore everything right away anytime via Settings → Import thoughts.',
+    pwaBackupP2Android: '',
+    pwaBackupTitleOther: 'Back up before removing this shortcut',
+    pwaBackupP1Other: 'Removing the Home Screen shortcut deletes your thoughts and photos too, so please back up first. You can restore everything right away anytime via Settings → Import thoughts.',
     toastSamplesAdded: function(n){ return 'Added ' + n + ' sample thought' + (n === 1 ? '' : 's') + '. You can delete them anytime.'; },
     toastSamplesAllThere: 'All sample thoughts are already on your map.',
     settingsDeleteSubEmpty: 'No thoughts to delete',
@@ -9563,14 +9562,15 @@ var I18N = {
     pwaBackupKicker: '백업 안내',
     pwaBackupOk: '확인',
     pwaBackupExport: '백업(내보내기)으로 이동',
-    pwaBackupTitleIos: '아이콘을 지우기 전에 백업해 주세요',
-    pwaBackupP1Ios: '아이폰은 홈 화면 아이콘마다 저장 공간을 따로 써요. 이 아이콘을 지우면 안에 있는 생각·사진도 함께 삭제되고, 다시 추가하면 빈 상태로 시작돼요. (사파리 브라우저 데이터와도 따로예요.)',
-    pwaBackupP2Ios: '필요할 때 메뉴의 내보내기로 미리 백업해 두세요.',
-    pwaBackupTitleAndroid: '데이터 삭제 전 백업을 권장해요',
-    pwaBackupP1Android: '안드로이드는 보통 크롬과 저장 공간을 함께 쓰지만, 브라우저·앱 데이터를 지우거나 설치된 웹 앱을 삭제하면 생각·사진이 함께 사라질 수 있어요.',
-    pwaBackupP2Android: '중요한 기록은 메뉴의 내보내기로 미리 백업해 두세요.',
-    pwaBackupTitleOther: '브라우저 데이터 삭제 전 백업해 주세요',
-    pwaBackupP1Other: '모든 생각·사진은 이 기기 브라우저에만 저장돼요. 사이트 데이터를 지우기 전에 메뉴의 내보내기로 백업해 두세요.',
+    /* 2026-12-26 (user request): one short copy for iOS, Android and other alike. */
+    pwaBackupTitleIos: '홈 화면 바로가기 지우기 전에 백업해 주세요',
+    pwaBackupP1Ios: '홈 화면의 바로가기를 지우면 안에 있는 생각과 사진도 함께 삭제되니 미리 백업해 주세요. 백업한 파일은 설정 → 생각 가져오기에 넣으면 바로 그대로 다시 쓸 수 있어요.',
+    pwaBackupP2Ios: '',
+    pwaBackupTitleAndroid: '홈 화면 바로가기 지우기 전에 백업해 주세요',
+    pwaBackupP1Android: '홈 화면의 바로가기를 지우면 안에 있는 생각과 사진도 함께 삭제되니 미리 백업해 주세요. 백업한 파일은 설정 → 생각 가져오기에 넣으면 바로 그대로 다시 쓸 수 있어요.',
+    pwaBackupP2Android: '',
+    pwaBackupTitleOther: '홈 화면 바로가기 지우기 전에 백업해 주세요',
+    pwaBackupP1Other: '홈 화면의 바로가기를 지우면 안에 있는 생각과 사진도 함께 삭제되니 미리 백업해 주세요. 백업한 파일은 설정 → 생각 가져오기에 넣으면 바로 그대로 다시 쓸 수 있어요.',
     toastSamplesAdded: function(n){ return '예시 생각 ' + n + '개를 추가했어요. 언제든 지울 수 있어요.'; },
     toastSamplesAllThere: '예시 생각이 이미 다 있어요.',
     settingsDeleteSubEmpty: '삭제할 생각이 없어요',
@@ -18869,10 +18869,10 @@ function onViewportResize(){
 /* ---------- Splash cover + onboarding guide ---------- */
 /* The splash holds ~1.67s on every open (the ring and title land at 1.10s,
    hold ~150ms, then fade) and leaves on a 420ms opacity fade; a tap skips
-   the rest of the hold at once. Since 2026-12-23 the mini-app build switches
-   it off with ENABLE_SPLASH = false (the head gate's master switch): the cover
-   is display:none from frame 0 and startSplash() marks SPLASH done at once, so
-   its HTML/CSS/timers stay here ready to switch back on. The onboarding guide shows once
+   the rest of the hold at once. In the PWA (2026-12-26) the head gate's
+   ENABLE_SPLASH = true turns the cover back on for EVERY open, first visit and
+   returning visit alike (the mini-app build keeps ENABLE_SPLASH = false, where
+   startSplash() marks SPLASH done at once). The onboarding guide shows once
    for a brand-new install (no saved thoughts and no seen flag; sample thoughts
    are never filled automatically), straight after the splash, and always from
    Settings -> View guide. Three slides ride on a track moved on transform; a horizontal drag
@@ -18906,8 +18906,9 @@ function markOnboarded(){
 }
 /* True when the reader has already finished the guide (or skipped it): any truthy
    value saved under mapmob:onboarded:v1 except '0'/'false'. This is exactly the
-   test the <head> gate runs on localStorage, so the frame-0 hidden cover and the
-   skipped splash animation always agree. A first visit reads null -> false. */
+   test the <head> gate runs on localStorage to tell a returning reader (no
+   .is-first-visit, no auto guide) from a first visit. The PWA splash plays on
+   every open, so a returning reader no longer skips the cover. */
 function isReturningReader(){
   try {
     var v = store.getItem(ONBOARD_KEY);
@@ -18946,12 +18947,13 @@ function storedThoughtCount(){
 /* ----- splash ----- */
 function startSplash(){
   var node = el.splashScreen;
-  /* Splash switched off (ENABLE_SPLASH = false, mini-app option 1) or a
-     returning reader: the cover was hidden by the head gate before this script
-     ran and is never painted. No assemble, no hold timer, no fade — mark the
-     splash done at once so every check and the guide hand-over see it finished,
-     and open the home screen (or, on a first visit, the guide) directly. */
-  if (!ENABLE_SPLASH || isReturningReader()){
+  /* Splash switched off (ENABLE_SPLASH = false): the cover was hidden by the head
+     gate before this script ran and is never painted. No assemble, no hold timer,
+     no fade — mark the splash done at once so every check and the guide hand-over
+     see it finished, and open the home screen (or, on a first visit, the guide)
+     directly. With ENABLE_SPLASH = true (PWA) every open, returning readers
+     included, plays the cover. */
+  if (!ENABLE_SPLASH){
     if (!ENABLE_SPLASH && typeof document !== 'undefined' && document.documentElement && document.documentElement.classList){
       try { document.documentElement.classList.add('is-nosplash'); } catch (e) {}
     }
