@@ -531,9 +531,19 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     }
   }
   .seg-btn:active{ transform: scale(.97); }
-  /* Header view switch (Ring | Map): one step larger, capsule shape (2026-12-26). */
-  #viewSeg{ padding: 4px; gap: 2px; border-radius: 999px; }
-  #viewSeg .seg-btn{ font-size: 14px; line-height: 18px; padding: 8px 16px; border-radius: 999px; }
+  /* Header view switch (Ring | Map): a step smaller than v9 and borderless (2026-12-26 v10).
+     4px pad + 32px buttons + 13.5px labels -> 40px track (v9: 44px, pre-v9: 38.3px).
+     border:0 removes the outer hairline around the white glass pill.
+     Labels are flex-centred; optical nudges come from measured glyph ink boxes:
+     Korean glyphs sit ~2px high with line-height:1, so html[lang=ko] adds 3px top
+     padding (content centre +1.5px); Ring/Map sit 0.5px high and are nudged
+     0.2-0.4px left with asymmetric 14px horizontal padding (sum unchanged) to
+     cancel their glyph side-bearing bias. letter-spacing:0 removes trailing bias. */
+  #viewSeg{ padding: 4px; gap: 2px; border: 0; border-radius: 999px; }
+  #viewSeg .seg-btn{ display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 14px; font-size: 13.5px; line-height: 1; letter-spacing: 0; border-radius: 999px; }
+  html[lang="ko"] #viewSeg .seg-btn{ padding-top: 3px; }
+  html[lang="en"] #viewSeg [data-view="ring"]{ padding-left: 13.8px; padding-right: 14.2px; }
+  html[lang="en"] #viewSeg [data-view="graph"]{ padding-left: 13.6px; padding-right: 14.4px; }
 
   .icon-btn{
     width: 36px; height: 36px;
@@ -2514,9 +2524,11 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      right edge (its centre 63px is the centre of the right 42px half). The
      46x28 auto-connect switch below keeps its 24px knob with 2px on all four
      sides (2 + 24 + 18 + 2 = 46; here 2 + 38 + 42 + 2 = 84). ENG sits centred
-     in the left 42px half and 한 in the right 42px half, so each label is
-     centred over the knob in its own state with clear breathing room (~6px
-     inside the 38px knob for ENG, ~8px from the track's left edge unselected).
+     in its own 38px
+     slot over the left knob (left 2px) and 한 in its own 38px slot over the right
+     knob (right 2px), so each label is
+     centred over the knob in its own state with clear breathing room (~7px
+     inside the 38px knob for ENG, ~9px from the track's left edge unselected).
      Both the track and the knob are true capsules (border-radius 999px on the
      84x32 track and on the 38x28 knob, 2026-12-26 IMG_6823): the selected knob
      has straight horizontal top/bottom edges and 14px semicircular ends, not
@@ -2532,20 +2544,20 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     top: 0;
     bottom: 0;
     z-index: 2;
-    width: 50%;
+    width: 38px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: var(--font-sans);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     letter-spacing: 0;
     color: var(--ink-2);
     pointer-events: none;
     transition: color .2s ease, opacity .2s ease;
   }
-  .ms-switch-lang .ls-en{ left: 0; font-size: 12px; letter-spacing: .02em; color: var(--ink); }
-  .ms-switch-lang .ls-ko{ right: 0; font-size: 13px; }
+  .ms-switch-lang .ls-en{ left: 2px; font-size: 12px; color: var(--ink); transform: translateY(1.2px); }
+  .ms-switch-lang .ls-ko{ right: 2px; font-size: 13px; transform: translateY(1px); }
   .ms-switch-lang.is-on .ls-ko{ color: var(--ink); }
   .ms-switch-lang.is-on .ls-en{ color: var(--accent-ink); opacity: .68; }
   /* A row that erases: the one row in the danger ink, icon and words both, so
