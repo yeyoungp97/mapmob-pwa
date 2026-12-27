@@ -5547,7 +5547,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             </span>
             <span class="ms-main">
               <span class="ms-label">Import thoughts</span>
-              <span class="ms-sub">Paste notes or upload .txt, .csv, .xlsx, .json</span>
+              <span class="ms-sub">Paste notes or upload .txt, .csv, .xlsx, .json, .zip</span>
             </span>
             <span class="ms-chev" aria-hidden="true">
               <svg class="ic icj" viewBox="0 0 24 24" stroke-width="1.9"><use href="#i-cv"/></svg>
@@ -5642,10 +5642,10 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             </span>
             <span class="ms-main">
               <span class="ms-label" id="importFileLabel">Choose file</span>
-              <span class="ms-sub" id="importFileName">Supported: .txt, .md, .csv, .tsv, .xlsx, .json</span>
+              <span class="ms-sub" id="importFileName">Supported: .txt, .md, .csv, .tsv, .xlsx, .json, .zip</span>
             </span>
           </button>
-          <input type="file" id="importFileInput" class="imp-file-input" accept=".txt,.md,.csv,.tsv,.xlsx,.json" aria-label="Choose file" tabindex="-1">
+          <input type="file" id="importFileInput" class="imp-file-input" accept=".txt,.md,.csv,.tsv,.xlsx,.json,.zip,application/zip" aria-label="Choose file" tabindex="-1">
         </div>
 
         <div class="imp-split" id="importSplitRow">
@@ -9383,12 +9383,12 @@ var I18N = {
     settingsNote: 'Thoughts are saved locally on this device',
     /* import thoughts */
     importThoughts: 'Import thoughts',
-    importSub: 'Paste notes or upload .txt, .csv, .xlsx, .json',
+    importSub: 'Paste notes or upload .txt, .csv, .xlsx, .json, .zip',
     importLead: 'Paste notes or choose a file. Each item below becomes one thought — edit or remove any line before adding them.',
     importPasteLabel: 'Paste text or memo',
     importPlaceholder: 'Paste notes, lists, or any text',
     importChooseFile: 'Choose file',
-    importFileHint: 'Supported: .txt, .md, .csv, .tsv, .xlsx, .json',
+    importFileHint: 'Supported: .txt, .md, .csv, .tsv, .xlsx, .json, .zip',
     importSplitLabel: 'Split',
     importSplitAria: 'Split mode',
     importSplitAuto: 'Auto',
@@ -9399,7 +9399,7 @@ var I18N = {
     importEmptyHint: 'Paste text or choose a file to preview thoughts here.',
     importReading: 'Reading the file',
     importEmpty: 'No thoughts found in that text.',
-    importUnsupported: 'Only .txt, .md, .csv, .tsv, .xlsx and .json files are supported.',
+    importUnsupported: 'Only .txt, .md, .csv, .tsv, .xlsx, .json and .zip files are supported.',
     importTooLarge: 'This .xlsx file is too large to import at once. Try a smaller file.',
     importFileFailed: 'Could not read that file. Please try again.',
     importItemAria: 'Thought to import',
@@ -9409,6 +9409,9 @@ var I18N = {
     importBackupInvalid: 'This file is not a MapMob backup.',
     importBackupCount: function(n, m){ return n + ' thought' + (n === 1 ? '' : 's') + ' ready' + (m > 0 ? ' · ' + m + ' photo' + (m === 1 ? '' : 's') : ''); },
     importSubmitBackup: function(n){ return n > 0 ? 'Restore ' + n + ' thought' + (n === 1 ? '' : 's') : 'Restore thoughts'; },
+    importZipDamaged: 'This ZIP file is damaged or is not a MapMob backup.',
+    importZipTooLarge: 'This ZIP file is too large to import.',
+    importPhotoPackNone: 'No thoughts match the photos in this pack. Import the thoughts backup first.',
     /* about */
     aboutMeaning: 'Map of my other brain.',
     aboutLead: "MapMob is a space to save your thoughts without folders or tags. Related thoughts group together so you won't have to search for them everywhere.",
@@ -9474,6 +9477,9 @@ var I18N = {
     toastBackupDone: function(n){ return 'Exported ' + n + ' thought' + (n === 1 ? '' : 's') + ' to a backup file'; },
     toastBackupDonePhotos: function(n, m){ return 'Backed up ' + n + ' thought' + (n === 1 ? '' : 's') + ' and ' + m + ' photo' + (m === 1 ? '' : 's'); },
     toastBackupRestored: function(n, m){ return m > 0 ? 'Restored ' + n + ' thought' + (n === 1 ? '' : 's') + ' and ' + m + ' photo' + (m === 1 ? '' : 's') : 'Restored ' + n + ' thought' + (n === 1 ? '' : 's'); },
+    toastBackupDoneZip: function(n, m){ return 'Backed up ' + n + ' thought' + (n === 1 ? '' : 's') + ' and ' + m + ' photo' + (m === 1 ? '' : 's') + ' as a ZIP'; },
+    toastBackupDoneSplit: function(n, m, parts){ return 'Saved a backup of ' + n + ' thought' + (n === 1 ? '' : 's') + ' plus ' + parts + ' photo pack' + (parts === 1 ? '' : 's') + ' (' + m + ' photo' + (m === 1 ? '' : 's') + ')'; },
+    toastPhotoPackLinked: function(m){ return 'Linked ' + m + ' photo' + (m === 1 ? '' : 's'); },
     /* thought detail & editor */
     cancelUpper: 'CANCEL',
     editThoughtAria: 'Edit thought',
@@ -9625,12 +9631,12 @@ var I18N = {
     settingsNote: '생각은 이 기기에만 저장돼요',
     /* import thoughts */
     importThoughts: '생각 가져오기',
-    importSub: '메모나 .txt, .csv, .xlsx, .json 파일로 불러와요',
+    importSub: '메모나 .txt, .csv, .xlsx, .json, .zip 파일로 불러와요',
     importLead: '텍스트를 붙여넣거나 파일을 고르세요. 아래 항목 하나가 생각 하나가 돼요. 추가하기 전에 고치거나 뺄 수 있어요.',
     importPasteLabel: '텍스트나 메모 붙여넣기',
     importPlaceholder: '메모나 목록, 아무 텍스트나 붙여넣어 보세요!',
     importChooseFile: '파일 선택',
-    importFileHint: '.txt, .md, .csv, .tsv, .xlsx, .json 파일을 불러와요',
+    importFileHint: '.txt, .md, .csv, .tsv, .xlsx, .json, .zip 파일을 불러와요',
     importSplitLabel: '나누기',
     importSplitAria: '나누기 방식',
     importSplitAuto: '자동',
@@ -9641,7 +9647,7 @@ var I18N = {
     importEmptyHint: '텍스트를 붙여넣거나 파일을 고르면 생각 미리보기가 여기에 보여요.',
     importReading: '파일을 읽는 중이에요',
     importEmpty: '가져올 생각이 없어요.',
-    importUnsupported: '.txt, .md, .csv, .tsv, .xlsx, .json 파일만 지원해요.',
+    importUnsupported: '.txt, .md, .csv, .tsv, .xlsx, .json, .zip 파일만 지원해요.',
     importTooLarge: '이 .xlsx 파일은 한 번에 가져오기에 너무 커요. 더 작은 파일을 선택해 주세요.',
     importFileFailed: '파일을 읽지 못했어요. 다시 시도해 주세요.',
     importItemAria: '가져올 생각',
@@ -9651,6 +9657,9 @@ var I18N = {
     importBackupInvalid: 'MapMob 백업 파일이 아니에요.',
     importBackupCount: function(n, m){ return n + '개의 생각' + (m > 0 ? ' · 사진 ' + m + '장' : '') + ' 미리보기'; },
     importSubmitBackup: function(n){ return n > 0 ? n + '개 생각 복원하기' : '생각 복원하기'; },
+    importZipDamaged: '압축(ZIP) 파일이 손상됐거나 MapMob 백업이 아니에요. 파일을 다시 확인해 주세요.',
+    importZipTooLarge: '이 ZIP 파일은 너무 커서 가져올 수 없어요.',
+    importPhotoPackNone: '이 사진들과 연결할 생각이 없어요. 생각 백업을 먼저 가져와 주세요.',
     /* about */
     /* Keep the brand meaning in English in both languages. */
     aboutMeaning: 'Map of my other brain.',
@@ -9715,6 +9724,9 @@ var I18N = {
     toastBackupDone: function(n){ return '생각 ' + n + '개를 백업 파일로 내보냈어요'; },
     toastBackupDonePhotos: function(n, m){ return '생각 ' + n + '개와 사진 ' + m + '장을 백업했어요'; },
     toastBackupRestored: function(n, m){ return m > 0 ? '생각 ' + n + '개와 사진 ' + m + '장을 가져왔어요.' : '생각 ' + n + '개를 가져왔어요.'; },
+    toastBackupDoneZip: function(n, m){ return '생각 ' + n + '개와 사진 ' + m + '장을 ZIP 파일로 백업했어요'; },
+    toastBackupDoneSplit: function(n, m, parts){ return '생각 ' + n + '개 글 백업과 사진 ' + m + '장 사진팩 ' + parts + '개를 나눠 저장했어요'; },
+    toastPhotoPackLinked: function(m){ return '사진 ' + m + '장을 연결했어요'; },
     /* thought detail & editor */
     cancelUpper: '취소',
     editThoughtAria: '생각 편집',
@@ -17435,6 +17447,28 @@ function importLoadFile(file){
     });
     return;
   }
+  if (ext === '.zip'){
+    IMPORT_UI.kind = 'zip';
+    IMPORT_UI.source = 'file';
+    if (el.importTextarea) el.importTextarea.value = '';
+    if (file.size && file.size > IMPORT_MAX_ZIP_BYTES){
+      IMPORT_UI.busy = false;
+      IMPORT_UI.message = t('importZipTooLarge');
+      renderImport();
+      return;
+    }
+    IMPORT_UI.busy = true;
+    renderImport();
+    importReadArrayBuffer(file, function(buf){
+      if (token !== IMPORT_UI.token) return;
+      try { mmImportZipBytes(new Uint8Array(buf), token); }
+      catch (e) { importZipFailed(token, 'importZipDamaged'); }
+    }, function(){
+      if (token !== IMPORT_UI.token) return;
+      importZipFailed(token, 'importFileFailed');
+    });
+    return;
+  }
   IMPORT_UI.kind = '';
   IMPORT_UI.message = t('importUnsupported');
   renderImport();
@@ -17661,6 +17695,16 @@ function importSaveAll(){
 /* One photo's data URL in a backup is capped so one corrupt huge entry cannot
    exhaust memory; saved photos are compressed to about 150,000 characters. */
 var BACKUP_PHOTO_MAX_DATAURL = 2000000;
+/* ZIP backup thresholds (v3 ZIP): a backup with 50 or more referenced photos,
+   or 20 MB of photo bytes, goes out as a ZIP (thoughts.json + photos/*);
+   below that the same version 2 JSON file is written as before. Over 150 MB
+   it is split into a thoughts JSON and photo pack ZIP(s) so no single huge
+   Blob is built. Kept as writable globals so a test can lower them. */
+var BACKUP_ZIP_MIN_PHOTOS = 50;
+var BACKUP_ZIP_MIN_BYTES = 20 * 1024 * 1024;
+var BACKUP_SPLIT_MAX_BYTES = 150 * 1024 * 1024;
+var BACKUP_PHOTO_PART_MAX_BYTES = 90 * 1024 * 1024;
+var BACKUP_MULTI_SAVE_GAP_MS = 700;
 
 /* The backup's `photos` map: keep only well-formed data:image/...;base64,...
    records, keyed by their photo id. Any other entry is dropped quietly so one
@@ -17895,6 +17939,201 @@ function importRestoreBackup(){
       });
     });
     return restored.length;
+  });
+  return 'async';
+}
+
+/* ---------- Import thoughts: .zip backup (v3: thoughts.json + photos/*) and photo packs ---------- */
+var IMPORT_MAX_ZIP_BYTES = 512 * 1024 * 1024;
+
+function importReadArrayBuffer(file, ok, fail){
+  try {
+    if (typeof FileReader === 'function'){
+      var reader = new FileReader();
+      reader.onload = function(){ ok(reader.result); };
+      reader.onerror = function(){ fail(); };
+      reader.readAsArrayBuffer(file);
+      return true;
+    }
+    if (file && typeof file.arrayBuffer === 'function'){
+      file.arrayBuffer().then(ok, fail);
+      return true;
+    }
+  } catch (e) {}
+  fail();
+  return false;
+}
+
+/* A .zip that cannot be read, fails its CRC, or is not a MapMob backup: say so
+   in the Import view instead of crashing. */
+function importZipFailed(token, key){
+  if (token !== IMPORT_UI.token) return;
+  IMPORT_UI.busy = false;
+  IMPORT_UI.kind = 'zip';
+  IMPORT_UI.source = 'file';
+  IMPORT_UI.items = [];
+  IMPORT_UI.backup = null;
+  IMPORT_UI.backupRows = [];
+  IMPORT_UI.backupPhotoCount = 0;
+  IMPORT_UI.message = t(key || 'importZipDamaged');
+  renderImport();
+}
+
+/* Read each photo the index names out of the zip and turn it back into the
+   app's data URL record: { photoId: photoCleanRecord }. One entry at a time,
+   and a CRC mismatch rejects the whole file. A path the zip lacks is simply
+   left out. */
+function mmZipCollectPhotos(u8, zip, indexMap){
+  var photos = {};
+  if (!indexMap || typeof indexMap !== 'object' || Array.isArray(indexMap)) return Promise.resolve(photos);
+  var ids = [];
+  for (var k in indexMap){ if (Object.prototype.hasOwnProperty.call(indexMap, k)) ids.push(String(k)); }
+  var chain = Promise.resolve();
+  ids.forEach(function(pid){
+    chain = chain.then(function(){
+      var meta = indexMap[pid];
+      if (!meta || typeof meta !== 'object') return null;
+      var path = String(meta.path || '').replace(/^\.?\//, '');
+      var entry = zip.entries[path];
+      if (!entry) return null;
+      return mmZipExtract(u8, entry).then(function(bytes){
+        if (!bytes || !bytes.length) return;
+        var type = String(meta.type || '');
+        if (!/^image\//i.test(type)) type = mmPhotoTypeFromPath(path);
+        var dataUrl = 'data:' + type + ';base64,' + mmBytesToBase64(bytes);
+        if (dataUrl.length > BACKUP_PHOTO_MAX_DATAURL) return;
+        photos[pid] = photoCleanRecord({
+          id: pid,
+          dataUrl: dataUrl,
+          type: type,
+          width: Number(meta.width) || 0,
+          height: Number(meta.height) || 0,
+          createdAt: Number(meta.createdAt) || Date.now()
+        });
+      });
+    });
+  });
+  return chain.then(function(){ return photos; });
+}
+
+/* A picked .zip: thoughts.json (version 3 backup) -> preview + Restore like a
+   .json backup; photoIndex.json only (photo pack) -> link to existing thoughts
+   by photo id right away. Anything else says the file is damaged or not a
+   MapMob backup. */
+function mmImportZipBytes(u8, token){
+  var zip = null;
+  try { zip = mmZipReadEntries(u8); } catch (e) { zip = null; }
+  if (!zip){ importZipFailed(token, 'importZipDamaged'); return false; }
+  var hasThoughts = Object.prototype.hasOwnProperty.call(zip.entries, 'thoughts.json');
+  var hasPack = Object.prototype.hasOwnProperty.call(zip.entries, 'photoIndex.json');
+  if (hasThoughts){
+    mmZipExtract(u8, zip.entries['thoughts.json']).then(function(bytes){
+      if (token !== IMPORT_UI.token) return null;
+      var obj = null;
+      try { obj = JSON.parse(mmUtf8Decode(bytes).replace(/^\uFEFF/, '')); } catch (e) { obj = null; }
+      if (!obj || typeof obj !== 'object' || obj.kind !== 'mapmob-thoughts-backup' || !Array.isArray(obj.thoughts)){
+        importZipFailed(token, 'importBackupInvalid');
+        return null;
+      }
+      return mmZipCollectPhotos(u8, zip, obj.photoIndex).then(function(photos){
+        if (token !== IMPORT_UI.token) return;
+        obj.photos = photos;      /* data URLs for the same restore path as .json */
+        delete obj.photoIndex;
+        importPrepareBackup(obj);
+      });
+    }).catch(function(){ importZipFailed(token, 'importZipDamaged'); });
+    return true;
+  }
+  if (hasPack){
+    mmZipExtract(u8, zip.entries['photoIndex.json']).then(function(bytes){
+      if (token !== IMPORT_UI.token) return null;
+      var parsed = null;
+      try { parsed = JSON.parse(mmUtf8Decode(bytes).replace(/^\uFEFF/, '')); } catch (e) { parsed = null; }
+      var map = null;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)){
+        if (parsed.photos && typeof parsed.photos === 'object') map = parsed.photos;
+        else if (parsed.photoIndex && typeof parsed.photoIndex === 'object') map = parsed.photoIndex;
+        else map = parsed;
+      }
+      if (!map){ importZipFailed(token, 'importZipDamaged'); return null; }
+      return mmZipCollectPhotos(u8, zip, map).then(function(photos){
+        if (token !== IMPORT_UI.token) return;
+        importApplyPhotoPack(photos);
+      });
+    }).catch(function(){ importZipFailed(token, 'importZipDamaged'); });
+    return true;
+  }
+  importZipFailed(token, 'importBackupInvalid');
+  return false;
+}
+
+/* Photo pack: fill in the photos for thoughts that are already here. Only ids
+   some thought's photoIds points at are stored (MEDIA.mem + IndexedDB /
+   localStorage fallback), then the map redraws and the toast says how many
+   photos were linked. */
+function importApplyPhotoPack(photos){
+  var token = IMPORT_UI.token;
+  var ids = [];
+  for (var k in photos){ if (Object.prototype.hasOwnProperty.call(photos, k)) ids.push(k); }
+  var refs = referencedPhotoIds();
+  var matched = [];
+  for (var i = 0; i < ids.length; i++){ if (refs[ids[i]]) matched.push(ids[i]); }
+  if (!matched.length){
+    IMPORT_UI.busy = false;
+    IMPORT_UI.kind = 'zip';
+    IMPORT_UI.items = [];
+    IMPORT_UI.backup = null;
+    IMPORT_UI.backupRows = [];
+    IMPORT_UI.backupPhotoCount = 0;
+    IMPORT_UI.message = t('importPhotoPackNone');
+    renderImport();
+    return 0;
+  }
+  IMPORT_UI.busy = true;
+  renderImport();
+  photoStoreReadMany(matched, function(existing){
+    if (token !== IMPORT_UI.token) return 0;
+    var toWrite = [];
+    for (var j = 0; j < matched.length; j++){
+      var id = matched[j];
+      var rec = photos[id];
+      if (existing[id] && existing[id].dataUrl === rec.dataUrl) continue;
+      toWrite.push(rec);
+    }
+    for (var w = 0; w < toWrite.length; w++){
+      MEDIA.mem[toWrite[w].id] = toWrite[w];
+      delete MEDIA.broken[toWrite[w].id];
+      delete MEDIA.failed[toWrite[w].id];
+    }
+    function finishLink(){
+      state.thoughts = loadThoughts();
+      state.ringSel = null;
+      state.subSel = null;
+      cancelInsightAutoClose();
+      renderAll();
+      renderDrawer();
+      renderSettings();
+      renderAbout();
+      renderTrash();
+      if (state.view === 'graph'){ state.userMovedView = false; fitView(); }
+      if (state.detailId) renderDetail();
+      if (token === IMPORT_UI.token){
+        importResetWorkspace();
+        renderImport();
+        if (IMPORT.open) closeMenuView(IMPORT);
+      }
+      showToast(t('toastPhotoPackLinked', matched.length));
+    }
+    if (!toWrite.length){ finishLink(); return matched.length; }
+    var left = toWrite.length;
+    toWrite.forEach(function(pRec){
+      photoStorePut(pRec, function(err){
+        if (err) MEDIA.failed[pRec.id] = pRec;
+        left--;
+        if (left === 0) finishLink();
+      });
+    });
+    return matched.length;
   });
   return 'async';
 }
@@ -18370,6 +18609,278 @@ function backupStamp(now){
   return d.getFullYear() + '-' + padTwo(d.getMonth() + 1) + '-' + padTwo(d.getDate());
 }
 function backupFileName(now){ return 'mapmob-backup-' + backupStamp(now) + '.json'; }
+function backupFileBase(now){ return 'mapmob-backup-' + backupStamp(now); }
+function backupZipName(now){ return backupFileBase(now) + '.zip'; }
+
+/* ---------- pure JS ZIP writer / reader (STORE, CRC32) ---------- */
+/* No CDN: the PWA must keep working offline. Photos are already compressed
+   (JPEG etc.), so STORE (no deflate) is fastest and safest; every entry
+   carries its CRC32 so a damaged file is caught on import. */
+var MM_ZIP_CRC_TABLE = null;
+function mmZipCrc32(u8){
+  if (!MM_ZIP_CRC_TABLE){
+    var tbl = new Uint32Array(256);
+    for (var n = 0; n < 256; n++){
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      tbl[n] = c >>> 0;
+    }
+    MM_ZIP_CRC_TABLE = tbl;
+  }
+  var crc = 0xFFFFFFFF;
+  for (var i = 0; i < u8.length; i++) crc = (crc >>> 8) ^ MM_ZIP_CRC_TABLE[(crc ^ u8[i]) & 0xFF];
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function mmUtf8Bytes(str){
+  var s = String(str === null || str === undefined ? '' : str);
+  try { if (typeof TextEncoder === 'function') return new TextEncoder().encode(s); } catch (e) {}
+  var out = [];
+  for (var i = 0; i < s.length; i++){
+    var c = s.charCodeAt(i);
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800){ out.push(0xC0 | (c >> 6), 0x80 | (c & 63)); }
+    else { out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+  }
+  return new Uint8Array(out);
+}
+
+function mmUtf8Decode(u8){
+  try { if (typeof TextDecoder === 'function') return new TextDecoder('utf-8').decode(u8); } catch (e) {}
+  var s = '';
+  for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+  try { return decodeURIComponent(escape(s)); } catch (e2) { return s; }
+}
+
+function mmBytesToBase64(u8){
+  var parts = [];
+  var step = 0x8000;
+  for (var i = 0; i < u8.length; i += step){
+    parts.push(String.fromCharCode.apply(null, u8.subarray(i, Math.min(u8.length, i + step))));
+  }
+  return btoa(parts.join(''));
+}
+
+/* data:image/...;base64,... -> the raw bytes (null when it is not base64). */
+function mmDataUrlToBytes(url){
+  try {
+    if (typeof url !== 'string') return null;
+    var comma = url.indexOf(',');
+    if (comma < 0) return null;
+    if (!/;base64/i.test(url.slice(0, comma))) return null;
+    var bin = atob(url.slice(comma + 1).replace(/\s+/g, ''));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch (e) { return null; }
+}
+
+/* Raw byte count of a base64 data URL without decoding it (for the size
+   threshold, so the decision does not allocate anything). */
+function mmBackupPhotoByteLength(url){
+  if (typeof url !== 'string') return 0;
+  var comma = url.indexOf(',');
+  if (comma < 0 || !/;base64/i.test(url.slice(0, comma))) return 0;
+  var b64 = url.slice(comma + 1).replace(/\s+/g, '');
+  if (!b64.length) return 0;
+  var pad = 0;
+  if (b64.charAt(b64.length - 1) === '=') pad++;
+  if (b64.length > 1 && b64.charAt(b64.length - 2) === '=') pad++;
+  var n = Math.floor(b64.length / 4) * 3 - pad;
+  return n > 0 ? n : 0;
+}
+
+function mmPhotoExt(type){
+  var t = String(type || '').toLowerCase();
+  if (t.indexOf('png') >= 0) return 'png';
+  if (t.indexOf('webp') >= 0) return 'webp';
+  if (t.indexOf('gif') >= 0) return 'gif';
+  if (t.indexOf('bmp') >= 0) return 'bmp';
+  return 'jpg';
+}
+
+function mmPhotoTypeFromPath(path){
+  var p = String(path || '').toLowerCase();
+  if (/\.png$/.test(p)) return 'image/png';
+  if (/\.webp$/.test(p)) return 'image/webp';
+  if (/\.gif$/.test(p)) return 'image/gif';
+  if (/\.bmp$/.test(p)) return 'image/bmp';
+  return 'image/jpeg';
+}
+
+/* A photo id made safe for a ZIP path segment: photos/<safeId>.<ext>. */
+function mmPhotoSafeName(id){
+  var s = String(id === null || id === undefined ? '' : id).replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[._]+/, '_').replace(/_+$/, '');
+  if (!s) s = 'photo';
+  if (s.length > 64) s = s.slice(0, 64);
+  return s;
+}
+
+function mmZipDosDateTime(d){
+  var time = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | (Math.floor(d.getSeconds() / 2) & 31);
+  var date = (((Math.max(1980, d.getFullYear()) - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+  return { time: time & 0xFFFF, date: date & 0xFFFF };
+}
+
+/* Incremental STORE zip writer: add(name, data) appends one entry (data is a
+   Uint8Array or a string), blob() returns the finished application/zip Blob. */
+function mmZipWriter(date){
+  this.dt = mmZipDosDateTime(date || new Date());
+  this.parts = [];
+  this.central = [];
+  this.offset = 0;
+  this.count = 0;
+}
+mmZipWriter.prototype.add = function(name, data){
+  var nameBytes = mmUtf8Bytes(name);
+  var bytes;
+  if (typeof data === 'string') bytes = mmUtf8Bytes(data);
+  else if (data && typeof data.length === 'number') bytes = data;
+  else bytes = new Uint8Array(0);
+  var crc = mmZipCrc32(bytes);
+  var len = bytes.length;
+  var lh = new Uint8Array(30 + nameBytes.length);
+  var dv = new DataView(lh.buffer);
+  dv.setUint32(0, 0x04034b50, true);
+  dv.setUint16(4, 20, true);          /* version needed */
+  dv.setUint16(6, 0x0800, true);      /* names are UTF-8 */
+  dv.setUint16(8, 0, true);           /* STORE */
+  dv.setUint16(10, this.dt.time, true);
+  dv.setUint16(12, this.dt.date, true);
+  dv.setUint32(14, crc, true);
+  dv.setUint32(18, len, true);
+  dv.setUint32(22, len, true);
+  dv.setUint16(26, nameBytes.length, true);
+  dv.setUint16(28, 0, true);
+  lh.set(nameBytes, 30);
+  this.parts.push(lh, bytes);
+  var cd = new Uint8Array(46 + nameBytes.length);
+  var cdv = new DataView(cd.buffer);
+  cdv.setUint32(0, 0x02014b50, true);
+  cdv.setUint16(4, 20, true);         /* version made by */
+  cdv.setUint16(6, 20, true);
+  cdv.setUint16(8, 0x0800, true);
+  cdv.setUint16(10, 0, true);
+  cdv.setUint16(12, this.dt.time, true);
+  cdv.setUint16(14, this.dt.date, true);
+  cdv.setUint32(16, crc, true);
+  cdv.setUint32(20, len, true);
+  cdv.setUint32(24, len, true);
+  cdv.setUint16(28, nameBytes.length, true);
+  cdv.setUint16(30, 0, true);
+  cdv.setUint16(32, 0, true);
+  cdv.setUint16(34, 0, true);
+  cdv.setUint16(36, 0, true);
+  cdv.setUint32(38, 0, true);
+  cdv.setUint32(42, this.offset, true);
+  cd.set(nameBytes, 46);
+  this.central.push(cd);
+  this.offset += 30 + nameBytes.length + len;
+  this.count++;
+  return true;
+};
+mmZipWriter.prototype.blob = function(){
+  if (this.offset > 0xFFFFFFFE || this.count > 0xFFFE) throw new Error('zip-too-large');
+  var cdSize = 0;
+  for (var i = 0; i < this.central.length; i++) cdSize += this.central[i].length;
+  var eocd = new Uint8Array(22);
+  var dv = new DataView(eocd.buffer);
+  dv.setUint32(0, 0x06054b50, true);
+  dv.setUint16(4, 0, true);
+  dv.setUint16(6, 0, true);
+  dv.setUint16(8, this.count, true);
+  dv.setUint16(10, this.count, true);
+  dv.setUint32(12, cdSize, true);
+  dv.setUint32(16, this.offset, true);
+  dv.setUint16(20, 0, true);
+  return new Blob(this.parts.concat(this.central, [eocd]), { type: 'application/zip' });
+};
+
+/* Central directory of a zip in memory. Returns { entries: {name: {...}},
+   names: [...] } or null when the bytes are not a readable zip (STORE or
+   DEFLATE entries, no zip64, no encryption). */
+function mmZipReadEntries(u8){
+  try {
+    if (!u8 || u8.length < 22) return null;
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    var eocd = -1;
+    var floor = Math.max(0, u8.length - 65557);
+    for (var i = u8.length - 22; i >= floor; i--){
+      if (dv.getUint32(i, true) === 0x06054b50){
+        var clen = dv.getUint16(i + 20, true);
+        if (i + 22 + clen <= u8.length){ eocd = i; break; }
+      }
+    }
+    if (eocd < 0) return null;
+    if (dv.getUint16(eocd + 4, true) !== 0 || dv.getUint16(eocd + 6, true) !== 0) return null;
+    var total = dv.getUint16(eocd + 10, true);
+    var cdSize = dv.getUint32(eocd + 12, true);
+    var cdOffset = dv.getUint32(eocd + 16, true);
+    if (total === 0xFFFF || cdSize === 0xFFFFFFFF || cdOffset === 0xFFFFFFFF) return null;
+    if (cdOffset + cdSize > eocd) return null;
+    var p = cdOffset;
+    var entries = {}, names = [];
+    for (var n = 0; n < total; n++){
+      if (p + 46 > u8.length || dv.getUint32(p, true) !== 0x02014b50) return null;
+      var flags = dv.getUint16(p + 8, true);
+      if (flags & 1) return null;
+      var method = dv.getUint16(p + 10, true);
+      var crc = dv.getUint32(p + 16, true);
+      var compSize = dv.getUint32(p + 20, true);
+      var size = dv.getUint32(p + 24, true);
+      var nameLen = dv.getUint16(p + 28, true);
+      var extraLen = dv.getUint16(p + 30, true);
+      var commentLen = dv.getUint16(p + 32, true);
+      var localOffset = dv.getUint32(p + 42, true);
+      if (p + 46 + nameLen > u8.length) return null;
+      if (compSize === 0xFFFFFFFF || size === 0xFFFFFFFF || localOffset === 0xFFFFFFFF) return null;
+      var name = mmUtf8Decode(u8.subarray(p + 46, p + 46 + nameLen));
+      if (name.charAt(0) === '/') name = name.slice(1);
+      if (name && name.charAt(name.length - 1) !== '/'){
+        entries[name] = { name: name, method: method, crc32: crc >>> 0, compSize: compSize, size: size, localOffset: localOffset };
+        names.push(name);
+      }
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+    return { entries: entries, names: names };
+  } catch (e) { return null; }
+}
+
+/* One entry's bytes, with the CRC32 checked (rejects when damaged or when a
+   deflated entry cannot be inflated in this browser). */
+function mmZipExtract(u8, entry){
+  return new Promise(function(resolve, reject){
+    try {
+      if (!entry){ reject(new Error('no-entry')); return; }
+      var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      var off = entry.localOffset;
+      if (off + 30 > u8.length || dv.getUint32(off, true) !== 0x04034b50){ reject(new Error('bad-local-header')); return; }
+      var flags = dv.getUint16(off + 6, true);
+      if (flags & 1){ reject(new Error('encrypted')); return; }
+      var nameLen = dv.getUint16(off + 26, true);
+      var extraLen = dv.getUint16(off + 28, true);
+      var start = off + 30 + nameLen + extraLen;
+      if (start + entry.compSize > u8.length){ reject(new Error('truncated')); return; }
+      var data = u8.subarray(start, start + entry.compSize);
+      function check(bytes){
+        if (!bytes || bytes.length !== entry.size) return reject(new Error('size-mismatch'));
+        if (mmZipCrc32(bytes) !== entry.crc32) return reject(new Error('crc-mismatch'));
+        resolve(bytes);
+      }
+      if (entry.method === 0){ check(data); return; }
+      if (entry.method === 8){
+        if (typeof DecompressionStream !== 'function'){ reject(new Error('no-inflate')); return; }
+        try {
+          var ds = new DecompressionStream('deflate-raw');
+          var stream = new Blob([data]).stream().pipeThrough(ds);
+          new Response(stream).arrayBuffer().then(function(buf){ check(new Uint8Array(buf)); }, reject);
+        } catch (e) { reject(e); }
+        return;
+      }
+      reject(new Error('unsupported-method'));
+    } catch (e) { reject(e); }
+  });
+}
 
 /* Every thought with every field it carries, newest first, so a backup read
    back later rebuilds the map as it stood. It reads what is actually saved
@@ -18520,13 +19031,12 @@ function thoughtsBackupJsonAsync(list, done){
    turns into its share sheet. There is deliberately no copy fallback: this
    screen refuses clipboard access, so a copy button would silently do nothing
    and the toast would claim a backup that is not there. */
-function saveBackupFile(name, text){
+function saveBackupBlob(name, blob, revokeMs){
   try {
     if (typeof document === 'undefined' || !document.createElement) return false;
+    if (!blob) return false;
     var url = null;
-    if (typeof Blob === 'function' && typeof URL !== 'undefined' && URL && URL.createObjectURL){
-      url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    }
+    if (typeof URL !== 'undefined' && URL && URL.createObjectURL) url = URL.createObjectURL(blob);
     if (!url) return false;
     var a = document.createElement('a');
     if (!a) return false;
@@ -18536,11 +19046,19 @@ function saveBackupFile(name, text){
     var host = document.body || document.documentElement;
     if (host && host.appendChild) host.appendChild(a);
     if (a.click) a.click();
+    var wait = (typeof revokeMs === 'number' && revokeMs > 0) ? revokeMs : 4000;
     setTimeout(function(){
       try { if (a.parentNode && a.parentNode.removeChild) a.parentNode.removeChild(a); } catch (e) {}
       try { if (URL && URL.revokeObjectURL) URL.revokeObjectURL(url); } catch (e) {}
-    }, 4000);
+    }, wait);
     return true;
+  } catch (e) { return false; }
+}
+
+function saveBackupFile(name, text){
+  try {
+    if (typeof Blob !== 'function' || typeof URL === 'undefined' || !URL || !URL.createObjectURL) return false;
+    return saveBackupBlob(name, new Blob([text], { type: 'application/json' }), 4000);
   } catch (e) { return false; }
 }
 
@@ -18555,6 +19073,163 @@ function exportBackupFile(text, n, photoCount){
     showToast(photoCount > 0 ? t('toastBackupDonePhotos', n, photoCount) : t('toastBackupDone', n));
     return 'file';
   }
+  showToast(t('toastBackupFailed'));
+  return 'none';
+}
+
+/* photoIndex entries + paths for a list of { id, rec }: photos/<safeId>.<ext>.
+   Two ids that sanitize to the same name get -2, -3 ... on the later one. */
+function backupPhotoIndexEntries(list){
+  var index = {};
+  var entries = [];
+  var used = {};
+  for (var i = 0; i < list.length; i++){
+    var it = list[i];
+    var rec = it.rec;
+    var type = (rec.type && /^image\//i.test(rec.type)) ? rec.type : PHOTO_MIME;
+    var ext = mmPhotoExt(type);
+    var safe = mmPhotoSafeName(it.id);
+    var path = 'photos/' + safe + '.' + ext;
+    var k = 2;
+    while (used[path]){ path = 'photos/' + safe + '-' + k + '.' + ext; k++; }
+    used[path] = true;
+    index[it.id] = { path: path, type: type, width: rec.width || 0, height: rec.height || 0, createdAt: rec.createdAt || Date.now() };
+    entries.push({ id: it.id, rec: rec, path: path });
+  }
+  return { index: index, entries: entries };
+}
+
+/* version 3 ZIP: thoughts.json (photoIndex points at the files) + photos/*.jpg
+   holding the real binary bytes instead of base64 text. */
+function buildThoughtsZipBlob(rows, list, now){
+  var ix = backupPhotoIndexEntries(list);
+  var w = new mmZipWriter(now);
+  var meta = {
+    app: 'MapMob',
+    kind: 'mapmob-thoughts-backup',
+    version: 3,
+    format: 'zip',
+    exportedAt: now.toISOString(),
+    count: rows.length,
+    photoCount: ix.entries.length,
+    photoIndex: ix.index,
+    thoughts: rows
+  };
+  w.add('thoughts.json', JSON.stringify(meta, null, 2));
+  for (var i = 0; i < ix.entries.length; i++){
+    var e = ix.entries[i];
+    var bytes = mmDataUrlToBytes(e.rec.dataUrl);
+    if (!bytes || !bytes.length) continue;
+    w.add(e.path, bytes);
+  }
+  return w.blob();
+}
+
+/* Over 150 MB: no single huge Blob. Writes the thoughts as the usual JSON
+   (photoIds kept, no photos map) and the photos in one or more photo packs
+   (photoIndex.json + photos/*), each part built by its own writer so only one
+   part's bytes are held at a time. Import links a pack to existing thoughts
+   by photo id. */
+function exportBackupSplit(thoughtCount, rows, list, now){
+  var json = '';
+  try { json = thoughtsBackupJson(rows, {}); } catch (e) { json = ''; }
+  if (!json){ showToast(t('toastBackupFailed')); return 'none'; }
+  var partLimit = BACKUP_PHOTO_PART_MAX_BYTES > 0 ? BACKUP_PHOTO_PART_MAX_BYTES : BACKUP_SPLIT_MAX_BYTES;
+  var groups = [], cur = [], curBytes = 0;
+  for (var i = 0; i < list.length; i++){
+    var b = list[i].bytesLen || 0;
+    if (cur.length && curBytes + b > partLimit){ groups.push(cur); cur = []; curBytes = 0; }
+    cur.push(list[i]); curBytes += b;
+  }
+  if (cur.length) groups.push(cur);
+  var stamp = backupStamp(now);
+  var files = [{ name: backupFileBase(now) + '.json', text: json }];
+  for (var gi = 0; gi < groups.length; gi++){
+    var ix = backupPhotoIndexEntries(groups[gi]);
+    var w = new mmZipWriter(now);
+    var meta = {
+      app: 'MapMob',
+      kind: 'mapmob-photo-pack',
+      version: 1,
+      format: 'zip',
+      exportedAt: now.toISOString(),
+      photoCount: ix.entries.length,
+      part: gi + 1,
+      parts: groups.length,
+      photos: ix.index
+    };
+    w.add('photoIndex.json', JSON.stringify(meta, null, 2));
+    for (var ei = 0; ei < ix.entries.length; ei++){
+      var e = ix.entries[ei];
+      var bytes = mmDataUrlToBytes(e.rec.dataUrl);
+      if (bytes && bytes.length) w.add(e.path, bytes);
+    }
+    var blob = null;
+    try { blob = w.blob(); } catch (e2) { blob = null; }
+    if (!blob){ showToast(t('toastBackupFailed')); return 'none'; }
+    files.push({ name: 'mapmob-photos-' + stamp + (groups.length > 1 ? '-' + (gi + 1) : '') + '.zip', blob: blob });
+  }
+  var idx = 0, savedCount = 0;
+  function finish(){
+    if (savedCount > 0) showToast(t('toastBackupDoneSplit', thoughtCount, list.length, groups.length));
+    else showToast(t('toastBackupFailed'));
+  }
+  function next(){
+    if (idx >= files.length){ finish(); return; }
+    var f = files[idx++];
+    var ok = f.blob ? saveBackupBlob(f.name, f.blob, 120000) : saveBackupFile(f.name, f.text);
+    if (ok) savedCount++;
+    if (idx >= files.length) finish();
+    else setTimeout(next, BACKUP_MULTI_SAVE_GAP_MS);
+  }
+  next();
+  return 'pending';
+}
+
+/* Choose the backup shape from what the referenced photos add up to:
+   below 50 photos and 20 MB -> version 2 JSON (mapmob-backup-...json);
+   at or above -> version 3 ZIP (thoughts.json + photos/*);
+   over 150 MB -> thoughts JSON + photo pack ZIP(s). */
+function exportBackupWithPhotos(thoughtCount, rows, photos){
+  var ids = thoughtsBackupPhotoIds(rows);
+  var list = [];
+  var totalBytes = 0;
+  for (var i = 0; i < ids.length; i++){
+    var rec = photos[ids[i]];
+    if (!rec || typeof rec.dataUrl !== 'string') continue;
+    if (rec.dataUrl.length > BACKUP_PHOTO_MAX_DATAURL) continue;
+    var m = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i.exec(rec.dataUrl);
+    if (!m) continue;
+    var clean = photoCleanRecord(rec);
+    if (!/^image\//i.test(String(clean.type || ''))) clean.type = m[1];
+    var bytesLen = mmBackupPhotoByteLength(rec.dataUrl);
+    if (!bytesLen) continue;
+    list.push({ id: ids[i], rec: clean, bytesLen: bytesLen });
+    totalBytes += bytesLen;
+  }
+  var photoCount = list.length;
+  if (!photoCount){
+    var plain = '';
+    try { plain = thoughtsBackupJson(rows, {}); } catch (e) { plain = ''; }
+    return exportBackupFile(plain, thoughtCount, 0);
+  }
+  var useZip = (photoCount >= BACKUP_ZIP_MIN_PHOTOS) || (totalBytes >= BACKUP_ZIP_MIN_BYTES);
+  var now = new Date();
+  if (!useZip){
+    var text = '';
+    try { text = thoughtsBackupJson(rows, photos); } catch (e2) { text = ''; }
+    return exportBackupFile(text, thoughtCount, photoCount);
+  }
+  if (totalBytes > BACKUP_SPLIT_MAX_BYTES){
+    return exportBackupSplit(thoughtCount, rows, list, now);
+  }
+  try {
+    var blob = buildThoughtsZipBlob(rows, list, now);
+    if (blob && saveBackupBlob(backupZipName(now), blob, 60000)){
+      showToast(t('toastBackupDoneZip', thoughtCount, photoCount));
+      return 'file';
+    }
+  } catch (e3) {}
   showToast(t('toastBackupFailed'));
   return 'none';
 }
@@ -18574,10 +19249,10 @@ function exportBackup(){
     return exportBackupFile(plain, saved.length, 0);
   }
   /* Photos live in this browser's photo store (IndexedDB, localStorage
-     fallback): read the referenced records asynchronously, then write the
-     same file with them included. */
-  thoughtsBackupJsonAsync(rows, function(text, info){
-    exportBackupFile(text, saved.length, info ? info.photos : 0);
+     fallback): read the referenced records asynchronously, then pick the
+     backup shape from their count and size. */
+  photoStoreReadMany(photoIds, function(photos){
+    exportBackupWithPhotos(saved.length, rows, photos);
   });
   return 'pending';
 }
