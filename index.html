@@ -5547,7 +5547,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             </span>
             <span class="ms-main">
               <span class="ms-label">Import thoughts</span>
-              <span class="ms-sub">Paste notes or upload .txt, .csv, .xlsx</span>
+              <span class="ms-sub">Paste notes or upload .txt, .csv, .xlsx, .json</span>
             </span>
             <span class="ms-chev" aria-hidden="true">
               <svg class="ic icj" viewBox="0 0 24 24" stroke-width="1.9"><use href="#i-cv"/></svg>
@@ -5642,10 +5642,10 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             </span>
             <span class="ms-main">
               <span class="ms-label" id="importFileLabel">Choose file</span>
-              <span class="ms-sub" id="importFileName">Supported: .txt, .md, .csv, .tsv, .xlsx</span>
+              <span class="ms-sub" id="importFileName">Supported: .txt, .md, .csv, .tsv, .xlsx, .json</span>
             </span>
           </button>
-          <input type="file" id="importFileInput" class="imp-file-input" accept=".txt,.md,.csv,.tsv,.xlsx" aria-label="Choose file" tabindex="-1">
+          <input type="file" id="importFileInput" class="imp-file-input" accept=".txt,.md,.csv,.tsv,.xlsx,.json" aria-label="Choose file" tabindex="-1">
         </div>
 
         <div class="imp-split" id="importSplitRow">
@@ -9383,12 +9383,12 @@ var I18N = {
     settingsNote: 'Thoughts are saved locally on this device',
     /* import thoughts */
     importThoughts: 'Import thoughts',
-    importSub: 'Paste notes or upload .txt, .csv, .xlsx',
+    importSub: 'Paste notes or upload .txt, .csv, .xlsx, .json',
     importLead: 'Paste notes or choose a file. Each item below becomes one thought — edit or remove any line before adding them.',
     importPasteLabel: 'Paste text or memo',
     importPlaceholder: 'Paste notes, lists, or any text',
     importChooseFile: 'Choose file',
-    importFileHint: 'Supported: .txt, .md, .csv, .tsv, .xlsx',
+    importFileHint: 'Supported: .txt, .md, .csv, .tsv, .xlsx, .json',
     importSplitLabel: 'Split',
     importSplitAria: 'Split mode',
     importSplitAuto: 'Auto',
@@ -9399,13 +9399,16 @@ var I18N = {
     importEmptyHint: 'Paste text or choose a file to preview thoughts here.',
     importReading: 'Reading the file',
     importEmpty: 'No thoughts found in that text.',
-    importUnsupported: 'Only .txt, .md, .csv, .tsv and .xlsx files are supported.',
+    importUnsupported: 'Only .txt, .md, .csv, .tsv, .xlsx and .json files are supported.',
     importTooLarge: 'This .xlsx file is too large to import at once. Try a smaller file.',
     importFileFailed: 'Could not read that file. Please try again.',
     importItemAria: 'Thought to import',
     importRemoveAria: 'Remove this thought',
     importSubmit: function(n){ return n > 0 ? 'Import ' + n + ' thought' + (n === 1 ? '' : 's') : 'Import thoughts'; },
     toastImported: function(n){ return 'Imported ' + n + ' thought' + (n === 1 ? '' : 's') + '.'; },
+    importBackupInvalid: 'This file is not a MapMob backup.',
+    importBackupCount: function(n, m){ return n + ' thought' + (n === 1 ? '' : 's') + ' ready' + (m > 0 ? ' · ' + m + ' photo' + (m === 1 ? '' : 's') : ''); },
+    importSubmitBackup: function(n){ return n > 0 ? 'Restore ' + n + ' thought' + (n === 1 ? '' : 's') : 'Restore thoughts'; },
     /* about */
     aboutMeaning: 'Map of my other brain.',
     aboutLead: "MapMob is a space to save your thoughts without folders or tags. Related thoughts group together so you won't have to search for them everywhere.",
@@ -9469,6 +9472,8 @@ var I18N = {
     toastBackupEmpty: 'No thoughts to back up yet',
     toastBackupFailed: 'Could not create the backup file',
     toastBackupDone: function(n){ return 'Exported ' + n + ' thought' + (n === 1 ? '' : 's') + ' to a backup file'; },
+    toastBackupDonePhotos: function(n, m){ return 'Backed up ' + n + ' thought' + (n === 1 ? '' : 's') + ' and ' + m + ' photo' + (m === 1 ? '' : 's'); },
+    toastBackupRestored: function(n, m){ return m > 0 ? 'Restored ' + n + ' thought' + (n === 1 ? '' : 's') + ' and ' + m + ' photo' + (m === 1 ? '' : 's') : 'Restored ' + n + ' thought' + (n === 1 ? '' : 's'); },
     /* thought detail & editor */
     cancelUpper: 'CANCEL',
     editThoughtAria: 'Edit thought',
@@ -9620,12 +9625,12 @@ var I18N = {
     settingsNote: '생각은 이 기기에만 저장돼요',
     /* import thoughts */
     importThoughts: '생각 가져오기',
-    importSub: '메모나 .txt, .csv, .xlsx 파일로 불러와요',
+    importSub: '메모나 .txt, .csv, .xlsx, .json 파일로 불러와요',
     importLead: '텍스트를 붙여넣거나 파일을 고르세요. 아래 항목 하나가 생각 하나가 돼요. 추가하기 전에 고치거나 뺄 수 있어요.',
     importPasteLabel: '텍스트나 메모 붙여넣기',
     importPlaceholder: '메모나 목록, 아무 텍스트나 붙여넣어 보세요!',
     importChooseFile: '파일 선택',
-    importFileHint: '.txt, .md, .csv, .tsv, .xlsx 파일을 불러와요',
+    importFileHint: '.txt, .md, .csv, .tsv, .xlsx, .json 파일을 불러와요',
     importSplitLabel: '나누기',
     importSplitAria: '나누기 방식',
     importSplitAuto: '자동',
@@ -9636,13 +9641,16 @@ var I18N = {
     importEmptyHint: '텍스트를 붙여넣거나 파일을 고르면 생각 미리보기가 여기에 보여요.',
     importReading: '파일을 읽는 중이에요',
     importEmpty: '가져올 생각이 없어요.',
-    importUnsupported: '.txt, .md, .csv, .tsv, .xlsx 파일만 지원해요.',
+    importUnsupported: '.txt, .md, .csv, .tsv, .xlsx, .json 파일만 지원해요.',
     importTooLarge: '이 .xlsx 파일은 한 번에 가져오기에 너무 커요. 더 작은 파일을 선택해 주세요.',
     importFileFailed: '파일을 읽지 못했어요. 다시 시도해 주세요.',
     importItemAria: '가져올 생각',
     importRemoveAria: '이 생각 빼기',
     importSubmit: function(n){ return n > 0 ? n + '개 생각 추가하기' : '생각 가져오기'; },
     toastImported: function(n){ return n + '개의 생각을 추가했어요.'; },
+    importBackupInvalid: 'MapMob 백업 파일이 아니에요.',
+    importBackupCount: function(n, m){ return n + '개의 생각' + (m > 0 ? ' · 사진 ' + m + '장' : '') + ' 미리보기'; },
+    importSubmitBackup: function(n){ return n > 0 ? n + '개 생각 복원하기' : '생각 복원하기'; },
     /* about */
     /* Keep the brand meaning in English in both languages. */
     aboutMeaning: 'Map of my other brain.',
@@ -9705,6 +9713,8 @@ var I18N = {
     toastBackupEmpty: '백업할 생각이 아직 없어요',
     toastBackupFailed: '백업 파일을 만들지 못했어요',
     toastBackupDone: function(n){ return '생각 ' + n + '개를 백업 파일로 내보냈어요'; },
+    toastBackupDonePhotos: function(n, m){ return '생각 ' + n + '개와 사진 ' + m + '장을 백업했어요'; },
+    toastBackupRestored: function(n, m){ return m > 0 ? '생각 ' + n + '개와 사진 ' + m + '장을 가져왔어요.' : '생각 ' + n + '개를 가져왔어요.'; },
     /* thought detail & editor */
     cancelUpper: '취소',
     editThoughtAria: '생각 편집',
@@ -16904,7 +16914,10 @@ var IMPORT_UI = {
   fileName: '',
   message: '',
   busy: false,
-  token: 0
+  token: 0,
+  backup: null,        /* parsed MapMob backup JSON being previewed */
+  backupRows: [],      /* backup thoughts lined up with items (index for index) */
+  backupPhotoCount: 0  /* valid photos the backup carries */
 };
 
 function importResetWorkspace(){
@@ -16916,6 +16929,9 @@ function importResetWorkspace(){
   IMPORT_UI.fileName = '';
   IMPORT_UI.message = '';
   IMPORT_UI.busy = false;
+  IMPORT_UI.backup = null;
+  IMPORT_UI.backupRows = [];
+  IMPORT_UI.backupPhotoCount = 0;
   if (el.importTextarea) el.importTextarea.value = '';
   if (el.importFileInput) el.importFileInput.value = '';
 }
@@ -17344,6 +17360,9 @@ function importLoadFile(file){
   IMPORT_UI.message = '';
   IMPORT_UI.busy = false;
   IMPORT_UI.items = [];
+  IMPORT_UI.backup = null;
+  IMPORT_UI.backupRows = [];
+  IMPORT_UI.backupPhotoCount = 0;
   if (ext === '.txt' || ext === '.md'){
     importReadTextFile(file, function(text){
       if (token !== IMPORT_UI.token) return;
@@ -17398,6 +17417,24 @@ function importLoadFile(file){
     });
     return;
   }
+  if (ext === '.json'){
+    IMPORT_UI.kind = 'json';
+    IMPORT_UI.source = 'file';
+    if (el.importTextarea) el.importTextarea.value = '';
+    IMPORT_UI.busy = true;
+    renderImport();
+    importReadTextFile(file, function(text){
+      if (token !== IMPORT_UI.token) return;
+      importLoadBackup(text);
+    }, function(){
+      if (token !== IMPORT_UI.token) return;
+      IMPORT_UI.busy = false;
+      IMPORT_UI.kind = 'json';
+      IMPORT_UI.message = t('importFileFailed');
+      renderImport();
+    });
+    return;
+  }
   IMPORT_UI.kind = '';
   IMPORT_UI.message = t('importUnsupported');
   renderImport();
@@ -17410,6 +17447,9 @@ function importOnTextareaInput(){
   IMPORT_UI.source = 'text';
   IMPORT_UI.busy = false;
   IMPORT_UI.message = '';
+  IMPORT_UI.backup = null;
+  IMPORT_UI.backupRows = [];
+  IMPORT_UI.backupPhotoCount = 0;
   if (IMPORT_UI.fileName){
     IMPORT_UI.fileName = '';
     if (el.importFileInput) el.importFileInput.value = '';
@@ -17467,6 +17507,7 @@ function onImportListClick(e){
 function importRemoveItem(index){
   if (!(index >= 0 && index < IMPORT_UI.items.length)) return false;
   IMPORT_UI.items.splice(index, 1);
+  if (IMPORT_UI.kind === 'backup' && index < IMPORT_UI.backupRows.length) IMPORT_UI.backupRows.splice(index, 1);
   if (!IMPORT_UI.items.length && !IMPORT_UI.busy) IMPORT_UI.message = '';
   renderImport();
   return true;
@@ -17517,12 +17558,13 @@ function importAutoSizeItems(){
 
 function importUpdateSubmit(){
   var n = importActiveItems().length;
-  if (el.importCount) el.importCount.textContent = t('importCount', n);
+  var isBackup = (IMPORT_UI.kind === 'backup' && !!IMPORT_UI.backup);
+  if (el.importCount) el.importCount.textContent = isBackup ? t('importBackupCount', n, IMPORT_UI.backupPhotoCount || 0) : t('importCount', n);
   if (el.importSubmit){
     var locked = (n === 0) || !!IMPORT_UI.busy;
     el.importSubmit.disabled = locked;
     el.importSubmit.setAttribute('aria-disabled', locked ? 'true' : 'false');
-    el.importSubmit.textContent = t('importSubmit', n);
+    el.importSubmit.textContent = isBackup ? t('importSubmitBackup', n) : t('importSubmit', n);
   }
 }
 
@@ -17567,6 +17609,7 @@ function importNewId(stamp){
    Later lines get a slightly older stamp so the first line stays first in the
    newest-first lists. The page returns to Settings with a toast. */
 function importSaveAll(){
+  if (IMPORT_UI.kind === 'backup' && IMPORT_UI.backup) return importRestoreBackup();
   var items = importActiveItems();
   if (!items.length) return 0;
   mmTrack('import_thoughts', { count_bucket: mmCountBucket(items.length) });
@@ -17612,6 +17655,248 @@ function importSaveAll(){
   if (IMPORT.open) closeMenuView(IMPORT);
   showToast(t('toastImported', items.length));
   return items.length;
+}
+
+/* ---------- backup restore: version 1 (no photos) and version 2 (with photos) ---------- */
+/* One photo's data URL in a backup is capped so one corrupt huge entry cannot
+   exhaust memory; saved photos are compressed to about 150,000 characters. */
+var BACKUP_PHOTO_MAX_DATAURL = 2000000;
+
+/* The backup's `photos` map: keep only well-formed data:image/...;base64,...
+   records, keyed by their photo id. Any other entry is dropped quietly so one
+   bad record never stops the rest of the restore. */
+function importBackupPhotosMap(photos){
+  var out = {};
+  if (!photos || typeof photos !== 'object' || Array.isArray(photos)) return out;
+  for (var k in photos){
+    if (!Object.prototype.hasOwnProperty.call(photos, k)) continue;
+    var pid = String(k === null || k === undefined ? '' : k).trim();
+    if (!pid) continue;
+    var rec = photos[k];
+    if (!rec || typeof rec !== 'object') continue;
+    var url = (typeof rec.dataUrl === 'string') ? rec.dataUrl : '';
+    if (!url || url.length > BACKUP_PHOTO_MAX_DATAURL) continue;
+    var m = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i.exec(url);
+    if (!m) continue;
+    var type = String(rec.type || m[1]);
+    if (type.toLowerCase().indexOf('image/') !== 0) type = m[1];
+    out[pid] = photoCleanRecord({
+      id: pid,
+      dataUrl: url,
+      type: type,
+      width: Number(rec.width) || 0,
+      height: Number(rec.height) || 0,
+      createdAt: Number(rec.createdAt) || Date.now()
+    });
+  }
+  return out;
+}
+
+/* A picked .json file: a MapMob backup fills the preview with its thoughts
+   and remembers the payload (photos included) for Import to restore. Anything
+   else says so and leaves the workspace empty. */
+function importLoadBackup(text){
+  var obj = null;
+  try { obj = JSON.parse(String(text === null || text === undefined ? '' : text).replace(/^\uFEFF/, '')); } catch (e) { obj = null; }
+  if (!obj || typeof obj !== 'object' || obj.kind !== 'mapmob-thoughts-backup' || !Array.isArray(obj.thoughts)){
+    IMPORT_UI.kind = 'json';
+    IMPORT_UI.busy = false;
+    IMPORT_UI.items = [];
+    IMPORT_UI.backup = null;
+    IMPORT_UI.backupRows = [];
+    IMPORT_UI.backupPhotoCount = 0;
+    IMPORT_UI.message = t('importBackupInvalid');
+    renderImport();
+    return false;
+  }
+  return importPrepareBackup(obj);
+}
+
+function importPrepareBackup(obj){
+  var rows = [];
+  for (var i = 0; i < obj.thoughts.length; i++){
+    var t = obj.thoughts[i];
+    if (!t || typeof t !== 'object') continue;
+    if (typeof t.text !== 'string' || !t.text.trim()) continue;
+    rows.push(t);
+  }
+  var photos = importBackupPhotosMap(obj.photos);
+  var photoCount = 0;
+  for (var k in photos){ if (Object.prototype.hasOwnProperty.call(photos, k)) photoCount++; }
+  IMPORT_UI.kind = 'backup';
+  IMPORT_UI.source = 'file';
+  IMPORT_UI.backup = obj;
+  IMPORT_UI.backupRows = rows;
+  IMPORT_UI.backupPhotoCount = photoCount;
+  IMPORT_UI.items = rows.map(function(r){ return String(r.text); });
+  IMPORT_UI.busy = false;
+  IMPORT_UI.message = rows.length ? '' : t('importEmpty');
+  renderImport();
+  return rows.length;
+}
+
+/* Restore the previewed backup: thoughts keep their ids and fields, photos go
+   back into the browser photo store and MEDIA.mem. A photo id already in the
+   store with the same bytes is reused; with different bytes it gets a fresh
+   id and the thought's photoIds are remapped. Writing photos is async, so the
+   app redraws and returns to Settings when the last put has settled. */
+function importRestoreBackup(){
+  var payload = IMPORT_UI.backup;
+  if (!payload || !Array.isArray(payload.thoughts)) return 0;
+  var rows = IMPORT_UI.backupRows || [];
+  var items = IMPORT_UI.items || [];
+  var picked = [];
+  var n = Math.min(rows.length, items.length);
+  for (var i = 0; i < n; i++){
+    var preview = String(items[i] === null || items[i] === undefined ? '' : items[i]);
+    if (!preview.trim()) continue;
+    picked.push({ row: rows[i], text: preview, changed: preview !== String(rows[i].text) });
+  }
+  if (!picked.length){ IMPORT_UI.message = t('importEmpty'); renderImport(); return 0; }
+  var photosMap = importBackupPhotosMap(payload.photos);
+  var refIds = [], seenRef = {};
+  for (var pi = 0; pi < picked.length; pi++){
+    var ph = Array.isArray(picked[pi].row.photoIds) ? picked[pi].row.photoIds : [];
+    for (var pj = 0; pj < ph.length; pj++){
+      var pid = String(ph[pj] === null || ph[pj] === undefined ? '' : ph[pj]).trim();
+      if (!pid || seenRef[pid] || !photosMap[pid]) continue;
+      seenRef[pid] = true;
+      refIds.push(pid);
+    }
+  }
+  var token = IMPORT_UI.token;
+  IMPORT_UI.busy = true;
+  renderImport();
+  photoStoreReadMany(refIds, function(existing){
+    if (token !== IMPORT_UI.token) return 0;
+    var remap = {};
+    var used = {};
+    for (var ek in existing){ if (Object.prototype.hasOwnProperty.call(existing, ek)) used[ek] = true; }
+    var toWrite = [];
+    for (var ri = 0; ri < refIds.length; ri++){
+      var id = refIds[ri];
+      var rec = photosMap[id];
+      if (existing[id]){
+        if (existing[id].dataUrl === rec.dataUrl){ remap[id] = id; continue; }
+        var fresh = newPhotoId();
+        while (used[fresh] || photosMap[fresh] || existing[fresh]) fresh = newPhotoId();
+        used[fresh] = true;
+        remap[id] = fresh;
+        toWrite.push(photoCleanRecord({ id: fresh, dataUrl: rec.dataUrl, type: rec.type, width: rec.width, height: rec.height, createdAt: rec.createdAt }));
+      } else {
+        remap[id] = id;
+        used[id] = true;
+        toWrite.push(rec);
+      }
+    }
+    var restored = [];
+    var oldPhotoIds = [];
+    var usedThought = {};
+    var stampBase = Date.now();
+    for (var qi = 0; qi < picked.length; qi++){
+      var p = picked[qi];
+      var row = p.row;
+      var tid = (typeof row.id === 'string') ? row.id.trim() : '';
+      if (!tid || usedThought[tid]){
+        var make = importNewId(stampBase + qi);
+        var guard = 0;
+        while (store.getItem(THOUGHT_PREFIX + make) || usedThought[make]){
+          guard++;
+          make = importNewId(stampBase + qi + guard);
+        }
+        tid = make;
+      }
+      usedThought[tid] = true;
+      var prior = findThought(tid);
+      if (!prior){
+        try {
+          var rawPrior = store.getItem(THOUGHT_PREFIX + tid);
+          if (rawPrior) prior = JSON.parse(rawPrior);
+        } catch (e) {}
+      }
+      if (prior && Array.isArray(prior.photoIds)){
+        for (var oi = 0; oi < prior.photoIds.length; oi++) oldPhotoIds.push(prior.photoIds[oi]);
+      }
+      var srcIds = Array.isArray(row.photoIds) ? row.photoIds : [];
+      var finalPhotos = [];
+      for (var si = 0; si < srcIds.length; si++){
+        var spid = String(srcIds[si] === null || srcIds[si] === undefined ? '' : srcIds[si]).trim();
+        if (!spid) continue;
+        finalPhotos.push(remap[spid] || spid);
+      }
+      var text = p.changed ? p.text.trim() : String(row.text);
+      var draft = {
+        id: tid,
+        text: text,
+        category: row.category,
+        keywords: Array.isArray(row.keywords) ? row.keywords.slice() : [],
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        excludedLinks: Array.isArray(row.excludedLinks) ? row.excludedLinks.slice() : [],
+        manualLinks: Array.isArray(row.manualLinks) ? row.manualLinks.slice() : [],
+        photoIds: finalPhotos,
+        fromOcr: !!row.fromOcr,
+        summary: row.summary || '',
+        autoGroup: row.autoGroup,
+        x: row.x,
+        y: row.y
+      };
+      if (p.changed){
+        draft.keywords = extractKeywords(text, '');
+        draft.category = detectCategory(text, draft.keywords, '');
+        draft.fromOcr = false;
+        draft.summary = '';
+      }
+      var saved = normalizeThought(draft);
+      saveThought(saved);
+      restored.push(saved);
+    }
+    for (var wi = 0; wi < toWrite.length; wi++){
+      MEDIA.mem[toWrite[wi].id] = toWrite[wi];
+      delete MEDIA.broken[toWrite[wi].id];
+      delete MEDIA.failed[toWrite[wi].id];
+    }
+    var photoCount = 0, seenPhotos = {};
+    for (var ci = 0; ci < restored.length; ci++){
+      var cids = restored[ci].photoIds || [];
+      for (var cj = 0; cj < cids.length; cj++){
+        var cid = cids[cj];
+        if (!seenPhotos[cid] && MEDIA.mem[cid] && MEDIA.mem[cid].dataUrl){ seenPhotos[cid] = true; photoCount++; }
+      }
+    }
+    mmTrack('import_thoughts', { count_bucket: mmCountBucket(restored.length) });
+    function finishRestore(){
+      if (oldPhotoIds.length) cleanupUnreferencedPhotos(oldPhotoIds);
+      state.thoughts = loadThoughts();
+      state.ringSel = null;
+      state.subSel = null;
+      cancelInsightAutoClose();
+      renderAll();
+      renderDrawer();
+      renderSettings();
+      renderAbout();
+      renderTrash();
+      if (state.view === 'graph'){ state.userMovedView = false; fitView(); }
+      if (state.detailId) renderDetail();
+      if (token === IMPORT_UI.token){
+        importResetWorkspace();
+        renderImport();
+        if (IMPORT.open) closeMenuView(IMPORT);
+      }
+      showToast(t('toastBackupRestored', restored.length, photoCount));
+    }
+    if (!toWrite.length){ finishRestore(); return restored.length; }
+    var left = toWrite.length;
+    toWrite.forEach(function(pRec){
+      photoStorePut(pRec, function(err){
+        if (err) MEDIA.failed[pRec.id] = pRec;
+        left--;
+        if (left === 0) finishRestore();
+      });
+    });
+    return restored.length;
+  });
+  return 'async';
 }
 
 function onImportSubmitTap(e){
@@ -18089,7 +18374,7 @@ function backupFileName(now){ return 'mapmob-backup-' + backupStamp(now) + '.jso
 /* Every thought with every field it carries, newest first, so a backup read
    back later rebuilds the map as it stood. It reads what is actually saved
    (not a list held in memory), so a backup taken now is everything there is. */
-function thoughtsBackupJson(list){
+function thoughtsBackupRows(list){
   var items = (list || loadThoughts()).slice().sort(function(a, b){
     return b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1);
   });
@@ -18113,14 +18398,122 @@ function thoughtsBackupJson(list){
       y: t.y
     });
   }
+  return rows;
+}
+
+/* Every photo id the backup rows point at, each once, in first-seen order. */
+function thoughtsBackupPhotoIds(rows){
+  var ids = [], seen = {};
+  for (var i = 0; i < rows.length; i++){
+    var ph = rows[i].photoIds || [];
+    for (var j = 0; j < ph.length; j++){
+      var id = String(ph[j] === null || ph[j] === undefined ? '' : ph[j]).trim();
+      if (id && !seen[id]){ seen[id] = true; ids.push(id); }
+    }
+  }
+  return ids;
+}
+
+/* Read the saved photo records for these ids from this browser: the session
+   cache first, then localStorage, then IndexedDB. Missing or unreadable
+   records are simply left out of the map handed to done(photos). */
+function photoStoreReadMany(ids, done){
+  var out = {};
+  var want = [], seen = {};
+  (ids || []).forEach(function(raw){
+    var id = String(raw === null || raw === undefined ? '' : raw).trim();
+    if (!id || seen[id]) return;
+    seen[id] = true;
+    var mem = MEDIA.mem[id];
+    if (mem && mem.dataUrl){ out[id] = photoCleanRecord(mem); return; }
+    want.push(id);
+  });
+  var rest = [];
+  for (var i = 0; i < want.length; i++){
+    var lid = want[i];
+    var lsRec = null;
+    try {
+      var rawLs = store.getItem(PHOTO_LS_PREFIX + lid);
+      if (rawLs) lsRec = JSON.parse(rawLs);
+    } catch (e) { lsRec = null; }
+    if (lsRec && lsRec.dataUrl){ try { out[lid] = photoCleanRecord(lsRec); } catch (e2) {} }
+    else rest.push(lid);
+  }
+  function finish(){ if (done) done(out); }
+  if (!rest.length){ finish(); return; }
+  photoStoreOpen(function(err, db){
+    if (err || !db || typeof db.transaction !== 'function'){ finish(); return; }
+    var left = rest.length;
+    var closed = false;
+    function one(){ left--; if (left <= 0 && !closed){ closed = true; finish(); } }
+    try {
+      var tx = db.transaction(PHOTO_DB_STORE, 'readonly');
+      var os = tx.objectStore(PHOTO_DB_STORE);
+      for (var j = 0; j < rest.length; j++){
+        (function(id){
+          try {
+            var req = os.get(id);
+            req.onsuccess = function(){
+              var val = req.result;
+              if (val && val.dataUrl){ try { out[id] = photoCleanRecord(val); } catch (e3) {} }
+              one();
+            };
+            req.onerror = function(){ one(); };
+          } catch (e4) { one(); }
+        })(rest[j]);
+      }
+      tx.onabort = function(){ if (!closed){ closed = true; finish(); } };
+    } catch (e5) { finish(); }
+  });
+}
+
+/* version 2: the same rows, plus a photos map keyed by id with each photo's
+   compressed data URL and size (see photoCleanRecord). With no photos the
+   map is empty and photoCount is 0, so the file stays small. */
+function thoughtsBackupJson(list, photos){
+  var rows = thoughtsBackupRows(list);
+  var map = {};
+  var count = 0;
+  if (photos && typeof photos === 'object'){
+    for (var k in photos){
+      if (!Object.prototype.hasOwnProperty.call(photos, k)) continue;
+      var src = photos[k];
+      if (!src || typeof src !== 'object' || !src.dataUrl) continue;
+      try {
+        var rec = photoCleanRecord(src);
+        map[k] = rec;
+        count++;
+      } catch (e) {}
+    }
+  }
   return JSON.stringify({
     app: 'MapMob',
     kind: 'mapmob-thoughts-backup',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     count: rows.length,
+    photoCount: count,
+    photos: map,
     thoughts: rows
   }, null, 2);
+}
+
+/* The async backup: reads the referenced photos too and hands
+   done(json, { thoughts: n, photos: m }). With nothing referenced it finishes
+   at once, so a photo-less backup is the same tiny file as before. */
+function thoughtsBackupJsonAsync(list, done){
+  var rows = thoughtsBackupRows(list);
+  var ids = thoughtsBackupPhotoIds(rows);
+  function deliver(photos){
+    var text = '';
+    try { text = thoughtsBackupJson(rows, photos); } catch (e) { text = ''; }
+    var count = 0;
+    for (var k in photos){ if (Object.prototype.hasOwnProperty.call(photos, k)) count++; }
+    done(text, { thoughts: rows.length, photos: count });
+  }
+  if (!ids.length){ deliver({}); return 'sync'; }
+  photoStoreReadMany(ids, deliver);
+  return 'async';
 }
 
 /* The file goes out as an <a download> carrying a blob URL, which the app
@@ -18153,6 +18546,19 @@ function saveBackupFile(name, text){
 
 /* Says what actually happened — a file, or that it could not be written — so
    the toast never claims a backup that is not there. */
+function exportBackupFile(text, n, photoCount){
+  if (!text){
+    showToast(t('toastBackupFailed'));
+    return 'none';
+  }
+  if (saveBackupFile(backupFileName(), text)){
+    showToast(photoCount > 0 ? t('toastBackupDonePhotos', n, photoCount) : t('toastBackupDone', n));
+    return 'file';
+  }
+  showToast(t('toastBackupFailed'));
+  return 'none';
+}
+
 function exportBackup(){
   var saved = loadThoughts();
   mmTrack('export_thoughts', { count_bucket: mmCountBucket(saved.length) });
@@ -18160,19 +18566,20 @@ function exportBackup(){
     showToast(t('toastBackupEmpty'));
     return 'empty';
   }
-  var text;
-  try { text = thoughtsBackupJson(saved); } catch (e) { text = ''; }
-  if (!text){
-    showToast(t('toastBackupFailed'));
-    return 'none';
+  var rows = thoughtsBackupRows(saved);
+  var photoIds = thoughtsBackupPhotoIds(rows);
+  if (!photoIds.length){
+    var plain = '';
+    try { plain = thoughtsBackupJson(rows, {}); } catch (e) { plain = ''; }
+    return exportBackupFile(plain, saved.length, 0);
   }
-  var n = saved.length;
-  if (saveBackupFile(backupFileName(), text)){
-    showToast(t('toastBackupDone', n));
-    return 'file';
-  }
-  showToast(t('toastBackupFailed'));
-  return 'none';
+  /* Photos live in this browser's photo store (IndexedDB, localStorage
+     fallback): read the referenced records asynchronously, then write the
+     same file with them included. */
+  thoughtsBackupJsonAsync(rows, function(text, info){
+    exportBackupFile(text, saved.length, info ? info.photos : 0);
+  });
+  return 'pending';
 }
 
 /* ---------- events / boot ---------- */
