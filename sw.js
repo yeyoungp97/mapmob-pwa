@@ -1,6 +1,7 @@
 /* MapMob PWA service worker — static only, no backend.
  *
- * - Precache: ./ , ./index.html , ./manifest.webmanifest and the 4 icons.
+ * - Precache: ./ , ./index.html , ./sync.js (Cloud Sync client) ,
+ *   ./manifest.webmanifest and the 4 icons.
  * - Same-origin GET only: network-first, so a new deploy shows on the next
  *   open; when offline the cached copy answers instead.
  * - Cross-origin requests and non-GET requests are left untouched.
@@ -10,10 +11,11 @@
  * - Every path is relative to this file, so the same worker works at the
  *   site root and under a sub-path such as https://<id>.github.io/<repo>/.
  */
-var VERSION = 'mapmob-pwa-v14';
+var VERSION = 'mapmob-pwa-v15';
 var PRECACHE = [
   './',
   './index.html',
+  './sync.js',
   './manifest.webmanifest?v=4',
   './icons/icon-180.png?v=4',
   './icons/icon-192.png?v=4',

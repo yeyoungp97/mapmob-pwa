@@ -65,6 +65,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     tally_feedback_click: { location: ['drawer', 'home_or_insight'] },
     lang_switch: { lang: ['ko', 'en'] },
     theme_switch: { tone: ['default', 'primary', 'vivid'] },
+    sync_sign_in: { provider: ['google', 'kakao'] },
+    sync_run: { result: ['ok', 'fail'], count_bucket: ['0', '1-3', '4+'] },
+    sync_sign_out: {},
     sample_data_load: { count_bucket: ['0', '1-3', '4+'] },
     onboarding_step: { step: [1, 2, 3], is_first_visit: 'bool' },
     onboarding_skip: { step: [1, 2, 3] },
@@ -2584,6 +2587,54 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   .ms-danger .ms-sub{ color: var(--danger); opacity: .62; }
   .ms-row:disabled{ opacity: .38; cursor: default; }
   .ms-row:disabled:active{ opacity: .38; }
+  /* Cloud Sync (2026-12-27): the optional sign-in card in Settings. One card:
+     a static head row, the lead line, two full-width sign-in buttons (Google
+     white with a hairline, Kakao #FEE500 with ink text), and — signed in —
+     the connected account, the sync state + last time, Sync now and Sign out.
+     Everything else on the page is untouched. */
+  .sync-card .sync-head{ padding-bottom: 12px; }
+  .sync-body{ padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .sync-body[hidden]{ display: none; }
+  .sync-lead{ margin: 0; font-size: 13px; font-weight: 500; letter-spacing: -.005em; line-height: 1.5; color: var(--ink-3); overflow-wrap: anywhere; }
+  .sync-auth{ display: flex; flex-direction: column; gap: 8px; }
+  .sync-btn{
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; min-height: 46px; margin: 0; padding: 0 14px;
+    border: 1px solid var(--line-strong); border-radius: 12px;
+    background: var(--surface); color: var(--ink);
+    font-family: var(--font-sans); font-size: 15px; font-weight: 600;
+    letter-spacing: -.01em; line-height: 1.2;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: opacity .15s ease, background .15s ease;
+  }
+  .sync-btn:active{ opacity: .6; }
+  .sync-btn:disabled{ opacity: .45; cursor: default; }
+  .sync-btn-ico{ flex: none; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; }
+  .sync-btn-ico svg{ width: 18px; height: 18px; display: block; }
+  .sync-btn-label{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sync-google{ background: var(--card-bg); border-color: var(--line-strong); color: var(--ink); }
+  .sync-kakao{ background: #FEE500; border-color: #FEE500; color: #191919; }
+  .sync-kakao:active{ opacity: .72; }
+  .sync-msg{ margin: 0; font-size: 13px; font-weight: 500; line-height: 1.45; color: var(--danger); overflow-wrap: anywhere; }
+  .sync-msg[hidden]{ display: none; }
+  .sync-acct{
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+    padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface-2);
+  }
+  .sync-acct-dot{ flex: none; width: 8px; height: 8px; border-radius: 50%; background: #2FA36B; }
+  .sync-acct-name{ min-width: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+  .sync-meta{ display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
+  .sync-status{ font-size: 13px; font-weight: 600; letter-spacing: -.005em; line-height: 1.4; color: var(--ink-2); }
+  .sync-status[data-state="ok"]{ color: #2FA36B; }
+  .sync-status[data-state="error"]{ color: var(--danger); }
+  .sync-status[data-state="waiting"]{ color: var(--warn); }
+  .sync-time{ font-size: 12px; font-weight: 500; letter-spacing: -.005em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .sync-actions{ display: flex; gap: 8px; }
+  .sync-actions .sync-btn{ min-height: 42px; font-size: 14px; }
+  .sync-btn-out{ color: var(--ink-2); }
+  .bk-sync{ margin-top: 10px; }
+  .bk-sync[hidden]{ display: none; }
   /* Color tone: one settings row that picks the palette of the whole map.
      The three choices sit in a quiet segmented tray on the same card, each
      with a three-dot swatch that previews its own tone (fixed colours, not
@@ -5540,6 +5591,45 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             </div>
           </div>
         </div>
+        <div class="mn-card sync-card" id="settingsSyncCard">
+          <div class="ms-row ms-row-static sync-head">
+            <span class="ms-ico" aria-hidden="true">
+              <svg class="ic icj" viewBox="0 0 24 24" stroke-width="1.7"><path d="M7.4 18.4a4.4 4.4 0 0 1-.6-8.76 6 6 0 0 1 11.6 1.46 3.8 3.8 0 0 1-.9 7.5"/><path d="M12 11.4v7"/><path d="M9.3 15.5l2.7 2.7 2.7-2.7"/></svg>
+            </span>
+            <span class="ms-main">
+              <span class="ms-label" id="syncTitle">Cloud Sync</span>
+              <span class="ms-sub" id="syncSub">Optional · works without signing in</span>
+            </span>
+          </div>
+          <div class="sync-body" id="syncSignedOut">
+            <p class="sync-lead" id="syncLead">Everything stays on this device as before. Sign in and your thoughts and photos come back on a new phone.</p>
+            <div class="sync-auth">
+              <button class="sync-btn sync-google" id="syncGoogleBtn" type="button">
+                <span class="sync-btn-ico" aria-hidden="true"><svg viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.41 5.41 0 0 1 3.68 9c0-.6.1-1.18.28-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg></span>
+                <span class="sync-btn-label" id="syncGoogleLabel">Continue with Google</span>
+              </button>
+              <button class="sync-btn sync-kakao" id="syncKakaoBtn" type="button">
+                <span class="sync-btn-ico" aria-hidden="true"><svg viewBox="0 0 18 18"><path fill="#191919" d="M9 2.2c-3.7 0-6.7 2.3-6.7 5.2 0 1.9 1.3 3.6 3.2 4.5l-.8 2.9c-.05.2.17.36.34.25l3.5-2.3c.16.01.32.02.48.02 3.7 0 6.7-2.35 6.7-5.25S12.7 2.2 9 2.2z"/></svg></span>
+                <span class="sync-btn-label" id="syncKakaoLabel">Continue with Kakao</span>
+              </button>
+            </div>
+            <p class="sync-msg" id="syncMsg" role="status" aria-live="polite" hidden></p>
+          </div>
+          <div class="sync-body" id="syncSignedIn" hidden>
+            <div class="sync-acct">
+              <span class="sync-acct-dot" aria-hidden="true"></span>
+              <span class="sync-acct-name" id="syncAccount"></span>
+            </div>
+            <div class="sync-meta" id="syncStatusLine" aria-live="polite">
+              <span class="sync-status" id="syncStatus" data-state="never">Not synced yet</span>
+              <span class="sync-time" id="syncLast"></span>
+            </div>
+            <div class="sync-actions">
+              <button class="sync-btn sync-now" id="syncNowBtn" type="button"><span class="sync-btn-label" id="syncNowLabel">Sync now</span></button>
+              <button class="sync-btn sync-out" id="syncOutBtn" type="button"><span class="sync-btn-label" id="syncOutLabel">Sign out</span></button>
+            </div>
+          </div>
+        </div>
         <div class="mn-card">
           <button class="ms-row" id="settingImport" type="button">
             <span class="ms-ico" aria-hidden="true">
@@ -5756,7 +5846,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
           </div>
         </div>
 
-        <p class="pp-intro">This policy states, article by article, what MapMob processes and why, how long it keeps it, whether it goes to anyone else, and what you can do about it. MapMob has no account. Your thoughts, links and settings stay in this app's local storage; attached photos are stored only in this browser (IndexedDB, mapmob-photos) and never leave your device. The only thing that can leave it is anonymous usage statistics — event names and small counts, never what you write (6.1).</p>
+        <p class="pp-intro">This policy states, article by article, what MapMob processes and why, how long it keeps it, whether it goes to anyone else, and what you can do about it. MapMob works without an account: your thoughts, links and settings stay in this app's local storage, and attached photos in this browser (IndexedDB, mapmob-photos). Signing in for Cloud Sync is optional — only while you are signed in are your thoughts, the shared settings and photo bytes also kept on Supabase and Cloudflare R2 so they can come back on another device (2.3). Signed out, the only thing that leaves the device is anonymous usage statistics — event names and small counts, never what you write (6.1).</p>
 
         <article class="pp-art">
           <div class="pp-art-head">
@@ -5781,7 +5871,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             <span class="pp-item-no" aria-hidden="true">1.3</span>
             <div class="pp-item-body">
               <div class="pp-k">Not collected</div>
-              <p class="pp-v">There is no account, no sign-in and no field that would ask for any of these:</p>
+              <p class="pp-v">MapMob asks for none of these. Cloud Sync is optional and signs in only with Google or Kakao; no field in the app asks for any of these:</p>
               <div class="pp-chips">
                 <span class="pp-chip">Name</span>
                 <span class="pp-chip">Email address</span>
@@ -5819,7 +5909,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             <span class="pp-item-no" aria-hidden="true">2.3</span>
             <div class="pp-item-body">
               <div class="pp-k">Photos in this browser</div>
-              <p class="pp-v">Attached photos are stored only in this browser's IndexedDB (mapmob-photos); there is no server copy, no cloud sync and no backup service. Thought text, search terms, photos, links and settings stay in the app's local storage and are never sent anywhere. The only thing that leaves the device is the anonymous usage statistics in 6.1.</p>
+              <p class="pp-v">Attached photos are stored in this browser's IndexedDB (mapmob-photos). Signed out, there is no server copy: thought text, search terms, photos, links and settings stay in the app's local storage and nothing leaves the device but the anonymous usage statistics in 6.1. If you turn on Cloud Sync (Google or Kakao sign-in) and stay signed in, your thoughts, the shared settings (language, color tone, auto-connect, recent searches, whether the guide was seen) and the photo bytes are also stored on Supabase (sign-in, thoughts, settings) and Cloudflare R2 (photo bytes, served through a Cloudflare Worker that checks your sign-in token on every request), under your account only. Signing out removes the session from this device and leaves the device copies; deleting a thought in the app deletes it (and any photo nothing else uses) on the server too.</p>
             </div>
           </div>
         </article>
@@ -5833,14 +5923,14 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             <span class="pp-item-no" aria-hidden="true">3.1</span>
             <div class="pp-item-body">
               <div class="pp-k">Third-party sharing</div>
-              <p class="pp-v">No thought, keyword, search term, photo or preference is sold, rented, shared with or transmitted to anyone, for any purpose. Attached photos stay in your browser and are never transmitted to anyone. The one external service is Google Analytics 4 (Google LLC), which receives only the anonymous usage events described in 6.1: an event name and a small value such as a count range, a mode or a language.</p>
+              <p class="pp-v">No thought, keyword, search term, photo or preference is sold, rented, shared with or transmitted to anyone, for any purpose. Attached photos stay in your browser and are never transmitted to anyone. Signed out, the one external service is Google Analytics 4 (Google LLC), which receives only the anonymous usage events described in 6.1: an event name and a small value such as a count range, a mode or a language. Signed in for Cloud Sync, Supabase (auth, thoughts, settings) and Cloudflare (Workers and R2, photo bytes) store your own data for your account only — it is never sold or shared with anyone else.</p>
             </div>
           </div>
           <div class="pp-item">
             <span class="pp-item-no" aria-hidden="true">3.2</span>
             <div class="pp-item-body">
               <div class="pp-k">External processors &amp; SDKs</div>
-              <p class="pp-v">Google Analytics 4 (Google LLC) is the only external service. When a measurement ID is configured, the app loads gtag.js from googletagmanager.com and sends anonymous event names with small non-identifying values: an event type, a count range, whether a photo was attached (yes/no), a split mode, the interface language or the color tone. It never receives thought text, search terms, photos, a name, an email or any account data. IP anonymization is requested, and Google Signals and ad personalization are turned off. No crash-reporting, advertising or attribution SDK is used. When no measurement ID is configured, nothing is loaded at all.</p>
+              <p class="pp-v">Signed out, Google Analytics 4 (Google LLC) is the only external service. Signed in for Cloud Sync, Supabase (Auth and Postgres) and Cloudflare (Workers and R2) also process your thoughts, shared settings, sign-in account identifier and photo bytes to store and restore them for your account. When a measurement ID is configured, the app loads gtag.js from googletagmanager.com and sends anonymous event names with small non-identifying values: an event type, a count range, whether a photo was attached (yes/no), a split mode, the interface language or the color tone. It never receives thought text, search terms, photos, a name, an email or any account data. IP anonymization is requested, and Google Signals and ad personalization are turned off. No crash-reporting, advertising or attribution SDK is used. When no measurement ID is configured, nothing is loaded at all.</p>
             </div>
           </div>
           <div class="pp-item">
@@ -5910,7 +6000,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             <span class="pp-item-no" aria-hidden="true">5.4</span>
             <div class="pp-item-body">
               <div class="pp-k">No request to file</div>
-              <p class="pp-v">There is no account to close, so none of these rights needs a form or a waiting period: each one is a control in this app.</p>
+              <p class="pp-v">None of these rights needs a form or a waiting period: each one is a control in this app. If you signed in for Cloud Sync, Sign out removes the session from this device at once, and deleting thoughts in the app deletes them on the server too.</p>
             </div>
           </div>
         </article>
@@ -5952,7 +6042,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             <span class="pp-item-no" aria-hidden="true">7.1</span>
             <div class="pp-item-body">
               <div class="pp-k">Isolation</div>
-              <p class="pp-v">Thoughts and photos stay in this browser's own local storage inside the device's app sandbox. The only network requests MapMob makes are loading Google Analytics 4 and sending its anonymous events (6.1); no thought text, search term or photo is included. It keeps no stored credential and has no remote access path.</p>
+              <p class="pp-v">Thoughts and photos stay in this browser's own local storage inside the device's app sandbox. While signed out, the only network requests MapMob makes are loading Google Analytics 4 and sending its anonymous events (6.1); no thought text, search term or photo is included. While signed in for Cloud Sync, the app also talks to Supabase and the Cloudflare photo Worker with your session token, which is kept only in this browser's local storage and removed when you sign out.</p>
             </div>
           </div>
           <div class="pp-item">
@@ -6191,6 +6281,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
       <div class="bk-body" id="pwaBackupBody">
         <p class="bk-p" id="pwaBackupP1"></p>
         <p class="bk-p" id="pwaBackupP2" hidden></p>
+        <p class="bk-p bk-sync" id="pwaBackupSync" hidden></p>
       </div>
       <button class="bk-confirm" id="pwaBackupOk" type="button">OK</button>
       <button class="bk-link" id="pwaBackupExport" type="button">Go to backup (Export)</button>
@@ -9381,6 +9472,31 @@ var I18N = {
     settingsDeleteSubEmpty: 'No thoughts to delete',
     settingsDeleteSub: function(n){ return 'Move all ' + n + ' thought' + (n === 1 ? '' : 's') + ' to Trash'; },
     settingsNote: 'Thoughts are saved locally on this device',
+    /* cloud sync (optional Google / Kakao sign-in, 2026-12-27) */
+    syncTitle: 'Cloud Sync',
+    syncSubOut: 'Optional · works without signing in',
+    syncSubIn: 'Synced with your account',
+    syncLead: 'Everything stays on this device as before. Sign in and your thoughts and photos come back on a new phone.',
+    syncGoogle: 'Continue with Google',
+    syncKakao: 'Continue with Kakao',
+    syncMsgOffline: "You're offline. Connect to the internet to sign in.",
+    syncMsgFail: "Couldn't finish signing in. Please try again.",
+    syncStatusOk: 'Synced',
+    syncStatusSyncing: 'Syncing…',
+    syncStatusWaiting: 'Waiting for network',
+    syncStatusError: 'Could not sync · will retry',
+    syncStatusNever: 'Not synced yet',
+    syncLast: function(time){ return 'Last synced ' + time; },
+    syncNow: 'Sync now',
+    syncSignOut: 'Sign out',
+    syncAccountKakao: 'Kakao account',
+    syncAccountGeneric: 'Connected account',
+    syncSignedInToast: "You're signed in. Thoughts and photos now sync automatically.",
+    syncSignedOutToast: 'Signed out. Your thoughts and photos stay on this device.',
+    syncExpiredToast: "Your sign-in expired. Sign in again to keep syncing — this device's thoughts and photos stay as they are.",
+    syncPulledToast: function(n){ return n > 0 ? 'Loaded ' + n + ' thought' + (n === 1 ? '' : 's') + ' from your account.' : ''; },
+    syncSettingsNoteOn: 'Thoughts are saved on this device and synced to your account',
+    syncBackupNoticeLine: 'Cloud Sync is on. Even if you remove this shortcut, sign in again to bring your thoughts and photos back.',
     /* import thoughts */
     importThoughts: 'Import thoughts',
     importSub: 'Paste notes or upload .txt, .csv, .xlsx, .json, .zip',
@@ -9629,6 +9745,31 @@ var I18N = {
     settingsDeleteSubEmpty: '삭제할 생각이 없어요',
     settingsDeleteSub: function(n){ return '생각 ' + n + '개를 모두 휴지통으로 옮겨요'; },
     settingsNote: '생각은 이 기기에만 저장돼요',
+    /* 클라우드 동기화 (선택 로그인, 2026-12-27) */
+    syncTitle: '클라우드 동기화',
+    syncSubOut: '선택 · 로그인 없이도 그대로 동작해요',
+    syncSubIn: '계정과 자동으로 동기화돼요',
+    syncLead: '로그인하지 않아도 지금처럼 기기에 저장돼요. 로그인하면 폰을 바꿔도 글과 사진이 자동 복원돼요.',
+    syncGoogle: 'Google로 계속하기',
+    syncKakao: '카카오로 계속하기',
+    syncMsgOffline: '오프라인 상태예요. 로그인하려면 인터넷에 연결해 주세요.',
+    syncMsgFail: '로그인을 마치지 못했어요. 다시 시도해 주세요.',
+    syncStatusOk: '동기화 완료',
+    syncStatusSyncing: '동기화 중…',
+    syncStatusWaiting: '오프라인 대기',
+    syncStatusError: '동기화 못 함 · 다시 시도할게요',
+    syncStatusNever: '아직 동기화 전',
+    syncLast: function(time){ return '마지막 동기화 ' + time; },
+    syncNow: '지금 동기화',
+    syncSignOut: '로그아웃',
+    syncAccountKakao: '카카오 계정',
+    syncAccountGeneric: '연결된 계정',
+    syncSignedInToast: '로그인했어요. 이제 글과 사진이 자동으로 동기화돼요.',
+    syncSignedOutToast: '로그아웃했어요. 이 기기의 글과 사진은 그대로 남아 있어요.',
+    syncExpiredToast: '로그인이 만료됐어요. 다시 로그인하면 이어서 동기화돼요. 이 기기의 글과 사진은 그대로예요.',
+    syncPulledToast: function(n){ return n > 0 ? '계정에서 생각 ' + n + '개를 불러왔어요.' : ''; },
+    syncSettingsNoteOn: '생각은 이 기기에 저장되고, 로그인한 계정으로도 동기화돼요',
+    syncBackupNoticeLine: '클라우드 동기화가 켜져 있어요. 이 바로가기를 지워도 다시 로그인하면 글과 사진이 돌아와요.',
     /* import thoughts */
     importThoughts: '생각 가져오기',
     importSub: '메모나 .txt, .csv, .xlsx, .json, .zip 파일로 불러와요',
@@ -9800,7 +9941,7 @@ var I18N = {
       '          </div>',
       '        </div>',
       '',
-      '        <p class="pp-intro">이 방침은 MapMob이 무엇을, 왜 처리하는지, 얼마나 보관하는지, 다른 사람에게 전달되는지, 그리고 이용자가 할 수 있는 일이 무엇인지 조항별로 밝혀요. MapMob에는 계정이 없어요. 생각 본문, 연결, 설정은 이 앱의 로컬 저장소에, 첨부한 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에만 보관되어 기기 밖으로 나가지 않아요. 기기 밖으로 나가는 것은 익명 이용 통계(이벤트 이름과 작은 횟수 값)뿐이고, 적은 내용은 실리지 않아요(6.1).</p>',
+      '        <p class="pp-intro">이 방침은 MapMob이 무엇을, 왜 처리하는지, 얼마나 보관하는지, 다른 사람에게 전달되는지, 그리고 이용자가 할 수 있는 일이 무엇인지 조항별로 밝혀요. MapMob은 계정 없이도 쓸 수 있어요. 생각 본문, 연결, 설정은 이 앱의 로컬 저장소에, 첨부한 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에 보관되어 기기 밖으로 나가지 않아요. 클라우드 동기화를 위해 로그인하는 것은 선택이고, 로그인한 동안에만 생각, 공유 설정, 사진 바이트가 다른 기기에서 돌아올 수 있도록 Supabase와 Cloudflare R2에 함께 보관돼요(2.3). 로그인하지 않으면 기기 밖으로 나가는 것은 익명 이용 통계(이벤트 이름과 작은 횟수 값)뿐이고, 적은 내용은 실리지 않아요(6.1).</p>',
       '',
       '        <article class="pp-art">',
       '          <div class="pp-art-head">',
@@ -9825,7 +9966,7 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">1.3</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">수집하지 않는 것</div>',
-      '              <p class="pp-v">계정도 로그인도 없으며, 아래 항목을 묻는 입력란도 없어요:</p>',
+      '              <p class="pp-v">MapMob은 아래 항목을 묻지 않아요. 클라우드 동기화는 선택이며 Google 또는 카카오 로그인만 쓰고, 어느 화면에도 아래 항목을 묻는 입력란은 없어요:</p>',
       '              <div class="pp-chips">',
       '                <span class="pp-chip">이름</span>',
       '                <span class="pp-chip">이메일 주소</span>',
@@ -9863,7 +10004,7 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">2.3</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">브라우저에 보관하는 사진</div>',
-      '              <p class="pp-v">첨부한 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에만 보관돼요. 서버 사본, 클라우드 동기화, 백업 서비스는 없어요. 생각 본문, 검색어, 사진, 연결, 설정은 앱의 로컬 저장소에만 있고 어디로도 보내지 않아요. 기기 밖으로 나가는 것은 6.1의 익명 이용 통계뿐이에요.</p>',
+      '              <p class="pp-v">첨부한 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에 보관돼요. 로그인하지 않으면 서버 사본이 없으며, 생각 본문, 검색어, 사진, 연결, 설정은 앱의 로컬 저장소에만 있고 6.1의 익명 이용 통계 말고는 기기 밖으로 나가지 않아요. 클라우드 동기화(Google 또는 카카오 로그인)를 켜고 로그인한 동안에는 생각, 공유 설정(화면 언어, 색상 톤, 자동 연결, 최근 검색어, 안내를 본 적이 있는지), 사진 바이트가 다른 기기에서 돌아올 수 있도록 Supabase(로그인, 생각, 설정)와 Cloudflare R2(사진 바이트, 요청마다 로그인 토큰을 확인하는 Cloudflare Worker를 통해 제공)에 내 계정 아래로만 함께 보관돼요. 로그아웃하면 이 기기에서 세션만 지워지고 기기에 있는 사본은 남으며, 앱에서 생각을 지우면 서버에서도 그 생각과 더 이상 쓰이지 않는 사진이 함께 지워져요.</p>',
       '            </div>',
       '          </div>',
       '        </article>',
@@ -9877,14 +10018,14 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">3.1</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">제3자 제공</div>',
-      '              <p class="pp-v">어떤 생각, 키워드, 검색어, 사진, 설정도 어떤 목적으로도 판매, 대여, 공유 또는 제3자에게 전송되지 않아요. 첨부 사진은 브라우저 안에만 있고 누구에게도 전송되지 않아요. 외부 서비스는 Google Analytics 4(Google LLC) 하나뿐이고, 이곳에는 6.1의 익명 이용 이벤트만 가요. 이벤트 이름과 횟수 구간, 모드, 언어 같은 작은 값뿐이에요.</p>',
+      '              <p class="pp-v">어떤 생각, 키워드, 검색어, 사진, 설정도 어떤 목적으로도 판매, 대여, 공유 또는 제3자에게 전송되지 않아요. 첨부 사진은 로그인하지 않으면 브라우저 안에만 있고 누구에게도 전송되지 않아요. 로그인하지 않았을 때의 외부 서비스는 Google Analytics 4(Google LLC) 하나뿐이고, 이곳에는 6.1의 익명 이용 이벤트만 가요. 이벤트 이름과 횟수 구간, 모드, 언어 같은 작은 값뿐이에요. 클라우드 동기화에 로그인한 동안에는 Supabase(로그인, 생각, 설정)와 Cloudflare(Workers, R2의 사진 바이트)가 내 계정의 데이터만 보관하고, 다른 누구에게도 판매하거나 제공하지 않아요.</p>',
       '            </div>',
       '          </div>',
       '          <div class="pp-item">',
       '            <span class="pp-item-no" aria-hidden="true">3.2</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">외부 처리자 및 SDK</div>',
-      '              <p class="pp-v">외부 서비스는 Google Analytics 4(Google LLC) 하나뿐이에요. 측정 ID가 설정되어 있으면 googletagmanager.com에서 gtag.js를 불러오고, 이벤트 이름과 작은 비식별 값(이벤트 종류, 횟수 구간, 사진 첨부 여부 예/아니요, 분할 모드, 화면 언어 또는 색상 톤)만 보내요. 생각 본문, 검색어, 사진, 이름, 이메일, 계정 정보는 보내지 않아요. IP 익명화를 요청하고 Google 신호와 광고 개인화는 꺼 둬요. 오류 보고, 광고, 기여도 측정 SDK는 쓰지 않아요. 측정 ID가 비어 있으면 아무것도 불러오지 않아요.</p>',
+      '              <p class="pp-v">로그인하지 않았을 때 외부 서비스는 Google Analytics 4(Google LLC) 하나뿐이에요. 클라우드 동기화에 로그인한 동안에는 Supabase(Auth, Postgres)와 Cloudflare(Workers, R2)도 생각, 공유 설정, 로그인 계정 식별자, 사진 바이트를 내 계정에 보관하고 되돌리는 데에만 처리해요. 측정 ID가 설정되어 있으면 googletagmanager.com에서 gtag.js를 불러오고, 이벤트 이름과 작은 비식별 값(이벤트 종류, 횟수 구간, 사진 첨부 여부 예/아니요, 분할 모드, 화면 언어 또는 색상 톤)만 보내요. 생각 본문, 검색어, 사진, 이름, 이메일, 계정 정보는 보내지 않아요. IP 익명화를 요청하고 Google 신호와 광고 개인화는 꺼 둬요. 오류 보고, 광고, 기여도 측정 SDK는 쓰지 않아요. 측정 ID가 비어 있으면 아무것도 불러오지 않아요.</p>',
       '            </div>',
       '          </div>',
       '          <div class="pp-item">',
@@ -9954,7 +10095,7 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">5.4</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">신청서가 필요 없음</div>',
-      '              <p class="pp-v">닫을 계정이 없어서 이 권리들에는 서식도 대기 기간도 필요 없어요. 각각은 이 앱 안의 조작 하나예요.</p>',
+      '              <p class="pp-v">이 권리들에는 서식도 대기 기간도 필요 없고, 각각은 이 앱 안의 조작 하나예요. 클라우드 동기화에 로그인했다면 로그아웃으로 이 기기에서 세션을 바로 지울 수 있고, 앱에서 생각을 지우면 서버에서도 함께 지워져요.</p>',
       '            </div>',
       '          </div>',
       '        </article>',
@@ -9982,7 +10123,7 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">6.3</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">유일한 저장소</div>',
-      '              <p class="pp-v">꼭 필요한 저장소만 보관해요. 생각과 설정은 이 앱의 로컬 브라우저 저장소에, 첨부 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에, 삭제된 생각의 휴지통과 제2조에 적은 설정 키도 함께 보관해요. 이용 통계가 켜져 있으면 6.1의 Google Analytics 쿠키도 저장될 수 있어요. 지우는 방법은 제4조와 브라우저의 사이트 데이터 설정에 적었어요.</p>',
+      '              <p class="pp-v">꼭 필요한 저장소만 보관해요. 생각과 설정은 이 앱의 로컬 브라우저 저장소에, 첨부 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에, 삭제된 생각의 휴지통과 제2조에 적은 설정 키도 함께 보관해요. 클라우드 동기화에 로그인하면 이 브라우저에 로그인 세션(<code class="pp-key">mapmob:auth:v1</code>)과 동기화 기록(<code class="pp-key">mapmob:sync:v1</code>)도 저장돼요. 이용 통계가 켜져 있으면 6.1의 Google Analytics 쿠키도 저장될 수 있어요. 지우는 방법은 제4조와 브라우저의 사이트 데이터 설정에 적었어요.</p>',
       '            </div>',
       '          </div>',
       '        </article>',
@@ -9996,7 +10137,7 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">7.1</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">격리</div>',
-      '              <p class="pp-v">생각과 사진은 기기의 브라우저 안, 이 앱의 로컬 저장소에 있어요. MapMob이 밖으로 연결하는 것은 Google Analytics 4를 불러오고 익명 이벤트를 보내는 것뿐이고(6.1), 생각 본문, 검색어, 사진은 실리지 않아요. 저장된 인증 정보도, 원격 접근 경로도 없어요.</p>',
+      '              <p class="pp-v">생각과 사진은 기기의 브라우저 안, 이 앱의 로컬 저장소에 있어요. 로그인하지 않았을 때 MapMob이 밖으로 연결하는 것은 Google Analytics 4를 불러오고 익명 이벤트를 보내는 것뿐이고(6.1), 생각 본문, 검색어, 사진은 실리지 않아요. 클라우드 동기화에 로그인한 동안에는 Supabase와 Cloudflare 사진 Worker에도 세션 토큰으로 연결하며, 그 토큰은 이 브라우저의 로컬 저장소에만 있고 로그아웃하면 지워져요.</p>',
       '            </div>',
       '          </div>',
       '          <div class="pp-item">',
@@ -20772,6 +20913,7 @@ if (typeof document !== 'undefined'){
 <!-- PWA: register the static service worker (relative ./sw.js). It is served
      from the same folder, so it also works under a GitHub Pages sub-path.
      Registration is silent on failure: without it the app still runs. -->
+<script src="./sync.js"></script>
 <script data-sw-register>
 (function(){
   try {
