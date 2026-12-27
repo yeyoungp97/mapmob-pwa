@@ -1464,6 +1464,8 @@
   }
 
   function renderSyncUI(){
+    /* the drawer's backup box reads the same sign-in state (PWA v16) */
+    try { if (typeof window.renderDrawerBackupCta === 'function') window.renderDrawerBackupCta(); } catch (e) {}
     var card = $('settingsSyncCard');
     if (!card) return;
     var s = getSession();
