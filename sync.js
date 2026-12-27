@@ -1,7 +1,7 @@
 /* MapMob PWA — optional Cloud Sync (sync.js)
  * =====================================================================
  * Sign in with Google or Kakao (Supabase Auth OAuth redirect), and the
- * thoughts, the five shared settings and the photos follow the account to
+ * thoughts, the four shared settings and the photos follow the account to
  * another phone. Signed out, nothing here runs and the app stays exactly
  * the device-only app it always was.
  *
@@ -39,7 +39,6 @@
   var PHOTO_DB_STORE = 'photos';
   var SETTING_KEYS = {
     lang: 'mapmob:lang:v1',
-    tone: 'mapmob:tone:v1',
     autoConnect: 'mapmob:autoConnect:v1',
     recentSearches: 'mapmob:recentSearches:v1',
     onboarded: 'mapmob:onboarded:v1'
@@ -487,12 +486,13 @@
     return ref;
   }
 
-  /* ---- the five shared settings (never device-only keys) ---- */
+  /* ---- the four shared settings (never device-only keys) ----
+     Color tone was removed in v17 (2026-12-27): a tone left in an old server
+     row or local key is simply ignored and never sent again. */
   function canonSettings(d){
     var out = {};
     if (!d || typeof d !== 'object') return out;
     if (d.lang === 'ko' || d.lang === 'en') out.lang = d.lang;
-    if (d.tone === 'default' || d.tone === 'primary' || d.tone === 'vivid') out.tone = d.tone;
     if (typeof d.autoConnect === 'boolean') out.autoConnect = d.autoConnect;
     if (Object.prototype.toString.call(d.recentSearches) === '[object Array]'){
       var rs = [];
@@ -508,7 +508,6 @@
   function collectSettings(){
     var raw = {};
     var l = getItem(SETTING_KEYS.lang); if (l !== null) raw.lang = l;
-    var tn = getItem(SETTING_KEYS.tone); if (tn !== null) raw.tone = tn;
     var ac = getItem(SETTING_KEYS.autoConnect);
     if (ac === 'true') raw.autoConnect = true; else if (ac === 'false') raw.autoConnect = false;
     var rs = getItem(SETTING_KEYS.recentSearches);
@@ -524,7 +523,6 @@
     var c = canonSettings(data);
     var wrote = false;
     if (c.lang !== undefined){ setItem(SETTING_KEYS.lang, c.lang); wrote = true; }
-    if (c.tone !== undefined){ setItem(SETTING_KEYS.tone, c.tone); wrote = true; }
     if (c.autoConnect !== undefined){ setItem(SETTING_KEYS.autoConnect, c.autoConnect ? 'true' : 'false'); wrote = true; }
     if (c.recentSearches !== undefined){ setItem(SETTING_KEYS.recentSearches, JSON.stringify(c.recentSearches)); wrote = true; }
     if (c.onboarded === true){ setItem(SETTING_KEYS.onboarded, '1'); wrote = true; }
@@ -1267,8 +1265,6 @@
     applyingRemote = true;
     try {
       if (ctx && ctx.settingsChanged){
-        var tn = getItem(SETTING_KEYS.tone);
-        if (tn && typeof window.applyTone === 'function') window.applyTone(tn, true);
         if (window.state){
           var l = getItem(SETTING_KEYS.lang); if (l === 'ko' || l === 'en') window.state.lang = l;
           var ac = getItem(SETTING_KEYS.autoConnect);
@@ -1516,11 +1512,7 @@
       }
     }
 
-    /* the quiet note under the Settings list follows the sign-in state */
-    try {
-      var note = document.querySelector ? document.querySelector('#settingsScroll .ms-note') : null;
-      if (note) note.textContent = s ? T('syncSettingsNoteOn') : T('settingsNote');
-    } catch (e) {}
+    /* The quiet note under the Settings list was removed in v17 (2026-12-27). */
 
     /* the home-screen backup notice gains one gentle line while signed in */
     try {
