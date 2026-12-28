@@ -11,7 +11,7 @@
  * - Every path is relative to this file, so the same worker works at the
  *   site root and under a sub-path such as https://<id>.github.io/<repo>/.
  */
-var VERSION = 'mapmob-pwa-v22';
+var VERSION = 'mapmob-pwa-v23';
 var PRECACHE = [
   './',
   './index.html',

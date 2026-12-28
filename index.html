@@ -3115,11 +3115,19 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   .imp-submit{ margin-top: 20px; }
 
   /* ---------- Toast ---------- */
+  /* v23: the pill is pinned to the top of the screen on every view — just
+     below the header row (topbar 67px, detail and pushed-page top bars 64px,
+     all measured from the safe-area top), never following the Ring insight
+     card. 68px leaves the detail header 4px above it and the thought title
+     (top 113px) 4px below it. It starts 6px higher and drops in, then lifts
+     back up to leave. left+right 16px with auto margins centres it and caps
+     the width at the app minus 32px, so a long line wraps instead of running
+     off a 360px screen. */
   #toast{
     position: absolute;
     left: 16px;
     right: 16px;
-    top: calc(env(safe-area-inset-top, 0px) + 88px);
+    top: calc(env(safe-area-inset-top, 0px) + 68px);
     z-index: 40;
     margin: 0 auto;
     width: max-content;
@@ -7914,6 +7922,20 @@ function extractConceptIds(text){
    text (or saved keywords) are trusted; concept keywords and common nouns
    like 일기·후기·글쓰기·달리기·걷기 are whitelisted. */
 var KW_STOP_EXT = makeSet(["추후", "향후", "추후에", "이전", "이후", "당시", "최근", "요즘", "항상", "계속", "자주", "가끔", "매우", "정말", "진짜", "그냥", "조금", "많이", "너무", "가장", "아주", "정도", "부분", "경우", "때문", "대한", "통해", "관련", "위해", "대해", "있음", "없음", "하는", "되는", "같은", "이런", "그런", "저런", "어떤", "모든", "각각", "여기", "거기", "저기", "어디", "언제", "누구", "무엇", "우리", "저희", "자신", "하나", "둘", "가지", "개", "번", "것", "수", "등", "점", "중", "내", "외", "위", "아래", "여러", "다양한", "어느", "무슨", "어떻게", "이렇게", "그렇게", "저렇게", "서로", "따로", "각자", "대신", "먼저", "다음", "지난", "이번", "저번", "매일", "제일", "더", "덜", "있는", "없는", "있어", "없어", "있게", "없게", "되게", "하게", "스럽게", "해서", "돼서", "하면", "되면", "했다", "됐다", "있다", "없다", "같다", "않다", "한다", "된다", "아니다", "이다", "확인함", "완료됨", "좋음", "무엇인", "무엇인가", "무엇인가요", "무엇인지", "어떤인", "어떤지", "어디인", "누구인", "언제인", "왜인", "본인", "당신", "스스로", "해당", "구체적", "구체적으로", "구체적인", "싶", "싶을", "싶은", "싶다", "싶어", "싶었", "싶은데", "싶은지", "필요할", "가능한", "높이고", "살리고", "더하고", "완성하고", "별도의", "별도", "해상", "생동감", "없이"]);
+/* v23 (2026-12-29): low-information words kept out of automatic picks only
+   (text auto-extraction and the light suggestion pills). A keyword typed at +
+   or a saved thought's keywords are never blocked or changed. 구성·이유·
+   팀원별·이미지·해상도·디테일·수정·편집·작동 were named by the user as words
+   that do not help understand the body; 방법·방식·활용·적용·구현·소스·담당·실제·
+   항목·기준·과정·결과 are the same kind of generic action / attribute noun.
+   Topic words (디자인·프로젝트·업무·직장·이직·프로토타입·아이디어·면접·일 …)
+   stay. 해상도 is stopped here rather than in stripKo, so '해상도를' still
+   reduces to 해상도 and '해상' never comes back. */
+var KW_STOP_V23 = makeSet(["구성", "이유", "팀원별", "이미지", "해상도", "디테일", "수정", "편집", "작동", "방법", "방식", "활용", "적용", "구현", "소스", "담당", "실제", "항목", "기준", "과정", "결과"]);
+/* v23: automatic keywords per thought (body auto-extraction, including a
+   concept keyword added without a tap). Chosen black tags / #hashtags and
+   already-saved keywords are not counted or cut. */
+var KW_AUTO_MAX = 5;
 var KW_NOUN_WHITELIST = makeSet(["이야기", "일기", "후기", "기억", "공기", "전기", "날씨", "용기", "인기", "경기", "무기", "도기", "딸기", "고기", "달리기", "걷기", "글쓰기", "악기", "학기", "초기", "시기", "위기", "동기", "계기", "정기", "단기", "장기", "중기", "만기", "분기", "런던", "마음", "그림", "이름", "모음", "소음", "고음", "저음", "여운", "분위기"]);
 var KW_JAMO_RE = /[\u3131-\u318e\u1100-\u11ff]/;
 var KW_REPEAT_RE = /(.)\1{2,}/;
@@ -7993,10 +8015,25 @@ var KW_TRUSTED_SET = (function(){
   return o;
 })();
 
+/* v23: ~별 derived compounds — 팀원별·항목별·유형별·단계별·분야별·날짜별·
+   연령별·직군별·월별·주별·일별 … — are one-off "by X" combinations, not topic
+   words, so automatic picks drop any Hangul token ending in 별 unless it is a
+   real standalone noun in KW_BYEOL_REAL (이별·성별·차별·개별·식별·구별·선별·
+   특별). This is a shape rule on the whole token, not a particle cut, so the
+   protected ~인/~도 nouns are untouched. */
+var KW_BYEOL_REAL = makeSet(['이별', '성별', '차별', '개별', '식별', '구별', '선별', '특별']);
+function kwEndsByeolCompound(w){
+  var s = String(w || '');
+  if (s.length < 2) return false;
+  if (s.charAt(s.length - 1) !== '별') return false;
+  return !KW_BYEOL_REAL[s];
+}
+
 function kwAutoWordOk(word){
   var w = String(word === null || word === undefined ? '' : word).toLowerCase().trim();
   if (w.length < 2) return false;
-  if (STOP[w] || KW_STOP_EXT[w]) return false;
+  if (STOP[w] || KW_STOP_EXT[w] || KW_STOP_V23[w]) return false;
+  if (kwEndsByeolCompound(w)) return false;
   if (KW_INTERROG_COPULA_RE.test(w)) return false;
   if (kwEndsWithPreFinal(w)) return false;
   if (kwStripQuestionEnding(w) !== w) return false;
@@ -8163,6 +8200,7 @@ function extractKeywords(text, tagInput){
     if (!rep || rep.length < 2) return;
     if (STOP[rep] || STOP[t.tok] || STOP[t.raw] || STOP[rawKey]) return;
     if (KW_STOP_EXT[rep] || KW_STOP_EXT[t.tok] || KW_STOP_EXT[t.raw] || KW_STOP_EXT[rawKey]) return;
+    if (KW_STOP_V23[rep] || KW_STOP_V23[t.tok] || KW_STOP_V23[t.raw] || KW_STOP_V23[rawKey]) return;
     if (!kwAutoWordOk(rep)) return;
     /* v22: one group key per meaning (아이디어 = idea = ideas, 디자인 = design),
        so a thought that says both never gets two keywords for one word. */
@@ -8193,15 +8231,19 @@ function extractKeywords(text, tagInput){
     score[c] = v;
   });
   order.sort(function(a, b){ return score[b] - score[a] || stats[a].first - stats[b].first; });
-  for (var i = 0; i < order.length && out.length < 10; i++){
+  /* v23: at most KW_AUTO_MAX (5) auto keywords; #hashtags already pushed
+     above are the person's own and are not counted or cut. */
+  var autoAdded = 0;
+  for (var i = 0; i < order.length && autoAdded < KW_AUTO_MAX; i++){
     var lab = stats[order[i]].label || order[i];
     if (out.indexOf(lab) >= 0) continue;
     /* v21: a word seen once that is one edit away from a common word or a
        word used twice or more looks like a typo and is not extracted. */
     if (kwLooksLikeTypo(lab, stats[order[i]].count, savedFreq)) continue;
     out.push(lab);
+    autoAdded++;
   }
-  return out.slice(0, 10);
+  return out;
 }
 
 /* ---------- rule-based one-line summary (extractive, no external AI) ----------
@@ -13067,7 +13109,6 @@ function setInsightStage(stage){
           sheet.classList.remove('expanded');
           sheet.classList.remove('raised');
         }
-        applyToastPlacement();
       };
     })(stage, token), ease);
     if (run){
@@ -13151,9 +13192,7 @@ function settleInsightDrop(fromY){
   var to = 'translate3d(0, ' + g.top.y.toFixed(1) + 'px, 0)';
   var anim = waapiPrep(sheet, 'insightSheet');
   if (anim){
-    waapiStart(sheet, 'insightSheet', [{ transform: from }, { transform: to }], WAAPI_OPEN_MS, null, function(){
-      if (!INSIGHT.drag) applyToastPlacement();
-    });
+    waapiStart(sheet, 'insightSheet', [{ transform: from }, { transform: to }], WAAPI_OPEN_MS, null, null);
   } else {
     applyInsightShape(g.top);
     if (sheet.style && sheet.style.transition === 'none') sheet.style.transition = '';
@@ -13444,8 +13483,6 @@ function revealNewThoughtInsight(id){
   INSIGHT.open = false;
   INSIGHT.raised = false;
   renderRing();
-  /* The card is laid out now, so a save toast waiting on Ring can land above it. */
-  flushPendingToast();
   scheduleInsightAutoClose();
 }
 
@@ -15400,9 +15437,6 @@ function finishSheetClose(){
   var revealId = SHEET_PENDING.revealId;
   SHEET_PENDING.revealId = null;
   if (revealId && state.view === 'ring') revealNewThoughtInsight(revealId);
-  /* No card to sit above (or the reveal could not open one): show the toast
-     over the header rather than lose it. */
-  flushPendingToast();
 }
 
 /* Puts the caret in the thought field inside the user's own tap. iOS WKWebView
@@ -16170,16 +16204,20 @@ function onCaptureKwInputBlur(){
   else closeCaptureKeywordInput();
 }
 
-/* The keywords a save writes: the chosen pills first (stored lowercase, the
-   same form as every keyword in the app), then the words pulled from the text
-   up to the existing ten-keyword cap. One array — linking, categories,
-   search, backup and Cloud Sync need no new field. */
+/* The keywords a save writes: the chosen pills and #hashtags first (stored
+   lowercase, the same form as every keyword in the app) — the person's own
+   tags, never capped — then the automatic words (the everyday concept
+   keyword(s) found in the text, then extractKeywords) up to KW_AUTO_MAX (5).
+   v23: the old ten-keyword total cap included the chosen tags; now the cap
+   covers only the automatic words and the user's tags all survive. One
+   array — linking, categories, search, backup and Cloud Sync need no new
+   field. */
 function captureKeywordsFor(text){
   var out = [];
   var seen = {};
-  function add(raw){
+  function addUser(raw){
     var v = kwKey(raw);
-    if (!v || out.length >= 10) return;
+    if (!v) return;
     /* v22: one keyword per meaning — a chosen 아이디어 and an auto idea/ideas
        are the same keyword and are written once. */
     var g = kwGroupKey(v) || v;
@@ -16187,11 +16225,25 @@ function captureKeywordsFor(text){
     seen[g] = true;
     out.push(v);
   }
-  CAPTURE_KW.sel.forEach(add);
+  var auto = 0;
+  function addAuto(raw){
+    if (auto >= KW_AUTO_MAX) return;
+    var v = kwKey(raw);
+    if (!v) return;
+    var g = kwGroupKey(v) || v;
+    if (seen[g]) return;
+    seen[g] = true;
+    auto++;
+    out.push(v);
+  }
+  CAPTURE_KW.sel.forEach(addUser);
   /* v21: the everyday concept keyword(s) found in the text follow the chosen
      pills (바나나 → 음식), so thoughts sharing a topic link and group. */
-  extractConceptIds(text).forEach(function(id){ add(conceptLabelOf(id)); });
-  extractKeywords(text, '').forEach(add);
+  extractConceptIds(text).forEach(function(id){ addAuto(conceptLabelOf(id)); });
+  /* v22: #hashtags written in the text are user keywords too (kept whole, not
+     counted against the automatic cap). */
+  explicitTags(text, '').forEach(addUser);
+  extractKeywords(text, '').forEach(addAuto);
   return out;
 }
 
@@ -16771,105 +16823,25 @@ function saveNewThought(){
   if (n > 0) toastMsg = t('toastSavedLinked', n);
   else if (candidates.length) toastMsg = t('toastSavedNoLinks');
   else toastMsg = t('toastSavedNewCluster');
-  /* On Ring the toast waits for the saved thought's card: it belongs 14px above
-     that card, and the two leave together 5s later. Anywhere else (no card to
-     sit above) it shows over the header right away. */
-  if (state.view === 'ring') holdToastForCard(toastMsg);
-  else showToast(toastMsg, TOAST_SAVE_MS);
+  /* v23: the save toast is pinned to the top of the screen on every view, so it
+     shows right away (it no longer waits for or follows the Ring insight card). */
+  showToast(toastMsg, TOAST_SAVE_MS);
   scheduleNewDotHighlight();
 }
 
 /* ---------- toast ---------- */
-/* One toast at a time. It rides over the header by default, but while the saved
-   thought's card is up it sits just above the card instead: its bottom edge
-   TOAST_CARD_GAP px over the card's top edge, and both go away TOAST_SAVE_MS
-   after they appear. A save on Ring holds its message until the card opens, so
-   the toast is never seen at the header for a moment and then jumping down. */
+/* One toast at a time, always at the top of the screen (see #toast in the
+   stylesheet). It no longer follows the Ring insight card: v23 pinned it to
+   the top on every view, so the save toast shows at once and nothing writes
+   an inline top/bottom on the pill. */
 var TOAST_HOLD_MS = 3400;   /* a plain toast: long enough to read */
-var TOAST_SAVE_MS = 5000;   /* the save toast, matched to the card's 5s life */
-var TOAST_CARD_GAP = 14;    /* px between the toast's bottom edge and the card's top */
-var TOAST_PENDING = null;   /* a save message waiting for its card on Ring */
-
-/* Distance from the app's bottom edge to the card's top edge, in layout px.
-   The card's resting bottom inset plus its real height give the edge without
-   the 16px entrance translate of mm-insight-in or any drag transform ever
-   entering the reading, and keep a fractional height instead of rounding it
-   off; offsetTop is the fallback where the computed style is unavailable. */
-function insightCardTopPx(){
-  var sheet = el.insightSheet;
-  if (!sheet) return null;
-  if (el.insightLayer && el.insightLayer.hidden) return null;
-  var appH = VIEW.h || (el.app && el.app.clientHeight) || 0;
-  if (!appH) return null;
-  var layerH = insightLayerHeight();
-  /* The card's visible top edge is its box's top on screen: the top safe edge
-     plus the box's own translate. The shape script wrote holds that translate
-     for every stop and every point of a drag (the entrance animation's own
-     12px translate never enters it). */
-  var sh = INSIGHT.shape || insightStopShape(INSIGHT.stage);
-  var top = safeTopPx() + (sh ? sh.y : 0);
-  if (!(top >= 0)) top = 0;
-  return layerH - top;
-}
-
-/* Where the toast's bottom edge belongs, or null for the header position. */
-function toastBottomPx(){
-  var fromBottom = insightCardTopPx();
-  if (fromBottom === null) return null;
-  var bottom = fromBottom + TOAST_CARD_GAP;
-  /* Keep the pill clear of the header: an expanded card reaches most of the
-     way up the screen, and the toast must not ride out under the title. */
-  var pill = (el.toast && el.toast.offsetHeight) ? el.toast.offsetHeight : 44;
-  var maxBottom = VIEW.h ? (VIEW.h - TOAST_CARD_GAP - pill - 76) : bottom;
-  if (bottom > maxBottom) bottom = maxBottom;
-  if (bottom < TOAST_CARD_GAP) bottom = TOAST_CARD_GAP;
-  return bottom;
-}
-
-/* Inline top:auto overrides the CSS top, so exactly one of the two edges
-   positions the pill. With no card up the inline pair is dropped and the
-   stylesheet's header position takes over again. */
-function applyToastPlacement(){
-  if (!el.toast || !el.toast.style) return;
-  var bottom = toastBottomPx();
-  if (bottom === null){
-    el.toast.style.top = '';
-    el.toast.style.bottom = '';
-    return;
-  }
-  el.toast.style.top = 'auto';
-  el.toast.style.bottom = bottom.toFixed(1) + 'px';
-}
+var TOAST_SAVE_MS = 5000;   /* the save toast, same 5s life as the card it used to ride */
 
 function showToast(msg, holdMs){
   el.toast.textContent = msg;
-  applyToastPlacement();
   el.toast.classList.add('show');
   if (state.toastTimer) clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(function(){ el.toast.classList.remove('show'); }, holdMs || TOAST_HOLD_MS);
-}
-
-/* Ring save: the message is set at once but only appears with the card. */
-function holdToastForCard(msg){
-  TOAST_PENDING = msg;
-  el.toast.textContent = msg;
-}
-
-function flushPendingToast(){
-  if (!TOAST_PENDING) return;
-  var msg = TOAST_PENDING;
-  TOAST_PENDING = null;
-  showToast(msg, TOAST_SAVE_MS);
-}
-
-/* The card's top edge travels when it expands or folds back, so a toast still
-   on screen follows it and keeps the 14px gap. */
-function onInsightSheetTransitionEnd(e){
-  if (!e || (e.target && e.target !== el.insightSheet)) return;
-  if (e.propertyName && e.propertyName !== 'transform') return;
-  if (!el.toast || !el.toast.classList || !el.toast.classList.contains('show')) return;
-  if (state.ringSel === null) return;
-  applyToastPlacement();
 }
 
 /* ---------- detail view ---------- */
@@ -21207,7 +21179,6 @@ function bindEvents(){
   el.insightBackdrop.addEventListener('click', function(){ cancelInsightAutoClose(); setInsightStage(INSIGHT_REST); });
   if (el.insightSheet && el.insightSheet.addEventListener){
     el.insightSheet.addEventListener('pointerdown', cancelInsightAutoClose);
-    el.insightSheet.addEventListener('transitionend', onInsightSheetTransitionEnd);
   }
   el.insightList.addEventListener('click', function(e){
     cancelInsightAutoClose();
