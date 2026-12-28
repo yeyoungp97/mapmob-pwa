@@ -2661,6 +2661,8 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   }
   .dr-bk:active{ background: var(--accent-soft); }
   .dr-bk:focus-visible{ outline: none; box-shadow: 0 0 0 2px var(--line-strong); }
+  /* v19: signed in, the box leaves the drawer entirely (renderDrawerBackupCta). */
+  .dr-bk[hidden]{ display: none; }
   .dr-bk-ico{
     flex: none; width: 20px; height: 20px;
     display: inline-flex; align-items: center; justify-content: center;
@@ -20848,10 +20850,16 @@ function renderDrawerBackupCta(){
   var s = drawerBackupSession();
   var on = !!s;
   btn.setAttribute('data-state', on ? 'in' : 'out');
+  /* v19 (2026-12-28): signed in, the box steps out of the drawer completely.
+     The account and backup status live on the Cloud Sync card at the top of
+     Settings, so the drawer keeps only its rows and the hairline directly
+     above Settings (no leftover gap or empty box). */
+  btn.hidden = on;
+  if (on) return;
   var title = document.getElementById('drawerBackupTitle');
   var sub = document.getElementById('drawerBackupSub');
-  if (title) title.textContent = t(on ? 'drawerBackupOn' : 'drawerBackupOff');
-  if (sub) sub.textContent = on ? (drawerBackupAccount(s) || t('syncAccountGeneric')) : t('drawerBackupSub');
+  if (title) title.textContent = t('drawerBackupOff');
+  if (sub) sub.textContent = t('drawerBackupSub');
 }
 
 /* Bring the Cloud Sync card to the top of Settings and flash its rim once. */
