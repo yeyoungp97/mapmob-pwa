@@ -3944,7 +3944,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 0 0 14px;
+    margin: 12px 0 14px;
     min-width: 0;
   }
   /* The Add photo button keeps its own opaque surface (.photo-add, background
@@ -4087,14 +4087,14 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     outline: none;
     box-shadow: 0 0 0 2px var(--accent-soft);
   }
-  #captureKwPicked, #captureKwSuggest{
+  #captureKwPicked, #captureKwConcept, #captureKwSuggest{
     flex: none;
     display: flex;
     align-items: center;
     gap: 6px;
     min-width: 0;
   }
-  #captureKwPicked:empty, #captureKwSuggest:empty{ display: none; }
+  #captureKwPicked:empty, #captureKwConcept:empty, #captureKwSuggest:empty{ display: none; }
   /* The chosen keyword: inverted ink pill (black on paper, paper on ink in
      dark mode) with its own × at the right edge. */
   .cap-kw-on{
@@ -6377,12 +6377,15 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
           <span id="captureKwMeasure" class="cap-kw-measure" aria-hidden="true"></span>
         </span>
         <span id="captureKwPicked" class="cap-kw-picked" role="list" aria-label="Selected keywords"></span>
+        <span id="captureKwConcept" class="cap-kw-concept-list" role="group" aria-label="Suggested concept keywords"></span>
         <span id="captureKwSuggest" class="cap-kw-suggest" role="group" aria-label="Recent and frequent keywords"></span>
       </div>
-      <!-- ② Photos: no limit on how many a thought may carry. A picked photo is
+      <!-- ② The thought itself (v21: thought first, photos right below it) -->
+      <textarea id="captureText" rows="4" placeholder="Write a thought, a memory, or a link!" spellcheck="false"></textarea>
+      <!-- ③ Photos (v21: below the thought field): no limit on how many a thought may carry. A picked photo is
            compressed and staged in the strip right away (each with its own
-           ×), separate from the text field; nothing is sent to the backend
-           until Save, so closing the sheet leaves no orphan behind. -->
+           ×); nothing is sent to the backend until Save, so closing the sheet
+           leaves no orphan behind. -->
       <div id="capturePhotos" class="cap-photos">
         <button id="capturePhotoBtn" class="photo-add" type="button" aria-label="Add photos">
           <svg class="ic icj" viewBox="0 0 24 24" stroke-width="1.9" aria-hidden="true"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h2.2l1.1-1.6h6.4L16.3 6h2.2A1.5 1.5 0 0 1 20 7.5v10A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></svg>
@@ -6391,8 +6394,6 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
         <input id="capturePhotoInput" class="photo-file" type="file" accept="image/*" multiple aria-label="Add photos" tabindex="-1">
         <div id="capturePhotoStrip" class="photo-strip" role="list" aria-label="Attached photos" hidden></div>
       </div>
-      <!-- ③ The thought itself -->
-      <textarea id="captureText" rows="4" placeholder="Write a thought, a memory, or a link!" spellcheck="false"></textarea>
       <!-- Only shows when the text starts to look like a password, a card
            number or an ID number. A soft caution: Save stays available. -->
       <div id="captureSensitiveWarn" class="sensitive-warn" role="status" aria-live="polite" hidden></div>
@@ -7634,6 +7635,230 @@ function keywordTokens(text){
   return out;
 }
 
+/* ---------- built-in everyday concept dictionary (v21, 2026-12-28) ----------
+   Offline and free: 15 everyday topics, 477 trigger words (320 Korean +
+   157 English). No network call, nothing sent anywhere. A word in the text
+   matches a topic (연어 → 음식); the topic shows as a light suggestion pill
+   right beside + and the chosen black pills (before the recent/frequent
+   suggestions) and can be tapped into a black keyword pill. On save the topic
+   keyword is written into thought.keywords too, so thoughts that share a
+   topic link and group as usual.
+   1-char triggers (물·잠·일·책·빵·약·돈·집·산·방·술·꿈·옷·글·병·떡·밥) only
+   match at the start of a token followed by an allowed particle/ending:
+   물건·질문·잠깐·일요일·책상·빵집 never match. Longer Korean triggers also
+   match inside a compound token (연어초밥 → 음식). English triggers match a
+   word on its own or with a plural/ing/ed tail. */
+var CONCEPT_DICT = [{"id":"food","ko":"음식","en":"Food","koWords":["연어","바나나","쌀밥","우유","사과","커피","빵","라면","치킨","피자","초밥","김치","계란","두부","닭가슴살","샐러드","고기","삼겹살","파스타","카페","맛집","디저트","점심","저녁","아침","간식","음료","물","밥","찌개","떡볶이","만두"],"enWords":["salmon","banana","rice","milk","apple","coffee","bread","ramen","chicken","pizza","sushi","kimchi","egg","tofu"]},{"id":"exercise","ko":"운동","en":"Exercise","koWords":["러닝","달리기","헬스","수영","요가","필라테스","등산","산책","걷기","스트레칭","자전거","홈트","근력","운동","조깅","마라톤","줄넘기","테니스","축구","농구"],"enWords":["exercise","workout","run","running","jogging","gym","fitness","swimming","yoga","pilates"]},{"id":"health","ko":"건강","en":"Health","koWords":["병원","약","감기","두통","피로","비타민","영양제","건강검진","혈압","체중","다이어트","건강","통증","발열","기침","몸살","알레르기","피부","근육통","관절","허리","치과"],"enWords":["health","hospital","clinic","medicine","pill","flu","fever","headache","fatigue","vitamin","supplement"]},{"id":"sleep","ko":"수면","en":"Sleep","koWords":["잠","꿀잠","불면","낮잠","기상","숙면","수면","잠자리","베개","이불","매트리스","침대","수면제","멜라토닌","알람","취침","수면시간","코골이"],"enWords":["sleep","sleeping","slept","nap","insomnia","pillow","blanket","mattress","bed"]},{"id":"reading","ko":"독서","en":"Reading","koWords":["독서","책","독서록","독후감","서평","서재","책장","소설","문학","시집","에세이","만화","웹툰","잡지","신문","기사","논문","도서"],"enWords":["reading","read","book","books","novel","fiction","literature","poem","poetry"]},{"id":"learning","ko":"학습","en":"Learning","koWords":["공부","학습","강의","수업","강좌","스터디","인강","시험","자격증","토익","토플","영어","일본어","중국어","외국어","문법","단어","암기","복습","숙제"],"enWords":["study","learning","learn","lesson","class","course","lecture","seminar","workshop","tutorial"]},{"id":"shopping","ko":"소비","en":"Shopping","koWords":["소비","쇼핑","구매","지출","결제","카드값","영수증","할인","세일","쿠폰","적립","장바구니","마트","편의점","백화점","아울렛","옷","신발","가방","화장품"],"enWords":["shopping","buy","buying","bought","purchase","spending","spend","sale","discount","coupon"]},{"id":"finance","ko":"재테크","en":"Finance","koWords":["재테크","돈","금융","은행","계좌","통장","입금","출금","이체","적금","예금","펀드","주식","투자","배당","코인","비트코인","부동산","집값","전세"],"enWords":["finance","money","bank","banking","account","deposit","withdraw","transfer","savings","saving"]},{"id":"travel","ko":"여행","en":"Travel","koWords":["여행","여행지","관광","관광지","투어","배낭여행","비행기","항공","항공권","공항","비행","출국","입국","여권","비자","환전","숙소","호텔","리조트","게스트하우스"],"enWords":["travel","traveling","trip","journey","tour","tourism","vacation","holiday","flight","airline"]},{"id":"place","ko":"장소","en":"Places","koWords":["장소","위치","주소","동네","근처","집","공원","한강","산","바다","해변","강","호수","계곡","놀이공원","박물관","미술관","학교","대학교","마을"],"enWords":["place","places","location","address","neighborhood","near","home","house","park","river"]},{"id":"work","ko":"일","en":"Work","koWords":["일","회사","직장","업무","일자리","구직","취업","이직","퇴사","입사","면접","이력서","포트폴리오","커리어","경력","직무","프로젝트","회의","미팅","보고서","마감","데드라인"],"enWords":["work","working","job","jobs","company","office","career","project","meeting","report"]},{"id":"relationship","ko":"관계","en":"Relationships","koWords":["관계","사람","친구","가족","부모님","엄마","아빠","어머니","아버지","형","오빠","언니","누나","동생","남편","아내","와이프","신랑","연인","남자친구","여자친구","할머니"],"enWords":["relationship","relationships","people","person","friend","friends","family","mom","mother","dad","father"]},{"id":"emotion","ko":"감정","en":"Emotions","koWords":["감정","기분","마음","행복","기쁨","즐거움","웃음","슬픔","우울","불안","걱정","스트레스","화","분노","짜증","억울","서운","속상","실망","후회","그리움","외로움"],"enWords":["emotion","emotions","feeling","feelings","mood","mind","happy","happiness","joy","sad","sadness"]},{"id":"hobby","ko":"취미","en":"Hobbies","koWords":["취미","영화","드라마","유튜브","넷플릭스","애니","음악","노래","노래방","악기","피아노","기타","드럼","바이올린","앨범","플레이리스트","콘서트","공연","페스티벌","축제","전시","전시회"],"enWords":["hobby","hobbies","movie","movies","film","drama","series","youtube","netflix","anime","music"]},{"id":"ideas","ko":"아이디어","en":"Ideas","koWords":["아이디어","기획","영감","발상","브레인스토밍","창의","창작","창의력","상상","구상","컨셉","콘셉트","프로토타입","목업","디자인","UX","UI","사용자경험","사용자","리서치","설문","분석"],"enWords":["idea","ideas","inspiration","brainstorm","brainstorming","creative","creativity","imagination","concept","concepts","prototype"]}];
+var CONCEPT_MAX = 4;
+var CONCEPT_SAVED_KEYS = (function(){ var o = {}; CONCEPT_DICT.forEach(function(c){ o[kwKey(c.ko)] = true; o[kwKey(c.en)] = true; }); return o; })();
+var CONCEPT_KO_TAILS = makeSet(('이 가 은 는 을 를 의 에 에서 에게 한테 께 로 으로 와 과 도 만 부터 까지 처럼 보다 마다 씩 쯤 밖에 이나 이랑 랑 하고 이란 란 이라는 라는 이라고 라고 이면 면 이므로 므로 이라서 라서 이니까 니까 이지만 지만 이며 며 이고 고 이다 이에요 예요 이야 야 이었 였 이었어 였어 이든 든 이든지 든지 인지 인가 이네 네 이라도 라도 에서도 에서만 에서는 에는 에도 에게는 에게도 한테는 으로는 으로도 로는 로도 와는 와도 과는 과도 까지는 까지도 부터는 부터도 이나마 이랑은 하고는 하고도 쯤은 쯤도 밖에는 밖에도 '
+  + '하다 한다 해요 해서 해도 하면 하고 하며 하지 하는 할 한 해 했 했어 했어요 했다 하러 하기 하면서 하니까 하지만 하는데 했는데 하겠 해야 해보 하길 하던 하거나 하네 합니다 해봐 되다 돼요 돼 되고 되는 될 된다 되면 되어 되었 가다 간다 가요 가서 가도 가면 가고 가는 갈 간 가기 가면서 갔다 갔어 왔어 왔다 왔어요 오다 온다 오고 오는 올 온 오기 오면서 먹다 먹어 먹어요 먹고 먹는 먹을 먹었 먹었다 먹었어 먹어서 먹으면 먹기 먹으러 마시다 마셔 마셔요 마시고 마시는 마실 마셨 마셨다 마셨어 마시면 보고 보는 볼 봤 봤다 봤어 보면 보기 보러 보다 봐 봐요 읽고 읽는 읽을 읽었 읽었다 읽었어 읽으면 쓰고 쓰는 쓸 썼 썼다 썼어 쓰면 쓰기 자고 자는 잘 잤 잤다 잤어 자면 자기 걷고 걷는 걸을 걸었 걸었다 걸으면 걷기 달려 달리고 달리는 달릴 달렸 달렸다 달리기 뛰어 뛰고 뛰는 뛸 뛰었 뛰기 타고 타는 탈 탔 탔어 타면 타기 사고 사는 살 샀 샀다 사면 사기 팔아 팔고 팔면 팔기 만들어 만들고 만드는 만들었 만들기 놀아 놀고 놀았 놀기 공부해 공부하고 공부하는 공부했 공부할 공부하기 일해 일하고 일하는 일했 일할 일하기 일하러 입어 입고 입는 입었 입기 벗어 벗고 씻어 씻고 씻었 닦아 닦고 정리해 정리하고 정리하는 정리했 정리할 정리하기 했더니 했던 하는데 은데 어서 아서 여서 으러 려고 으려고 면서 으면서 도록 기로 고서 거나 든지 는데도 더라도 지마 지요 네요 군요 잖아 잖아요 더니 더라 어요 아요 여요').split(' '));
+var CONCEPT_EN_TAILS = makeSet(['s', 'es', 'd', 'ed', 'ing']);
+var CONCEPT_MODEL = (function(){
+  var exact = {}, ko = [], en = [];
+  CONCEPT_DICT.forEach(function(c, i){
+    var seen = {};
+    c.koWords.concat([c.ko]).forEach(function(w){
+      w = String(w).toLowerCase();
+      if (!w || seen[w]) return;
+      seen[w] = true; exact[w] = i; ko.push({ w: w, i: i });
+    });
+    c.enWords.concat([c.en]).forEach(function(w){
+      w = String(w).toLowerCase();
+      if (!w || seen[w]) return;
+      seen[w] = true; exact[w] = i; en.push({ w: w, i: i });
+    });
+  });
+  ko.sort(function(a, b){ return b.w.length - a.w.length || (a.w < b.w ? -1 : 1); });
+  en.sort(function(a, b){ return b.w.length - a.w.length || (a.w < b.w ? -1 : 1); });
+  return { exact: exact, ko: ko, en: en };
+})();
+
+function conceptLabelOf(i){
+  var c = CONCEPT_DICT[i];
+  if (!c) return '';
+  return activeLang() === 'ko' ? c.ko : c.en;
+}
+
+function conceptMatchToken(tok){
+  if (!tok) return -1;
+  if (Object.prototype.hasOwnProperty.call(CONCEPT_MODEL.exact, tok)) return CONCEPT_MODEL.exact[tok];
+  var isKo = /[\uac00-\ud7a3]/.test(tok);
+  var i, t;
+  if (isKo){
+    for (i = 0; i < CONCEPT_MODEL.ko.length; i++){
+      t = CONCEPT_MODEL.ko[i];
+      if (tok.length > t.w.length && tok.indexOf(t.w) === 0 && CONCEPT_KO_TAILS[tok.slice(t.w.length)]) return t.i;
+    }
+    for (i = 0; i < CONCEPT_MODEL.ko.length; i++){
+      t = CONCEPT_MODEL.ko[i];
+      if (t.w.length >= 2 && tok !== t.w && tok.indexOf(t.w) >= 0) return t.i;
+    }
+    return -1;
+  }
+  for (i = 0; i < CONCEPT_MODEL.en.length; i++){
+    t = CONCEPT_MODEL.en[i];
+    if (t.w.length >= 3 && tok.length > t.w.length && tok.indexOf(t.w) === 0 && CONCEPT_EN_TAILS[tok.slice(t.w.length)]) return t.i;
+  }
+  return -1;
+}
+
+function extractConceptIds(text){
+  var s = String(text === null || text === undefined ? '' : text).toLowerCase();
+  try { if (s.normalize) s = s.normalize('NFC'); } catch (e) {}
+  var toks = s.split(/[^0-9a-z\uac00-\ud7a3]+/);
+  var out = [];
+  for (var i = 0; i < toks.length && out.length < CONCEPT_MAX; i++){
+    var tok = toks[i];
+    if (!tok) continue;
+    var id = conceptMatchToken(tok);
+    if (id >= 0 && out.indexOf(id) < 0) out.push(id);
+  }
+  return out;
+}
+
+/* ---------- keyword quality filter (v21, 2026-12-28) ----------
+   Applied only where words are picked for you: text auto-extraction and the
+   light suggestion pills. A keyword typed at + is never blocked, and no saved
+   thought or its stored keywords are changed. Layers: extra stopwords,
+   verb/adjective inflections (…던, …기 verbal nouns, …하는/…한, …함/…됨),
+   jamo/repeat noise, and a 1-occurrence typo check (edit distance 1 from a
+   common word or from a word used twice or more). Words used twice in the
+   text (or saved keywords) are trusted; concept keywords and common nouns
+   like 일기·후기·글쓰기·달리기·걷기 are whitelisted. */
+var KW_STOP_EXT = makeSet(["추후", "향후", "추후에", "이전", "이후", "당시", "최근", "요즘", "항상", "계속", "자주", "가끔", "매우", "정말", "진짜", "그냥", "조금", "많이", "너무", "가장", "아주", "정도", "부분", "경우", "때문", "대한", "통해", "관련", "위해", "대해", "있음", "없음", "하는", "되는", "같은", "이런", "그런", "저런", "어떤", "모든", "각각", "여기", "거기", "저기", "어디", "언제", "누구", "무엇", "우리", "저희", "자신", "하나", "둘", "가지", "개", "번", "것", "수", "등", "점", "중", "내", "외", "위", "아래", "여러", "다양한", "어느", "무슨", "어떻게", "이렇게", "그렇게", "저렇게", "서로", "따로", "각자", "대신", "먼저", "다음", "지난", "이번", "저번", "매일", "제일", "더", "덜", "있는", "없는", "있어", "없어", "있게", "없게", "되게", "하게", "스럽게", "해서", "돼서", "하면", "되면", "했다", "됐다", "있다", "없다", "같다", "않다", "한다", "된다", "아니다", "이다", "확인함", "완료됨", "좋음"]);
+var KW_NOUN_WHITELIST = makeSet(["이야기", "일기", "후기", "기억", "공기", "전기", "날씨", "용기", "인기", "경기", "무기", "도기", "딸기", "고기", "달리기", "걷기", "글쓰기", "악기", "학기", "초기", "시기", "위기", "동기", "계기", "정기", "단기", "장기", "중기", "만기", "분기", "런던", "마음", "그림", "이름", "모음", "소음", "고음", "저음", "여운"]);
+var KW_JAMO_RE = /[\u3131-\u318e\u1100-\u11ff]/;
+var KW_REPEAT_RE = /(.)\1{2,}/;
+var KW_ALL_SAME_RE = /^(.)\1+$/;
+var KW_GI_RE = /기$/;
+var KW_DEO_RE = /던$/;
+var KW_FORMAL_RE = /(함|됨|임|음)$/;
+var KW_VERB_END_RE = /(하는|되는|있는|없는|같은|싶은|좋은|나쁜|작은|큰|높은|낮은|새로운|다른|많은|적은|어려운|쉬운|중요한|필요한|가능한|불가능한|적인|스럽게|스러운|하게|되게|해서|돼서|하면|되면|했다|됐다|있다|없다|같다|않다|한다|된다|되어|하여|하며|하지|하고|해도|해요|합니다|입니다|이라고|이라는|라는|이며|이고|이다|이에요|예요)$/;
+var KW_COMMON_LIST = ["생각", "사람", "사랑", "시간", "시작", "오늘", "내일", "어제", "아침", "점심", "저녁", "밤", "하루", "주말", "일주일", "한달", "올해", "내년", "작년", "날씨", "기분", "마음", "느낌", "기억", "기록", "노트", "정리", "필기", "강의", "수업", "계획", "목표", "습관", "루틴", "독서", "산책", "운동", "건강", "수면", "음식", "여행", "회사", "직장", "학교", "공부", "시험", "친구", "가족", "부모님", "엄마", "아빠", "남편", "아내", "아이", "아들", "딸", "연인", "결혼", "생일", "선물", "휴가", "출근", "퇴근", "야근", "업무", "회의", "미팅", "프로젝트", "디자인", "기획", "연구", "리서치", "질문", "대답", "감사", "사과", "칭찬", "위로", "응원", "기대", "설렘", "행복", "슬픔", "걱정", "스트레스", "휴식", "집중", "에너지", "피로", "식사", "요리", "커피", "물", "밥", "빵", "과일", "채소", "고기", "우유", "바나나", "쌀밥", "강아지", "고양이", "영화", "음악", "책", "글", "그림", "사진", "게임", "병원", "약", "상담", "대화", "소통", "여행지", "숙소", "공항", "카페", "맛집", "산", "바다", "공원", "집", "방", "옷", "신발", "가방", "컴퓨터", "휴대폰", "돈", "은행", "주식", "투자", "저축", "가계부", "세금", "보험", "연금", "월세", "대출", "쇼핑", "구매", "결제", "카드", "배달", "택배", "주문", "가격", "할인", "시장", "마트", "음료", "간식", "디저트", "문장", "아이디어", "모임", "연봉", "좋다", "싫다", "재미있다", "재밌다", "행복하다", "피곤하다", "졸리다", "배고프다", "맛있다", "예쁘다", "귀엽다", "멋있다", "힘들다", "어렵다", "쉽다", "빠르다", "느리다", "크다", "작다", "많다", "적다", "높다", "낮다", "새롭다", "다르다", "비슷하다", "중요하다", "필요하다", "가능하다", "괜찮다", "다행이다", "하다", "되다", "이다", "없다", "있다", "같다", "보다", "주다", "받다", "가다", "오다", "먹다", "마시다", "자다", "일어나다", "만나다", "이야기하다", "생각하다", "느끼다", "알다", "모르다", "찾다", "만들다", "살다", "사다", "팔다", "읽다", "쓰다", "듣다", "말하다", "보여주다", "가지다", "잊다", "기억하다", "좋아하다", "싫어하다", "시작하다", "끝내다", "준비하다", "노력하다", "연습하다", "시도하다", "성공하다", "실패하다", "변하다", "바뀌다", "생기다", "나아지다", "글쓰기", "일기", "후기", "이야기"].concat(["thought", "thoughts", "today", "tomorrow", "yesterday", "time", "people", "person", "friend", "friends", "family", "work", "study", "reading", "book", "books", "food", "coffee", "water", "exercise", "health", "sleep", "money", "travel", "trip", "movie", "music", "photo", "design", "project", "meeting", "idea", "ideas", "plan", "goal", "habit", "routine", "happy", "sad", "tired", "hungry", "good", "bad", "better", "important", "need", "want", "feel", "think", "make", "take", "give", "start", "finish", "ready", "change", "learn", "write", "read", "speak", "listen", "watch", "play", "walk", "run", "cook", "buy", "clean", "rest", "life", "world", "day", "week", "month", "year", "morning", "evening", "night", "home", "house", "school", "office", "team", "note", "notes", "list", "task", "remember", "memory", "connection", "creative", "thinking"]);
+var KW_COMMON_SET = makeSet(KW_COMMON_LIST);
+/* Concept triggers and labels (음식·라면·연어…) plus every common word are
+   trusted words: they are never mistaken for a typo, and concept words are
+   not used as typo references themselves. */
+var KW_TRUSTED_SET = (function(){
+  var o = {};
+  for (var i = 0; i < KW_COMMON_LIST.length; i++) o[KW_COMMON_LIST[i]] = true;
+  CONCEPT_DICT.forEach(function(c){
+    [c.ko, c.en].concat(c.koWords, c.enWords).forEach(function(w){ var k = String(w).toLowerCase(); if (k) o[k] = true; });
+  });
+  return o;
+})();
+
+function kwAutoWordOk(word){
+  var w = String(word === null || word === undefined ? '' : word).toLowerCase().trim();
+  if (w.length < 2) return false;
+  if (STOP[w] || KW_STOP_EXT[w]) return false;
+  if (KW_JAMO_RE.test(w)) return false;
+  if (KW_REPEAT_RE.test(w) || KW_ALL_SAME_RE.test(w)) return false;
+  if (KW_NOUN_WHITELIST[w]) return true;
+  if (KW_GI_RE.test(w)) return false;
+  if (KW_DEO_RE.test(w)) return false;
+  if (KW_FORMAL_RE.test(w)) return false;
+  if (KW_VERB_END_RE.test(w)) return false;
+  return true;
+}
+
+/* True when a and b differ by exactly one edit (substitution, insertion,
+   deletion or a swap of two neighbours). */
+function kwEditDistance1(a, b){
+  if (a === b) return false;
+  var la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  var i = 0, j = 0, diff = 0;
+  while (i < la && j < lb){
+    if (a.charAt(i) === b.charAt(j)){ i++; j++; continue; }
+    diff++;
+    if (diff > 2) return false;
+    if (i + 1 < la && j + 1 < lb && a.charAt(i) === b.charAt(j + 1) && a.charAt(i + 1) === b.charAt(j)){ i += 2; j += 2; continue; }
+    if (la > lb) i++;
+    else if (lb > la) j++;
+    else { i++; j++; }
+  }
+  diff += (la - i) + (lb - j);
+  return diff === 1;
+}
+
+function kwSavedKeywordFreq(){
+  var freq = {};
+  if (typeof state === 'undefined' || !state || !state.thoughts) return freq;
+  state.thoughts.forEach(function(t){
+    var seen = {};
+    (t && Array.isArray(t.keywords) ? t.keywords : []).forEach(function(raw){
+      var k = String(raw === null || raw === undefined ? '' : raw).toLowerCase().trim();
+      if (!k || seen[k]) return;
+      seen[k] = true;
+      freq[k] = (freq[k] || 0) + 1;
+    });
+  });
+  return freq;
+}
+
+function kwLooksLikeTypo(word, count, freqMap){
+  var w = String(word === null || word === undefined ? '' : word).toLowerCase().trim();
+  if (w.length < 2) return false;
+  if (count >= 2) return false;
+  if (KW_TRUSTED_SET[w]) return false;
+  var hangul = /[\uac00-\ud7a3]/.test(w);
+  var k;
+  if (freqMap){
+    for (k in freqMap){
+      if (Object.prototype.hasOwnProperty.call(freqMap, k) && freqMap[k] >= 2 && k !== w && /[\uac00-\ud7a3]/.test(k) === hangul && kwEditDistance1(w, k)) return true;
+    }
+  }
+  for (var i = 0; i < KW_COMMON_LIST.length; i++){
+    var r = KW_COMMON_LIST[i];
+    if (r === w) continue;
+    if (/[\uac00-\ud7a3]/.test(r) !== hangul) continue;
+    if (kwEditDistance1(w, r)) return true;
+  }
+  return false;
+}
+
+/* ---------- capture: concept suggestions + keyword quality (v21) ---------- */
+var CAPTURE_CONCEPT = { timer: 0, composing: false, ids: [] };
+var CAPTURE_CONCEPT_DELAY = 160;
+
+function captureConceptSuggestions(){
+  var ids = extractConceptIds(el.captureText ? el.captureText.value : '');
+  var chosen = {};
+  CAPTURE_KW.sel.forEach(function(k){ chosen[kwKey(k)] = true; });
+  var out = [];
+  ids.forEach(function(id){
+    var label = conceptLabelOf(id);
+    var key = kwKey(label);
+    if (!label || !key || chosen[key]) return;
+    out.push({ id: CONCEPT_DICT[id].id, label: label, key: key });
+  });
+  return out;
+}
+
+/* 160 ms debounce after the thought field changes. While a Korean IME
+   syllable is composing the wait restarts at compositionend, so a half-built
+   syllable is never matched or flickered. */
+function scheduleCaptureConceptRefresh(){
+  if (CAPTURE_CONCEPT.timer){ clearTimeout(CAPTURE_CONCEPT.timer); CAPTURE_CONCEPT.timer = 0; }
+  CAPTURE_CONCEPT.timer = setTimeout(function(){
+    CAPTURE_CONCEPT.timer = 0;
+    if (!state || state.sheetOpen !== true) return;
+    var next = extractConceptIds(el.captureText ? el.captureText.value : '');
+    var prev = CAPTURE_CONCEPT.ids || [];
+    var same = next.length === prev.length;
+    if (same){ for (var i = 0; i < next.length; i++){ if (next[i] !== prev[i]){ same = false; break; } } }
+    if (!same){
+      CAPTURE_CONCEPT.ids = next;
+      renderCaptureKeywords();
+    }
+  }, CAPTURE_CONCEPT_DELAY);
+}
+
+function onCaptureTextCompositionStart(){ CAPTURE_CONCEPT.composing = true; }
+function onCaptureTextCompositionEnd(){ CAPTURE_CONCEPT.composing = false; scheduleCaptureConceptRefresh(); }
+
 function extractKeywords(text, tagInput){
   var out = [];
   function push(w){
@@ -7647,9 +7872,11 @@ function extractKeywords(text, tagInput){
   var toks = keywordTokens(plain);
   var stats = {};
   var order = [];
+  var savedFreq = kwSavedKeywordFreq();
   toks.forEach(function(t){
     var c = canonical(t.tok);
     if (!c || c.length < 2 || STOP[c] || STOP[t.tok] || STOP[t.raw]) return;
+    if (!kwAutoWordOk(c)) return;
     if (stats[c] === undefined){
       stats[c] = { count: 0, first: order.length, acronym: false, english: false, korean: false, particle: false };
       order.push(c);
@@ -7676,7 +7903,11 @@ function extractKeywords(text, tagInput){
   });
   order.sort(function(a, b){ return score[b] - score[a] || stats[a].first - stats[b].first; });
   for (var i = 0; i < order.length && out.length < 10; i++){
-    if (out.indexOf(order[i]) < 0) out.push(order[i]);
+    if (out.indexOf(order[i]) >= 0) continue;
+    /* v21: a word seen once that is one edit away from a common word or a
+       word used twice or more looks like a typo and is not extracted. */
+    if (kwLooksLikeTypo(order[i], stats[order[i]].count, savedFreq)) continue;
+    out.push(order[i]);
   }
   return out.slice(0, 10);
 }
@@ -9768,6 +9999,7 @@ var I18N = {
     kwAddAria: 'Add keyword',
     kwInputPlaceholder: 'Keyword',
     kwSelectedAria: 'Selected keywords',
+    kwConceptAria: 'Suggested concept keywords',
     kwSuggestAria: 'Recent and frequent keywords',
     kwRemoveAria: function(k){ return 'Remove keyword ' + k; },
     /* sensitive-info guard: the quiet reminder and the warm warning */
@@ -10042,6 +10274,7 @@ var I18N = {
     kwAddAria: '키워드 추가',
     kwInputPlaceholder: '키워드',
     kwSelectedAria: '선택한 키워드',
+    kwConceptAria: '추천 개념 키워드',
     kwSuggestAria: '최근 및 자주 쓴 키워드',
     kwRemoveAria: function(k){ return '키워드 삭제 ' + k; },
     /* sensitive-info guard: the quiet reminder and the warm warning */
@@ -10552,6 +10785,7 @@ var STATIC_I18N = [
   { sel: '#captureKwInput', attr: 'placeholder', key: 'kwInputPlaceholder' },
   { sel: '#captureKwInput', attr: 'aria-label', key: 'kwAddAria' },
   { sel: '#captureKwPicked', attr: 'aria-label', key: 'kwSelectedAria' },
+  { sel: '#captureKwConcept', attr: 'aria-label', key: 'kwConceptAria' },
   { sel: '#captureKwSuggest', attr: 'aria-label', key: 'kwSuggestAria' },
   { sel: '#captureText', attr: 'placeholder', key: 'capturePlaceholder' },
   { sel: '#captureLinksLabel', key: 'captureLinksStart' },
@@ -11099,6 +11333,7 @@ function cacheEls(){
   el.captureKwInput = $('captureKwInput');
   el.captureKwMeasure = $('captureKwMeasure');
   el.captureKwPicked = $('captureKwPicked');
+  el.captureKwConcept = $('captureKwConcept');
   el.captureKwSuggest = $('captureKwSuggest');
   el.captureText = $('captureText');
   el.capturePreview = $('capturePreview');
@@ -15223,6 +15458,9 @@ function resetCaptureKeywords(){
   CAPTURE_KW.sel = [];
   CAPTURE_KW.composing = false;
   if (el.captureKwInput) el.captureKwInput.value = '';
+  if (CAPTURE_CONCEPT.timer){ clearTimeout(CAPTURE_CONCEPT.timer); CAPTURE_CONCEPT.timer = 0; }
+  CAPTURE_CONCEPT.composing = false;
+  CAPTURE_CONCEPT.ids = [];
   hideCaptureKeywordInput();
   renderCaptureKeywords();
 }
@@ -15231,7 +15469,7 @@ function resetCaptureKeywords(){
    first, the more recently used word winning a tie. Nothing is made up —
    with no thought carrying keywords the list is empty and the row shows the
    + alone. */
-function captureKeywordSuggestions(){
+function captureKeywordSuggestions(extraExclude){
   var stats = {};
   var order = [];
   (state.thoughts || []).forEach(function(t){
@@ -15246,9 +15484,20 @@ function captureKeywordSuggestions(){
       if (ts > stats[k].last) stats[k].last = ts;
     });
   });
+  var freq = {};
+  order.forEach(function(k){ freq[k] = stats[k].count; });
   var chosen = {};
   CAPTURE_KW.sel.forEach(function(k){ chosen[kwKey(k)] = true; });
-  order = order.filter(function(k){ return !chosen[k]; });
+  if (extraExclude) for (var ek in extraExclude) if (extraExclude[ek]) chosen[ek] = true;
+  /* v21: old auto-extracted noise in saved keywords is hidden from the light
+     suggestions only (the saved thought itself is never changed): stopwords,
+     verb forms, jamo/repeat noise and 1-occurrence typos do not show. */
+  order = order.filter(function(k){
+    if (chosen[k]) return false;
+    if (!kwAutoWordOk(k)) return false;
+    if (kwLooksLikeTypo(k, stats[k].count, freq)) return false;
+    return true;
+  });
   order.sort(function(a, b){ return stats[b].count - stats[a].count || stats[b].last - stats[a].last || (a < b ? -1 : 1); });
   var out = [];
   for (var i = 0; i < order.length && out.length < KW_SUGGEST_MAX; i++) out.push(order[i]);
@@ -15266,8 +15515,19 @@ function renderCaptureKeywords(){
     });
     el.captureKwPicked.innerHTML = html;
   }
+  /* v21: concept pills sit right after + / the chosen black pills and before
+     the recent / frequent suggestions. */
+  var concepts = captureConceptSuggestions();
+  if (el.captureKwConcept){
+    el.captureKwConcept.innerHTML = concepts.map(function(c){
+      return '<button class="cap-kw cap-kw-sug cap-kw-concept" type="button" data-kw-suggest="' + esc(c.label) + '" data-kw-concept="' + esc(c.id) + '">' + esc(c.label) + '</button>';
+    }).join('');
+    el.captureKwConcept.setAttribute('aria-label', tr('kwConceptAria'));
+  }
   if (el.captureKwSuggest){
-    var sugg = captureKeywordSuggestions();
+    var conceptKeys = {};
+    concepts.forEach(function(c){ conceptKeys[c.key] = true; });
+    var sugg = captureKeywordSuggestions(conceptKeys);
     el.captureKwSuggest.innerHTML = sugg.map(function(k){
       return '<button class="cap-kw cap-kw-sug" type="button" data-kw-suggest="' + esc(k) + '">' + esc(k) + '</button>';
     }).join('');
@@ -15431,6 +15691,12 @@ function captureKeywordsFor(text){
   CAPTURE_KW.sel.forEach(function(k){
     var v = kwKey(k);
     if (v && out.indexOf(v) < 0) out.push(v);
+  });
+  /* v21: the everyday concept keyword(s) found in the text follow the chosen
+     pills (바나나 → 음식), so thoughts sharing a topic link and group. */
+  extractConceptIds(text).forEach(function(id){
+    var v = kwKey(conceptLabelOf(id));
+    if (v && out.indexOf(v) < 0 && out.length < 10) out.push(v);
   });
   extractKeywords(text, '').forEach(function(k){
     if (out.indexOf(k) < 0 && out.length < 10) out.push(k);
@@ -15840,6 +16106,9 @@ function onCaptureInput(){
   updateCapturePreview();
   /* The caution only follows the text; it never touches the Save button. */
   checkCaptureSensitive();
+  /* v21: concept suggestions refresh after a short pause; while a Korean IME
+     syllable is composing, the wait restarts at compositionend instead. */
+  if (!CAPTURE_CONCEPT.composing) scheduleCaptureConceptRefresh();
 }
 
 /* One shape to compare a keyword with the category name: the # goes away, the
@@ -20157,6 +20426,8 @@ function bindEvents(){
   el.sheetBackdrop.addEventListener('click', closeSheet);
   el.sheetClose.addEventListener('click', closeSheet);
   el.captureText.addEventListener('input', onCaptureInput);
+  el.captureText.addEventListener('compositionstart', onCaptureTextCompositionStart);
+  el.captureText.addEventListener('compositionend', onCaptureTextCompositionEnd);
   if (el.captureKwRow && el.captureKwRow.addEventListener){
     el.captureKwRow.addEventListener('click', onCaptureKwRowClick);
   }
