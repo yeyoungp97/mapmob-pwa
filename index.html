@@ -3177,6 +3177,22 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      float shadow is held back until the sheet is actually moving. The class
      also keeps the layer taking touches. */
   #sheetLayer.is-revealing{ pointer-events: auto; }
+  /* v20 (2026-12-28): the iPhone Home Screen app's keyboard is translucent,
+     and the sheet rests on its top edge (--kb-offset above the screen bottom).
+     This cream panel fills that keyboard-height band to bottom: 0 behind the
+     sheet, so the glass blurs the sheet's own paper instead of the dark home
+     screen behind the dim. Dark mode follows --surface. */
+  #sheetKbFill{
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--kb-offset, 0px) + 1px);
+    background: var(--surface);
+    pointer-events: none;
+    opacity: 0;
+  }
+  #sheetLayer.is-open #sheetKbFill{ opacity: 1; }
   /* Closed, the two slide layers keep their box and only turn invisible, so
      the parked sheet is already built and painted when a popup opens. A
      display:none layer is assembled from scratch on the opening frame, and
@@ -3928,7 +3944,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 0 0 16px;
+    margin: 0 0 14px;
     min-width: 0;
   }
   /* The Add photo button keeps its own opaque surface (.photo-add, background
@@ -4019,6 +4035,154 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   }
   .photo-x svg{ width: 11px; height: 11px; display: block; }
   .photo-x:active{ transform: scale(.92); background: rgba(17, 17, 17, .92); }
+
+  /* ---------- capture: keywords row (v20, 2026-12-28) ---------- */
+  /* One horizontally scrolling row at the top of the sheet: the light + pill
+     first, then the chosen keywords as black pills (the newest right beside
+     +), then recent / frequent keywords from the person's own thoughts as
+     light suggestions. All pills share one height, radius and hairline
+     border; the row scrolls sideways and never widens the sheet. */
+  #captureKwRow{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 12px;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 2px 0;
+  }
+  #captureKwRow::-webkit-scrollbar{ display: none; }
+  .cap-kw{
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .cap-kw-add{
+    width: 32px;
+    padding: 0;
+    cursor: pointer;
+    transition: transform .15s ease, background .16s ease;
+  }
+  .cap-kw-add svg{ width: 14px; height: 14px; display: block; }
+  .cap-kw-add:active{ transform: scale(.94); }
+  .cap-kw-sug{ cursor: pointer; transition: transform .15s ease, background .16s ease; }
+  .cap-kw-sug:active{ transform: scale(.96); background: var(--accent-soft); }
+  .cap-kw-add:focus-visible, .cap-kw-sug:focus-visible, .cap-kw-x:focus-visible{
+    outline: none;
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  #captureKwPicked, #captureKwSuggest{
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  #captureKwPicked:empty, #captureKwSuggest:empty{ display: none; }
+  /* The chosen keyword: inverted ink pill (black on paper, paper on ink in
+     dark mode) with its own × at the right edge. */
+  .cap-kw-on{
+    padding: 0 4px 0 12px;
+    gap: 2px;
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--surface);
+    cursor: default;
+  }
+  .cap-kw-on .cap-kw-text{ display: block; }
+  .cap-kw-x{
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    opacity: .72;
+    cursor: pointer;
+  }
+  .cap-kw-x svg{ width: 11px; height: 11px; display: block; }
+  .cap-kw-x:active{ opacity: 1; transform: scale(.92); }
+  /* A duplicate keyword typed again: the existing pill pulses once, nothing
+     is added twice. */
+  @keyframes capKwDup{
+    0%{ box-shadow: 0 0 0 0 var(--accent-soft); }
+    40%{ box-shadow: 0 0 0 4px var(--accent-soft); }
+    100%{ box-shadow: 0 0 0 0 var(--accent-soft); }
+  }
+  .cap-kw-on.is-dup{ animation: capKwDup .5s ease; }
+  /* The inline input pill: same pill, active ink rim while typing; its width
+     is written on the input by sizeCaptureKwInput (hidden measuring span). */
+  .cap-kw-input{
+    position: relative;
+    justify-content: flex-start;
+    padding: 0 12px;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    cursor: text;
+  }
+  .cap-kw-input input{
+    display: block;
+    width: 16px;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    line-height: 1;
+    text-align: left;
+    caret-color: var(--ink);
+  }
+  .cap-kw-input input::placeholder{ color: var(--ink-3); font-weight: 600; opacity: 1; }
+  .cap-kw-input input::-webkit-search-cancel-button{ display: none; }
+  .cap-kw-measure{
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+    white-space: pre;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    line-height: 1;
+  }
+  @media (prefers-color-scheme: dark){
+    /* Dark mode: the light pills lift one step off the sheet so the border
+       and the fill both read; the chosen pill stays the inverted ink. */
+    #captureKwRow .cap-kw:not(.cap-kw-on):not(.cap-kw-input){ background: var(--surface-2); }
+    #captureKwRow .cap-kw-input{ background: var(--surface); }
+  }
+
 
   .edit-photos-lab{ margin: 4px 2px 0; }
   /* Four square tiles per row (IMG_6445): each photo and the dashed + Add
@@ -6189,6 +6353,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
 
   <div id="sheetLayer" aria-hidden="true" hidden>
     <div id="sheetBackdrop"></div>
+    <div id="sheetKbFill" aria-hidden="true"></div>
     <section id="captureSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
       <div id="sheetGrab" role="button" aria-label="Drag down or tap to close">
         <div class="grabber"></div>
@@ -6199,6 +6364,34 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
           <svg class="ic" viewBox="0 0 24 24" stroke-width="2"><use href="#i-x"/></svg>
         </button>
       </div>
+      <!-- ① Keywords (v20): one horizontally scrolling row. The light + pill
+           comes first; a keyword typed at + grows in place right beside it
+           and turns into a black `keyword ×` pill on Enter; recent / frequent
+           keywords from your own thoughts follow as light suggestions. -->
+      <div id="captureKwRow" class="cap-kw-row" role="group" aria-label="Keywords">
+        <button id="captureKwAdd" class="cap-kw cap-kw-add" type="button" aria-label="Add keyword">
+          <svg class="ic" viewBox="0 0 24 24" stroke-width="2.2" aria-hidden="true"><use href="#i-pl"/></svg>
+        </button>
+        <span id="captureKwInputWrap" class="cap-kw cap-kw-input" hidden>
+          <input id="captureKwInput" type="text" placeholder="Keyword" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Add keyword">
+          <span id="captureKwMeasure" class="cap-kw-measure" aria-hidden="true"></span>
+        </span>
+        <span id="captureKwPicked" class="cap-kw-picked" role="list" aria-label="Selected keywords"></span>
+        <span id="captureKwSuggest" class="cap-kw-suggest" role="group" aria-label="Recent and frequent keywords"></span>
+      </div>
+      <!-- ② Photos: no limit on how many a thought may carry. A picked photo is
+           compressed and staged in the strip right away (each with its own
+           ×), separate from the text field; nothing is sent to the backend
+           until Save, so closing the sheet leaves no orphan behind. -->
+      <div id="capturePhotos" class="cap-photos">
+        <button id="capturePhotoBtn" class="photo-add" type="button" aria-label="Add photos">
+          <svg class="ic icj" viewBox="0 0 24 24" stroke-width="1.9" aria-hidden="true"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h2.2l1.1-1.6h6.4L16.3 6h2.2A1.5 1.5 0 0 1 20 7.5v10A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></svg>
+          <span id="capturePhotoLabel" class="photo-add-label">Add photos</span>
+        </button>
+        <input id="capturePhotoInput" class="photo-file" type="file" accept="image/*" multiple aria-label="Add photos" tabindex="-1">
+        <div id="capturePhotoStrip" class="photo-strip" role="list" aria-label="Attached photos" hidden></div>
+      </div>
+      <!-- ③ The thought itself -->
       <textarea id="captureText" rows="4" placeholder="Write a thought, a memory, or a link!" spellcheck="false"></textarea>
       <!-- Only shows when the text starts to look like a password, a card
            number or an ID number. A soft caution: Save stays available. -->
@@ -6229,18 +6422,6 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
       <div id="captureManual" class="cap-manual" hidden>
         <input id="captureManualSearch" class="cap-manual-input" type="search" placeholder="Search thoughts to connect" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search thoughts to connect">
         <div id="captureManualResults" class="cap-manual-results" role="group" aria-label="Search results"></div>
-      </div>
-      <!-- Photos: no limit on how many a thought may carry. A picked photo is
-           compressed and staged in the strip below right away (each with its
-           own ×), separate from the text field; nothing is sent to the
-           backend until Save, so closing the sheet leaves no orphan behind. -->
-      <div id="capturePhotos" class="cap-photos">
-        <button id="capturePhotoBtn" class="photo-add" type="button" aria-label="Add photos">
-          <svg class="ic icj" viewBox="0 0 24 24" stroke-width="1.9" aria-hidden="true"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h2.2l1.1-1.6h6.4L16.3 6h2.2A1.5 1.5 0 0 1 20 7.5v10A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></svg>
-          <span id="capturePhotoLabel" class="photo-add-label">Add photos</span>
-        </button>
-        <input id="capturePhotoInput" class="photo-file" type="file" accept="image/*" multiple aria-label="Add photos" tabindex="-1">
-        <div id="capturePhotoStrip" class="photo-strip" role="list" aria-label="Attached photos" hidden></div>
       </div>
       <div id="captureSensitiveNote" class="sensitive-note">Please don't save passwords or card numbers here</div>
       <button class="btn-primary" id="captureSave" type="button" disabled>Save thought</button>
@@ -9582,6 +9763,13 @@ var I18N = {
     captureManualEmptyStart: 'Type a word to find a thought to connect.',
     captureManualNoMatch: 'No other thought matches.',
     removeConnectionAria: 'Remove this connection',
+    /* keywords row (v20) */
+    kwRowAria: 'Keywords',
+    kwAddAria: 'Add keyword',
+    kwInputPlaceholder: 'Keyword',
+    kwSelectedAria: 'Selected keywords',
+    kwSuggestAria: 'Recent and frequent keywords',
+    kwRemoveAria: function(k){ return 'Remove keyword ' + k; },
     /* sensitive-info guard: the quiet reminder and the warm warning */
     sensitiveNote: "Please don't save passwords or card numbers here",
     sensitiveWarn: 'This looks like a password or private number. Notes are saved as plain text, not in a vault!',
@@ -9849,6 +10037,13 @@ var I18N = {
     captureManualEmptyStart: '단어를 입력하면 연결할 생각을 찾아요.',
     captureManualNoMatch: '맞는 다른 생각이 없어요.',
     removeConnectionAria: '이 연결 빼기',
+    /* keywords row (v20) */
+    kwRowAria: '키워드',
+    kwAddAria: '키워드 추가',
+    kwInputPlaceholder: '키워드',
+    kwSelectedAria: '선택한 키워드',
+    kwSuggestAria: '최근 및 자주 쓴 키워드',
+    kwRemoveAria: function(k){ return '키워드 삭제 ' + k; },
     /* sensitive-info guard: the quiet reminder and the warm warning */
     sensitiveNote: '비밀번호나 카드번호 같은 민감한 정보는 적지 마세요',
     sensitiveWarn: '비밀번호나 번호처럼 보이는 내용이 있어요. 보안 금고가 아니라 그대로 저장돼요!',
@@ -10352,6 +10547,12 @@ var STATIC_I18N = [
   { sel: '#sheetGrab', attr: 'aria-label', key: 'grabCloseAria' },
   { sel: '#sheetTitle', key: 'captureSheetTitle' },
   { sel: '#sheetClose', attr: 'aria-label', key: 'close' },
+  { sel: '#captureKwRow', attr: 'aria-label', key: 'kwRowAria' },
+  { sel: '#captureKwAdd', attr: 'aria-label', key: 'kwAddAria' },
+  { sel: '#captureKwInput', attr: 'placeholder', key: 'kwInputPlaceholder' },
+  { sel: '#captureKwInput', attr: 'aria-label', key: 'kwAddAria' },
+  { sel: '#captureKwPicked', attr: 'aria-label', key: 'kwSelectedAria' },
+  { sel: '#captureKwSuggest', attr: 'aria-label', key: 'kwSuggestAria' },
   { sel: '#captureText', attr: 'placeholder', key: 'capturePlaceholder' },
   { sel: '#captureLinksLabel', key: 'captureLinksStart' },
   { sel: '#captureLinksList', attr: 'aria-label', key: 'thoughtsToConnectAria' },
@@ -10501,6 +10702,8 @@ function applyLanguage(){
     renderCapturePicked();
     renderCaptureManual();
     renderCapturePhotos();
+    renderCaptureKeywords();
+    if (captureKeywordInputOpen()) sizeCaptureKwInput();
     renderCaptureSensitiveWarn();
     updateCapturePreview();
   }
@@ -10604,6 +10807,8 @@ function redrawToneViews(){
     renderCapturePicked();
     renderCaptureManual();
     renderCapturePhotos();
+    renderCaptureKeywords();
+    if (captureKeywordInputOpen()) sizeCaptureKwInput();
     renderCaptureSensitiveWarn();
     updateCapturePreview();
   }
@@ -10884,9 +11089,17 @@ function cacheEls(){
   el.safeTopProbe = $('safeTopProbe');
   el.sheetLayer = $('sheetLayer');
   el.sheetBackdrop = $('sheetBackdrop');
+  el.sheetKbFill = $('sheetKbFill');
   el.captureSheet = $('captureSheet');
   el.sheetGrab = $('sheetGrab');
   el.sheetClose = $('sheetClose');
+  el.captureKwRow = $('captureKwRow');
+  el.captureKwAdd = $('captureKwAdd');
+  el.captureKwInputWrap = $('captureKwInputWrap');
+  el.captureKwInput = $('captureKwInput');
+  el.captureKwMeasure = $('captureKwMeasure');
+  el.captureKwPicked = $('captureKwPicked');
+  el.captureKwSuggest = $('captureKwSuggest');
   el.captureText = $('captureText');
   el.capturePreview = $('capturePreview');
   el.captureLinksToggle = $('captureLinksToggle');
@@ -14766,6 +14979,7 @@ function openSheet(){
   if (layer.removeAttribute) layer.removeAttribute('inert');
   resetCaptureLinks();
   resetCapturePhotos();
+  resetCaptureKeywords();
   updateCapturePreview();
   checkCaptureSensitive();
   if (layer.classList) layer.classList.add('is-revealing');
@@ -14944,6 +15158,7 @@ function closeSheet(){
   SHEET_PENDING.afterClose = function(){
     resetCaptureLinks();
     resetCapturePhotos();
+    resetCaptureKeywords();
     resetCaptureSensitive();
   };
   if (SHEET_UI.closeTimer){ clearTimeout(SHEET_UI.closeTimer); SHEET_UI.closeTimer = 0; }
@@ -14983,6 +15198,246 @@ function closeSheet(){
    suggest) the + opens a search of the person's own thoughts: every result
    tapped there is a link made by hand, listed above the search with its own ×,
    and saved on the thought's manualLinks. */
+/* ---------- capture: keywords (v20, 2026-12-28) ----------
+   One horizontal row at the top of the sheet: the light + pill, then the
+   keywords this thought will carry as black pills (the newest right beside
+   +), then recent / frequent keywords gathered from the person's own thoughts
+   as light suggestions. A keyword typed at + lives in an inline pill that
+   grows with every character (a hidden measuring span, so Korean, English and
+   spaces all count exactly) and becomes a black pill on Enter (or on a blur
+   with text). Touching nothing: the chosen keywords are written into the
+   thought's own `keywords` array beside the words pulled from the text, so
+   linking, categories, search, backup and Cloud Sync all read them as-is. */
+var CAPTURE_KW = { sel: [], composing: false };
+var KW_INPUT_MIN = 16;
+var KW_INPUT_MAX = 168;
+var KW_SUGGEST_MAX = 12;
+var KW_X_SVG = '<svg class="ic" viewBox="0 0 24 24" stroke-width="2.4" aria-hidden="true"><use href="#i-x"/></svg>';
+
+function kwClean(s){
+  return String(s === null || s === undefined ? '' : s).replace(/^#+/, '').replace(/\s+/g, ' ').trim();
+}
+function kwKey(s){ return kwClean(s).toLowerCase(); }
+
+function resetCaptureKeywords(){
+  CAPTURE_KW.sel = [];
+  CAPTURE_KW.composing = false;
+  if (el.captureKwInput) el.captureKwInput.value = '';
+  hideCaptureKeywordInput();
+  renderCaptureKeywords();
+}
+
+/* Recent / frequent keywords from the thoughts already saved: most used
+   first, the more recently used word winning a tie. Nothing is made up —
+   with no thought carrying keywords the list is empty and the row shows the
+   + alone. */
+function captureKeywordSuggestions(){
+  var stats = {};
+  var order = [];
+  (state.thoughts || []).forEach(function(t){
+    var seen = {};
+    (t && Array.isArray(t.keywords) ? t.keywords : []).forEach(function(raw){
+      var k = kwKey(raw);
+      if (!k || seen[k]) return;
+      seen[k] = true;
+      if (!stats[k]){ stats[k] = { count: 0, last: 0 }; order.push(k); }
+      stats[k].count++;
+      var ts = Number(t.updatedAt) || Number(t.createdAt) || 0;
+      if (ts > stats[k].last) stats[k].last = ts;
+    });
+  });
+  var chosen = {};
+  CAPTURE_KW.sel.forEach(function(k){ chosen[kwKey(k)] = true; });
+  order = order.filter(function(k){ return !chosen[k]; });
+  order.sort(function(a, b){ return stats[b].count - stats[a].count || stats[b].last - stats[a].last || (a < b ? -1 : 1); });
+  var out = [];
+  for (var i = 0; i < order.length && out.length < KW_SUGGEST_MAX; i++) out.push(order[i]);
+  return out;
+}
+
+function renderCaptureKeywords(){
+  if (el.captureKwPicked){
+    var html = '';
+    CAPTURE_KW.sel.forEach(function(k){
+      html += '<span class="cap-kw cap-kw-on" role="listitem" data-kw="' + esc(k) + '" data-kw-key="' + esc(kwKey(k)) + '">' +
+          '<span class="cap-kw-text">' + esc(k) + '</span>' +
+          '<button class="cap-kw-x" type="button" data-kw-remove="' + esc(k) + '" aria-label="' + esc(tr('kwRemoveAria', k)) + '">' + KW_X_SVG + '</button>' +
+        '</span>';
+    });
+    el.captureKwPicked.innerHTML = html;
+  }
+  if (el.captureKwSuggest){
+    var sugg = captureKeywordSuggestions();
+    el.captureKwSuggest.innerHTML = sugg.map(function(k){
+      return '<button class="cap-kw cap-kw-sug" type="button" data-kw-suggest="' + esc(k) + '">' + esc(k) + '</button>';
+    }).join('');
+  }
+}
+
+/* The inline pill follows the typed text: the hidden measuring span carries
+   the same font, so the width is exact for Hangul, Latin and spaces. The
+   width stays inside [KW_INPUT_MIN, KW_INPUT_MAX]. Returns the px written. */
+function sizeCaptureKwInput(){
+  var inp = el.captureKwInput, span = el.captureKwMeasure;
+  if (!inp || !span) return 0;
+  var v = String(inp.value || '');
+  span.textContent = v || (inp.placeholder || '');
+  var w = 0;
+  try { w = span.getBoundingClientRect().width || 0; } catch (e) { w = 0; }
+  if (!w) w = span.offsetWidth || 0;
+  var px = Math.ceil(w) + 2;
+  if (px < KW_INPUT_MIN) px = KW_INPUT_MIN;
+  if (px > KW_INPUT_MAX) px = KW_INPUT_MAX;
+  inp.style.width = px + 'px';
+  return px;
+}
+
+function captureKeywordInputOpen(){
+  return !!(el.captureKwInputWrap && !el.captureKwInputWrap.hidden);
+}
+
+function hideCaptureKeywordInput(){
+  if (el.captureKwInputWrap) el.captureKwInputWrap.hidden = true;
+  CAPTURE_KW.composing = false;
+}
+
+function closeCaptureKeywordInput(){
+  if (el.captureKwInput) el.captureKwInput.value = '';
+  hideCaptureKeywordInput();
+}
+
+function openCaptureKeywordInput(){
+  if (!el.captureKwInputWrap || !el.captureKwInput) return;
+  if (!captureKeywordInputOpen()){
+    el.captureKwInput.value = '';
+    el.captureKwInputWrap.hidden = false;
+    CAPTURE_KW.composing = false;
+    sizeCaptureKwInput();
+  }
+  /* The caret goes in inside the tap so iOS raises the keyboard for the tag. */
+  try { el.captureKwInput.focus({ preventScroll: true }); }
+  catch (err){ try { el.captureKwInput.focus(); } catch (err2) {} }
+  try {
+    if (el.captureKwRow && el.captureKwRow.scrollTo) el.captureKwRow.scrollTo({ left: 0, behavior: 'smooth' });
+    else if (el.captureKwRow) el.captureKwRow.scrollLeft = 0;
+  } catch (err3) {}
+}
+
+/* Turns the typed word into a black keyword pill right beside +. It takes the
+   first place in the chosen list (unshift), so it always lands at +'s right.
+   Returns 'added', 'dup' (already chosen: kept where it is, flashed once) or
+   'empty'. */
+function commitCaptureKeyword(raw){
+  var k = kwClean(raw);
+  if (!k){ closeCaptureKeywordInput(); return 'empty'; }
+  var key = kwKey(k);
+  var at = -1;
+  for (var i = 0; i < CAPTURE_KW.sel.length; i++){ if (kwKey(CAPTURE_KW.sel[i]) === key){ at = i; break; } }
+  closeCaptureKeywordInput();
+  if (at >= 0){
+    var chips = (el.captureKwPicked && el.captureKwPicked.children) ? el.captureKwPicked.children : [];
+    var node = null;
+    for (var j = 0; j < chips.length; j++){
+      if (chips[j].getAttribute && chips[j].getAttribute('data-kw-key') === key){ node = chips[j]; break; }
+    }
+    if (node && node.classList){
+      node.classList.remove('is-dup');
+      try { void node.offsetWidth; } catch (e) {}
+      node.classList.add('is-dup');
+      setTimeout(function(){ if (node && node.classList) node.classList.remove('is-dup'); }, 520);
+    }
+    return 'dup';
+  }
+  CAPTURE_KW.sel.unshift(k);
+  renderCaptureKeywords();
+  updateCapturePreview();
+  try { if (el.captureKwRow) el.captureKwRow.scrollLeft = 0; } catch (e2) {}
+  return 'added';
+}
+
+function removeCaptureKeyword(key){
+  var kk = kwKey(key);
+  var next = [];
+  for (var i = 0; i < CAPTURE_KW.sel.length; i++){ if (kwKey(CAPTURE_KW.sel[i]) !== kk) next.push(CAPTURE_KW.sel[i]); }
+  if (next.length === CAPTURE_KW.sel.length) return false;
+  CAPTURE_KW.sel = next;
+  renderCaptureKeywords();
+  updateCapturePreview();
+  return true;
+}
+
+function addCaptureKeyword(k){
+  var key = kwKey(k);
+  if (!key) return false;
+  for (var i = 0; i < CAPTURE_KW.sel.length; i++){ if (kwKey(CAPTURE_KW.sel[i]) === key) return false; }
+  CAPTURE_KW.sel.unshift(kwClean(k));
+  renderCaptureKeywords();
+  updateCapturePreview();
+  try { if (el.captureKwRow) el.captureKwRow.scrollLeft = 0; } catch (e) {}
+  return true;
+}
+
+function onCaptureKwRowClick(e){
+  var t = e && e.target;
+  if (!t || !t.closest) return;
+  if (t.closest('#captureKwAdd')){ openCaptureKeywordInput(); return; }
+  var rm = t.closest('[data-kw-remove]');
+  if (rm){ removeCaptureKeyword(rm.getAttribute('data-kw-remove')); return; }
+  var sg = t.closest('[data-kw-suggest]');
+  if (sg){ addCaptureKeyword(sg.getAttribute('data-kw-suggest')); return; }
+}
+
+function onCaptureKwInputKeydown(e){
+  if (!e) return;
+  if (e.key === 'Enter' || e.keyCode === 13){
+    /* Korean IME: the Enter that confirms a composing syllable belongs to the
+       composition (isComposing / keyCode 229), never to the tag — wait for
+       compositionend so a syllable is neither split nor added twice. */
+    if (e.isComposing || CAPTURE_KW.composing || e.keyCode === 229) return;
+    if (e.preventDefault) e.preventDefault();
+    /* The word belongs to this pill: the page-level Escape/Enter handlers
+       must not also see it. */
+    if (e.stopPropagation) e.stopPropagation();
+    commitCaptureKeyword(el.captureKwInput ? el.captureKwInput.value : '');
+    return;
+  }
+  if (e.key === 'Escape' || e.key === 'Esc' || e.keyCode === 27){
+    if (e.preventDefault) e.preventDefault();
+    /* Escape leaves only the pill; without this the document handler would
+       close the whole capture sheet behind it. */
+    if (e.stopPropagation) e.stopPropagation();
+    closeCaptureKeywordInput();
+  }
+}
+
+function onCaptureKwInputCompositionStart(){ CAPTURE_KW.composing = true; }
+function onCaptureKwInputCompositionEnd(){ CAPTURE_KW.composing = false; sizeCaptureKwInput(); }
+
+function onCaptureKwInputBlur(){
+  /* Tapping elsewhere with text commits the word (same as Enter); an empty
+     pill simply leaves. A close that already cleared the value exits here. */
+  if (!captureKeywordInputOpen()) return;
+  var v = String(el.captureKwInput ? el.captureKwInput.value : '').trim();
+  if (v) commitCaptureKeyword(v);
+  else closeCaptureKeywordInput();
+}
+
+/* The keywords a save writes: the chosen pills first (stored lowercase, the
+   same form as every keyword in the app), then the words pulled from the text
+   up to the existing ten-keyword cap. One array — linking, categories,
+   search, backup and Cloud Sync need no new field. */
+function captureKeywordsFor(text){
+  var out = [];
+  CAPTURE_KW.sel.forEach(function(k){
+    var v = kwKey(k);
+    if (v && out.indexOf(v) < 0) out.push(v);
+  });
+  extractKeywords(text, '').forEach(function(k){
+    if (out.indexOf(k) < 0 && out.length < 10) out.push(k);
+  });
+  return out;
+}
+
 var CAPTURE_LINKS = { open: false, excluded: {}, items: [], footHtml: '', picks: [], searching: false, query: '' };
 
 function resetCaptureLinks(){
@@ -15422,7 +15877,7 @@ function updateCapturePreview(){
     /* No tag field any more: keywords come from the body itself (a #tag
        written in the text still counts), and the same keywords pick the
        category and the thoughts this one matches. */
-    var kws = extractKeywords(text, '');
+    var kws = captureKeywordsFor(text);
     var cat = detectCategory(text, kws, '');
     var draft = { text: text, keywords: kws, category: cat };
     CAPTURE_LINKS.items = matchThoughts(draft, state.thoughts);
@@ -15449,7 +15904,7 @@ function updateCapturePreview(){
 function saveNewThought(){
   var text = String(el.captureText.value || '').trim();
   if (!text) return;
-  var keywords = extractKeywords(text, '');
+  var keywords = captureKeywordsFor(text);
   var category = detectCategory(text, keywords, '');
   var now = Date.now();
   var id = 't-' + now.toString(36) + '-' + Math.floor(Math.random() * 46656).toString(36);
@@ -15511,6 +15966,7 @@ function saveNewThought(){
     el.captureSave.disabled = true;
     resetCaptureLinks();
     resetCapturePhotos();
+    resetCaptureKeywords();
     resetCaptureSensitive();
     updateCapturePreview();
   };
@@ -19701,6 +20157,16 @@ function bindEvents(){
   el.sheetBackdrop.addEventListener('click', closeSheet);
   el.sheetClose.addEventListener('click', closeSheet);
   el.captureText.addEventListener('input', onCaptureInput);
+  if (el.captureKwRow && el.captureKwRow.addEventListener){
+    el.captureKwRow.addEventListener('click', onCaptureKwRowClick);
+  }
+  if (el.captureKwInput && el.captureKwInput.addEventListener){
+    el.captureKwInput.addEventListener('input', function(){ sizeCaptureKwInput(); });
+    el.captureKwInput.addEventListener('keydown', onCaptureKwInputKeydown);
+    el.captureKwInput.addEventListener('compositionstart', onCaptureKwInputCompositionStart);
+    el.captureKwInput.addEventListener('compositionend', onCaptureKwInputCompositionEnd);
+    el.captureKwInput.addEventListener('blur', onCaptureKwInputBlur);
+  }
   if (el.capturePreview && el.capturePreview.addEventListener){
     el.capturePreview.addEventListener('click', onCapturePreviewClick);
   }
