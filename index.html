@@ -4042,7 +4042,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      +), then recent / frequent keywords from the person's own thoughts as
      light suggestions. All pills share one height, radius and hairline
      border; the row scrolls sideways and never widens the sheet. */
-  #captureKwRow{
+  #captureKwRow, #editKwRow{
     display: flex;
     align-items: center;
     gap: 6px;
@@ -4054,7 +4054,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     scrollbar-width: none;
     padding: 2px 0;
   }
-  #captureKwRow::-webkit-scrollbar{ display: none; }
+  #captureKwRow::-webkit-scrollbar, #editKwRow::-webkit-scrollbar{ display: none; }
   .cap-kw{
     flex: none;
     display: inline-flex;
@@ -4087,14 +4087,16 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     outline: none;
     box-shadow: 0 0 0 2px var(--accent-soft);
   }
-  #captureKwPicked, #captureKwConcept, #captureKwSuggest{
+  #captureKwPicked, #captureKwConcept, #captureKwSuggest,
+  #editKwPicked, #editKwConcept, #editKwSuggest{
     flex: none;
     display: flex;
     align-items: center;
     gap: 6px;
     min-width: 0;
   }
-  #captureKwPicked:empty, #captureKwConcept:empty, #captureKwSuggest:empty{ display: none; }
+  #captureKwPicked:empty, #captureKwConcept:empty, #captureKwSuggest:empty,
+  #editKwPicked:empty, #editKwConcept:empty, #editKwSuggest:empty{ display: none; }
   /* The chosen keyword: inverted ink pill (black on paper, paper on ink in
      dark mode) with its own × at the right edge. */
   .cap-kw-on{
@@ -4179,12 +4181,16 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   @media (prefers-color-scheme: dark){
     /* Dark mode: the light pills lift one step off the sheet so the border
        and the fill both read; the chosen pill stays the inverted ink. */
-    #captureKwRow .cap-kw:not(.cap-kw-on):not(.cap-kw-input){ background: var(--surface-2); }
-    #captureKwRow .cap-kw-input{ background: var(--surface); }
+    #captureKwRow .cap-kw:not(.cap-kw-on):not(.cap-kw-input), #editKwRow .cap-kw:not(.cap-kw-on):not(.cap-kw-input){ background: var(--surface-2); }
+    #captureKwRow .cap-kw-input, #editKwRow .cap-kw-input{ background: var(--surface); }
   }
 
 
   .edit-photos-lab{ margin: 4px 2px 0; }
+  .edit-kw-lab{ margin: 4px 2px 0; }
+  /* v22: the edit screen's keyword row is the capture sheet's tag row —
+     + → black `keyword ×` tags → concept pills → recent / frequent pills. */
+  #editKwRow{ margin: 0 0 12px; }
   /* Four square tiles per row (IMG_6445): each photo and the dashed + Add
      photo tile take one equal 1fr column with an 8px gutter, sized by the
      card's own width so a 375-430px phone always fits four cleanly. */
@@ -6684,6 +6690,154 @@ var CANON = {
   time:'time', '시간':'time'
 };
 
+/* ---------- bilingual keyword representatives (v22, 2026-12-28) ----------
+   One concept, one keyword. Each row: the Korean representative (ko), other
+   Korean forms kept as written (koAlt), the English representative (en) and
+   its forms (enAlt). When a thought carries both sides (아이디어 + ideas) the
+   auto-extraction keeps exactly one: the Korean word when the body is Korean-
+   centric or the UI is Korean, the English word when the body is English-
+   centric and the UI is English. Rows cover the steering list, the everyday
+   concept topics and every legacy CANON group (기억/memory, 학습/learning …),
+   so new Korean keywords and older English canonical keywords still match for
+   linking and grouping (kwGroupKey / keywordKey). Nothing saved is changed. */
+var KW_BILINGUAL = [
+  { ko: '아이디어', koAlt: [], en: 'ideas', enAlt: ['idea'] },
+  { ko: '디자인', koAlt: ['디자이너'], en: 'design', enAlt: ['designs', 'designer', 'designing'] },
+  { ko: '이미지', koAlt: [], en: 'image', enAlt: ['images'] },
+  { ko: '프로토타입', koAlt: [], en: 'prototype', enAlt: ['prototypes'] },
+  { ko: '프로젝트', koAlt: [], en: 'project', enAlt: ['projects'] },
+  { ko: '포트폴리오', koAlt: [], en: 'portfolio', enAlt: ['portfolios'] },
+  { ko: '리서치', koAlt: [], en: 'research', enAlt: ['researches'] },
+  { ko: '인터뷰', koAlt: ['면접'], en: 'interview', enAlt: ['interviews'] },
+  { ko: '키워드', koAlt: [], en: 'keyword', enAlt: ['keywords'] },
+  { ko: '인사이트', koAlt: [], en: 'insight', enAlt: ['insights'] },
+  { ko: '콘텐츠', koAlt: [], en: 'content', enAlt: ['contents'] },
+  { ko: '그래픽', koAlt: [], en: 'graphic', enAlt: ['graphics'] },
+  { ko: '벡터', koAlt: [], en: 'vector', enAlt: ['vectors'] },
+  { ko: '비디오', koAlt: ['영상'], en: 'video', enAlt: ['videos'] },
+  { ko: '사진', koAlt: [], en: 'photo', enAlt: ['photos'] },
+  { ko: '마케팅', koAlt: [], en: 'marketing', enAlt: [] },
+  { ko: '브랜딩', koAlt: [], en: 'branding', enAlt: [] },
+  { ko: '비즈니스', koAlt: [], en: 'business', enAlt: ['businesses'] },
+  { ko: '데이터', koAlt: [], en: 'data', enAlt: [] },
+  { ko: '분석', koAlt: [], en: 'analysis', enAlt: ['analytics', 'analyze', 'analyse'] },
+  { ko: '트렌드', koAlt: [], en: 'trend', enAlt: ['trends'] },
+  { ko: '전략', koAlt: [], en: 'strategy', enAlt: ['strategies'] },
+  { ko: '서비스', koAlt: [], en: 'service', enAlt: ['services'] },
+  { ko: '플랫폼', koAlt: [], en: 'platform', enAlt: ['platforms'] },
+  { ko: '피드백', koAlt: [], en: 'feedback', enAlt: [] },
+  { ko: '테스트', koAlt: [], en: 'test', enAlt: ['tests', 'testing'] },
+  { ko: '개발', koAlt: [], en: 'development', enAlt: ['develop', 'develops'] },
+  { ko: '운동', koAlt: [], en: 'exercise', enAlt: ['exercises', 'workout', 'workouts'] },
+  { ko: '독서', koAlt: [], en: 'reading', enAlt: ['read'] },
+  { ko: '여행', koAlt: [], en: 'travel', enAlt: ['travels', 'trip', 'trips', 'traveling'] },
+  { ko: '음식', koAlt: [], en: 'food', enAlt: ['foods'] },
+  { ko: '커피', koAlt: [], en: 'coffee', enAlt: ['coffees'] },
+  { ko: '건강', koAlt: [], en: 'health', enAlt: ['healthy'] },
+  { ko: '사용자', koAlt: ['유저'], en: 'user', enAlt: ['users'] },
+  { ko: '회의', koAlt: [], en: 'meeting', enAlt: ['meetings'] },
+  { ko: '회사', koAlt: [], en: 'company', enAlt: ['companies'] },
+  { ko: '목표', koAlt: [], en: 'goal', enAlt: ['goals'] },
+  { ko: '계획', koAlt: [], en: 'plan', enAlt: ['plans'] },
+  { ko: '일정', koAlt: [], en: 'schedule', enAlt: ['schedules'] },
+  { ko: '보고서', koAlt: [], en: 'report', enAlt: ['reports'] },
+  { ko: '리뷰', koAlt: [], en: 'review', enAlt: ['reviews'] },
+  { ko: '소비', koAlt: ['쇼핑'], en: 'shopping', enAlt: ['shop', 'shops'] },
+  { ko: '취미', koAlt: [], en: 'hobby', enAlt: ['hobbies'] },
+  { ko: '관계', koAlt: [], en: 'relationship', enAlt: ['relationships'] },
+  { ko: '감정', koAlt: [], en: 'emotion', enAlt: ['emotions'] },
+  { ko: '기억', koAlt: ['기억하다', '기억나다'], en: 'memory', enAlt: ['memories', 'remember', 'remembers', 'remembered', 'remembering', 'recall', 'recalls', 'recollection'] },
+  { ko: '공유', koAlt: ['공유하다', '나누다', '나눔'], en: 'sharing', enAlt: ['share', 'shares', 'shared', 'social'] },
+  { ko: '기록', koAlt: ['메모'], en: 'notes', enAlt: ['note', 'memo', 'memos'] },
+  { ko: '의미', koAlt: [], en: 'meaning', enAlt: ['meaningful'] },
+  { ko: '수면', koAlt: ['잠'], en: 'sleep', enAlt: ['sleeps', 'sleeping', 'slept', 'nap', 'naps', 'bedtime'] },
+  { ko: '꿈', koAlt: [], en: 'dreams', enAlt: ['dream', 'dreamt'] },
+  { ko: '휴식', koAlt: ['쉼', '쉬다'], en: 'rest', enAlt: ['rests', 'resting', 'break'] },
+  { ko: '집중', koAlt: [], en: 'attention', enAlt: ['focus', 'focused'] },
+  { ko: '뇌', koAlt: [], en: 'brain', enAlt: ['brains'] },
+  { ko: 'UX', koAlt: ['사용성'], en: 'ux', enAlt: ['ui', 'usability'] },
+  { ko: '화면', koAlt: [], en: 'screen', enAlt: ['screens', 'interface', 'interfaces'] },
+  { ko: '발견', koAlt: [], en: 'discovery', enAlt: ['discover', 'discoverable'] },
+  { ko: '연결', koAlt: [], en: 'connection', enAlt: ['connections', 'connect', 'connected', 'link', 'links', 'linked'] },
+  { ko: '망각', koAlt: ['잊다', '잊기'], en: 'forgetting', enAlt: ['forget', 'forgets', 'forgot'] },
+  { ko: '마음', koAlt: ['정신'], en: 'mind', enAlt: ['mental', 'mental health'] },
+  { ko: '스트레스', koAlt: [], en: 'stress', enAlt: ['stressed'] },
+  { ko: '불안', koAlt: [], en: 'anxiety', enAlt: ['anxious'] },
+  { ko: '기분', koAlt: [], en: 'mood', enAlt: ['feeling', 'feelings'] },
+  { ko: '이야기', koAlt: [], en: 'stories', enAlt: ['story', 'storytelling'] },
+  { ko: '글쓰기', koAlt: ['글', '쓰기', '작성'], en: 'writing', enAlt: ['write', 'writes', 'wrote'] },
+  { ko: '습관', koAlt: ['루틴'], en: 'habits', enAlt: ['habit', 'routine'] },
+  { ko: '학습', koAlt: ['공부', '배움'], en: 'learning', enAlt: ['learn', 'study'] },
+  { ko: '시간', koAlt: [], en: 'time', enAlt: ['times'] }
+];
+var KW_BILINGUAL_GROUP = {};
+var KW_BILINGUAL_KEY = {};
+(function(){
+  for (var i = 0; i < KW_BILINGUAL.length; i++){
+    var g = KW_BILINGUAL[i];
+    var entry = { key: g.ko.toLowerCase(), ko: g.ko, en: g.en, hasKo: {}, hasEn: {} };
+    (function(entry, g){
+      function addKo(w){
+        w = String(w || '').toLowerCase();
+        if (!w) return;
+        entry.hasKo[w] = true;
+        KW_BILINGUAL_GROUP[w] = entry;
+        KW_BILINGUAL_KEY[w] = entry.key;
+      }
+      function addEn(w){
+        w = String(w || '').toLowerCase();
+        if (!w) return;
+        entry.hasEn[w] = true;
+        KW_BILINGUAL_GROUP[w] = entry;
+        KW_BILINGUAL_KEY[w] = entry.key;
+      }
+      addKo(g.ko);
+      (g.koAlt || []).forEach(addKo);
+      addEn(g.en);
+      (g.enAlt || []).forEach(addEn);
+    })(entry, g);
+  }
+})();
+
+/* Which script wins for one text: a Korean-centric body or the Korean UI picks
+   the Korean representative, an English-centric body with the English UI the
+   English one. */
+function kwPrefersKorean(text){
+  var s = String(text || '');
+  var ko = (s.match(/[\uAC00-\uD7A3]/g) || []).length;
+  var en = (s.match(/[A-Za-z]{2,}/g) || []).length;
+  if (ko > 0 && en > 0) return ko >= en;
+  if (ko > 0) return true;
+  var ui = 'ko';
+  try { if (typeof activeLang === 'function') ui = activeLang(); } catch (e) {}
+  return ui === 'ko';
+}
+
+/* The keyword one token becomes in the preferred script. A word outside the
+   table keeps its surface spelling in Korean mode; in English mode the legacy
+   CANON form stays as it was. */
+function kwKeywordRep(tok, preferKo){
+  var w = String(tok === null || tok === undefined ? '' : tok).toLowerCase().trim();
+  if (!w) return '';
+  var g = KW_BILINGUAL_GROUP[w];
+  if (g){
+    if (preferKo) return g.hasKo[w] ? w : g.ko;
+    return g.hasEn[w] ? w : g.en;
+  }
+  if (preferKo) return w;
+  return canonical(w) || w;
+}
+
+/* One meaning, one key: 아이디어 / idea / ideas share the key '아이디어';
+   every other word keeps its own lowercase form (through CANON for the
+   legacy synonyms). Used for dedupe, chosen-tag exclusion and linking. */
+function kwGroupKey(s){
+  var k = String(s === null || s === undefined ? '' : s).toLowerCase().trim();
+  if (!k) return '';
+  if (Object.prototype.hasOwnProperty.call(KW_BILINGUAL_KEY, k)) return KW_BILINGUAL_KEY[k];
+  return canonical(k) || k;
+}
+
 function makeSet(arr){
   var o = {};
   for (var i = 0; i < arr.length; i++) o[arr[i]] = true;
@@ -6839,6 +6993,12 @@ var KO_NOUN_DA = makeSet(['바다','소다','사이다','캐나다']);
    (필수, 실수 …). stripKo and koIsPredicate leave these whole. */
 var KO_KEEP_WHOLE = makeSet(['수요','수도','아이','편의','속도','이의','수다','중도','수은','수로','참가','안과','필수','실수','홀수','일수','골수']);
 
+/* v22: ~도(度) nouns (해상도, 만족도, 온도 …) end in 도 but keep it. Without
+   this guard stripKo took the final 도 as the particle 도(also), so 해상도를
+   came out as 해상. Only the 도 suffix is guarded: every other particle still
+   comes off (해상도를 → 해상도, 해상도의 → 해상도, 해상도와 → 해상도). */
+var KO_KEEP_DO = makeSet(['해상도','속도','온도','강도','만족도','완성도','정확도','중요도','밀도','난이도','인지도','편의도','선호도','신뢰도','유용도','활용도','도움도','기여도','집중도','피로도','위험도','이해도','숙련도','몰입도','충성도','빈도','농도','순도','점도','경도','위도','고도','열도','정도','태도','제도','용도','별도','의도','시도','구도','각도','한도','연도','년도','지도','궤도','철도','도로']);
+
 /* True when the Korean token is a conjugated verb/adjective (or a stop word)
    rather than a noun: 맞아요, 않아요, 맛있었어요, 넣었더니, 부르지 … */
 function koIsPredicate(raw){
@@ -6956,6 +7116,16 @@ function normalizeThought(t){
     id = String(id === null || id === undefined ? '' : id).trim();
     if (id && ph.indexOf(id) < 0) ph.push(id);
   });
+  /* v22: the keywords the person entered themselves (+ tag, a tag added in
+     the editor, a #hashtag in the text) are listed apart from the auto
+     keywords in thought.keywords. Both stay in keywords, and a thought
+     saved before this field existed simply has an empty list (its keywords
+     are never changed). */
+  var uk = [];
+  (Array.isArray(t.userKeywords) ? t.userKeywords : []).forEach(function(k){
+    k = String(k).trim().toLowerCase();
+    if (k && uk.indexOf(k) < 0) uk.push(k);
+  });
   /* A thought whose text came out of a photo (OCR, or a pasted transcription
      read during the OCR flow) carries fromOcr and its rule-based one-line
      summary. Older thoughts have neither and stay exactly as they were, so
@@ -6974,6 +7144,8 @@ function normalizeThought(t){
     excludedLinks: ex,
     manualLinks: ml,
     photoIds: ph,
+    userKeywords: uk,
+    userGroup: !!t.userGroup,
     fromOcr: fromOcr,
     summary: summary,
     autoGroup: !!t.autoGroup,
@@ -7544,6 +7716,7 @@ function stripKo(word){
     var changed = false;
     for (var i = 0; i < KO_SUFFIX.length; i++){
       var suf = KO_SUFFIX[i];
+      if (suf === '도' && has(KO_KEEP_DO, w)) continue;
       if (w.length - suf.length >= 1 && w.slice(w.length - suf.length) === suf){
         var rest = w.slice(0, w.length - suf.length);
         if (rest.length >= 2 || has(CANON, rest) || (has(STOP, rest) && !has(KO_KEEP_WHOLE, w) && !has(KO_NOUN_DA, w))){
@@ -7626,9 +7799,23 @@ function keywordTokens(text){
       out.push({ lang: 'en', raw: orig, tok: tok, acronym: acronym, particle: false });
     } else {
       if (koIsPredicate(orig)) continue;
+      /* v22: question / polite / past ending before the particle pass:
+         프로젝트인가요 → 프로젝트, 무엇인가요 → 무엇, 담당하셨나요 →
+         담당하셨(→ cut fragment, dropped), 어땠나요 → 어땠 (dropped). */
+      var qStem = kwStripQuestionEnding(orig);
+      if (qStem !== orig){
+        if (!kwQuestionStemOk(qStem)) continue;
+        var qTok = stripKo(qStem);
+        if (qTok !== qStem && koIsPredicate(qTok)) continue;
+        if (qTok.length < 2 && !has(CANON, qTok)) continue;
+        out.push({ lang: 'ko', raw: orig, tok: qTok, acronym: false, particle: qTok !== orig });
+        continue;
+      }
       var stripped = stripKo(orig);
       if (stripped !== orig && koIsPredicate(stripped)) continue;
       if (stripped.length < 2 && !has(CANON, stripped)) continue;
+      if (kwEndsWithPreFinal(stripped)) continue;
+      if (KW_INTERROG_COPULA_RE.test(stripped)) continue;
       out.push({ lang: 'ko', raw: orig, tok: stripped, acronym: false, particle: stripped !== orig });
     }
   }
@@ -7726,8 +7913,8 @@ function extractConceptIds(text){
    common word or from a word used twice or more). Words used twice in the
    text (or saved keywords) are trusted; concept keywords and common nouns
    like 일기·후기·글쓰기·달리기·걷기 are whitelisted. */
-var KW_STOP_EXT = makeSet(["추후", "향후", "추후에", "이전", "이후", "당시", "최근", "요즘", "항상", "계속", "자주", "가끔", "매우", "정말", "진짜", "그냥", "조금", "많이", "너무", "가장", "아주", "정도", "부분", "경우", "때문", "대한", "통해", "관련", "위해", "대해", "있음", "없음", "하는", "되는", "같은", "이런", "그런", "저런", "어떤", "모든", "각각", "여기", "거기", "저기", "어디", "언제", "누구", "무엇", "우리", "저희", "자신", "하나", "둘", "가지", "개", "번", "것", "수", "등", "점", "중", "내", "외", "위", "아래", "여러", "다양한", "어느", "무슨", "어떻게", "이렇게", "그렇게", "저렇게", "서로", "따로", "각자", "대신", "먼저", "다음", "지난", "이번", "저번", "매일", "제일", "더", "덜", "있는", "없는", "있어", "없어", "있게", "없게", "되게", "하게", "스럽게", "해서", "돼서", "하면", "되면", "했다", "됐다", "있다", "없다", "같다", "않다", "한다", "된다", "아니다", "이다", "확인함", "완료됨", "좋음"]);
-var KW_NOUN_WHITELIST = makeSet(["이야기", "일기", "후기", "기억", "공기", "전기", "날씨", "용기", "인기", "경기", "무기", "도기", "딸기", "고기", "달리기", "걷기", "글쓰기", "악기", "학기", "초기", "시기", "위기", "동기", "계기", "정기", "단기", "장기", "중기", "만기", "분기", "런던", "마음", "그림", "이름", "모음", "소음", "고음", "저음", "여운"]);
+var KW_STOP_EXT = makeSet(["추후", "향후", "추후에", "이전", "이후", "당시", "최근", "요즘", "항상", "계속", "자주", "가끔", "매우", "정말", "진짜", "그냥", "조금", "많이", "너무", "가장", "아주", "정도", "부분", "경우", "때문", "대한", "통해", "관련", "위해", "대해", "있음", "없음", "하는", "되는", "같은", "이런", "그런", "저런", "어떤", "모든", "각각", "여기", "거기", "저기", "어디", "언제", "누구", "무엇", "우리", "저희", "자신", "하나", "둘", "가지", "개", "번", "것", "수", "등", "점", "중", "내", "외", "위", "아래", "여러", "다양한", "어느", "무슨", "어떻게", "이렇게", "그렇게", "저렇게", "서로", "따로", "각자", "대신", "먼저", "다음", "지난", "이번", "저번", "매일", "제일", "더", "덜", "있는", "없는", "있어", "없어", "있게", "없게", "되게", "하게", "스럽게", "해서", "돼서", "하면", "되면", "했다", "됐다", "있다", "없다", "같다", "않다", "한다", "된다", "아니다", "이다", "확인함", "완료됨", "좋음", "무엇인", "무엇인가", "무엇인가요", "무엇인지", "어떤인", "어떤지", "어디인", "누구인", "언제인", "왜인", "본인", "당신", "스스로", "해당", "구체적", "구체적으로", "구체적인", "싶", "싶을", "싶은", "싶다", "싶어", "싶었", "싶은데", "싶은지", "필요할", "가능한", "높이고", "살리고", "더하고", "완성하고", "별도의", "별도", "해상", "생동감", "없이"]);
+var KW_NOUN_WHITELIST = makeSet(["이야기", "일기", "후기", "기억", "공기", "전기", "날씨", "용기", "인기", "경기", "무기", "도기", "딸기", "고기", "달리기", "걷기", "글쓰기", "악기", "학기", "초기", "시기", "위기", "동기", "계기", "정기", "단기", "장기", "중기", "만기", "분기", "런던", "마음", "그림", "이름", "모음", "소음", "고음", "저음", "여운", "분위기"]);
 var KW_JAMO_RE = /[\u3131-\u318e\u1100-\u11ff]/;
 var KW_REPEAT_RE = /(.)\1{2,}/;
 var KW_ALL_SAME_RE = /^(.)\1+$/;
@@ -7735,6 +7922,54 @@ var KW_GI_RE = /기$/;
 var KW_DEO_RE = /던$/;
 var KW_FORMAL_RE = /(함|됨|임|음)$/;
 var KW_VERB_END_RE = /(하는|되는|있는|없는|같은|싶은|좋은|나쁜|작은|큰|높은|낮은|새로운|다른|많은|적은|어려운|쉬운|중요한|필요한|가능한|불가능한|적인|스럽게|스러운|하게|되게|해서|돼서|하면|되면|했다|됐다|있다|없다|같다|않다|한다|된다|되어|하여|하며|하지|하고|해도|해요|합니다|입니다|이라고|이라는|라는|이며|이고|이다|이에요|예요)$/;
+
+/* ---------- v22: Korean question / polite / past endings ----------
+   Longest ending first, run before the particle pass so 프로젝트인가요 →
+   프로젝트 and 무엇인가요 → 무엇 (a stop word). A remainder that is still
+   carrying a pre-final ending (…셨, …했, …었, …았, …였, …겠) or an
+   interrogative + copula (무엇인 …) is a cut fragment and is dropped.
+   '인' alone is never an ending here, so normal ~인 nouns (결혼·확인·직장인·
+   개인·할인·사진·원인 …) keep their spelling untouched. */
+var KW_Q_ENDINGS = ['하셨나요','되었나요','셨나요','했나요','됐나요','였나요','었나요','았나요','시나요','되나요','하십니까','이십니까','인가요','십니까','습니까','입니까','합니까','해요','돼요','하셨나','되었나','셨나','했나','됐나','였나','었나','았나','시나','인가','나요','인지','은지','는지'];
+KW_Q_ENDINGS.sort(function(a, b){ return b.length - a.length || (a < b ? -1 : 1); });
+var KW_INTERROG_COPULA_RE = /^(무엇|어떤|어디|누구|언제|왜|어느|무슨|이것|그것|저것|이거|그거|저거|여기|거기|저기)인$/;
+var KW_STEM_KEEP = makeSet(['지하','천하','상하','피해','공해','영해','은하']);
+
+function kwStripQuestionEnding(w){
+  var s = String(w || '');
+  if (!s || s.length < 2) return s;
+  for (var i = 0; i < KW_Q_ENDINGS.length; i++){
+    var e = KW_Q_ENDINGS[i];
+    if (s.length > e.length || (s.length === e.length && e.length >= 3)){
+      if (s.slice(s.length - e.length) === e) return s.slice(0, s.length - e.length);
+    }
+  }
+  return s;
+}
+
+/* A cut past / polite stem carries the ㅆ batchim (했·였·었·았·셨·겠·땠·
+   왔·갔 …) or the polite 하십 / 하시 / 하세 tail. No ordinary noun ends in
+   a ㅆ syllable, so this is a safe shape test for 담당하셨 or 어땠. */
+function kwEndsWithPreFinal(w){
+  var s = String(w || '');
+  if (s.length < 2) return false;
+  var last = s.charCodeAt(s.length - 1) - 0xAC00;
+  if (last >= 0 && last < 11172 && last % 28 === 20) return true;
+  if (/(하십|하시|하세|보십|주십|계십|되십)$/.test(s)) return true;
+  return false;
+}
+
+function kwQuestionStemOk(stem){
+  var s = String(stem || '');
+  if (s.length < 2) return false;
+  if (STOP[s] || KW_STOP_EXT[s]) return false;
+  if (KW_INTERROG_COPULA_RE.test(s)) return false;
+  if (kwEndsWithPreFinal(s)) return false;
+  if (KW_STEM_KEEP[s]) return true;
+  if (/(하|해|돼|되|있|없|같으|있으|없으|으)$/.test(s)) return false;
+  return true;
+}
+
 var KW_COMMON_LIST = ["생각", "사람", "사랑", "시간", "시작", "오늘", "내일", "어제", "아침", "점심", "저녁", "밤", "하루", "주말", "일주일", "한달", "올해", "내년", "작년", "날씨", "기분", "마음", "느낌", "기억", "기록", "노트", "정리", "필기", "강의", "수업", "계획", "목표", "습관", "루틴", "독서", "산책", "운동", "건강", "수면", "음식", "여행", "회사", "직장", "학교", "공부", "시험", "친구", "가족", "부모님", "엄마", "아빠", "남편", "아내", "아이", "아들", "딸", "연인", "결혼", "생일", "선물", "휴가", "출근", "퇴근", "야근", "업무", "회의", "미팅", "프로젝트", "디자인", "기획", "연구", "리서치", "질문", "대답", "감사", "사과", "칭찬", "위로", "응원", "기대", "설렘", "행복", "슬픔", "걱정", "스트레스", "휴식", "집중", "에너지", "피로", "식사", "요리", "커피", "물", "밥", "빵", "과일", "채소", "고기", "우유", "바나나", "쌀밥", "강아지", "고양이", "영화", "음악", "책", "글", "그림", "사진", "게임", "병원", "약", "상담", "대화", "소통", "여행지", "숙소", "공항", "카페", "맛집", "산", "바다", "공원", "집", "방", "옷", "신발", "가방", "컴퓨터", "휴대폰", "돈", "은행", "주식", "투자", "저축", "가계부", "세금", "보험", "연금", "월세", "대출", "쇼핑", "구매", "결제", "카드", "배달", "택배", "주문", "가격", "할인", "시장", "마트", "음료", "간식", "디저트", "문장", "아이디어", "모임", "연봉", "좋다", "싫다", "재미있다", "재밌다", "행복하다", "피곤하다", "졸리다", "배고프다", "맛있다", "예쁘다", "귀엽다", "멋있다", "힘들다", "어렵다", "쉽다", "빠르다", "느리다", "크다", "작다", "많다", "적다", "높다", "낮다", "새롭다", "다르다", "비슷하다", "중요하다", "필요하다", "가능하다", "괜찮다", "다행이다", "하다", "되다", "이다", "없다", "있다", "같다", "보다", "주다", "받다", "가다", "오다", "먹다", "마시다", "자다", "일어나다", "만나다", "이야기하다", "생각하다", "느끼다", "알다", "모르다", "찾다", "만들다", "살다", "사다", "팔다", "읽다", "쓰다", "듣다", "말하다", "보여주다", "가지다", "잊다", "기억하다", "좋아하다", "싫어하다", "시작하다", "끝내다", "준비하다", "노력하다", "연습하다", "시도하다", "성공하다", "실패하다", "변하다", "바뀌다", "생기다", "나아지다", "글쓰기", "일기", "후기", "이야기"].concat(["thought", "thoughts", "today", "tomorrow", "yesterday", "time", "people", "person", "friend", "friends", "family", "work", "study", "reading", "book", "books", "food", "coffee", "water", "exercise", "health", "sleep", "money", "travel", "trip", "movie", "music", "photo", "design", "project", "meeting", "idea", "ideas", "plan", "goal", "habit", "routine", "happy", "sad", "tired", "hungry", "good", "bad", "better", "important", "need", "want", "feel", "think", "make", "take", "give", "start", "finish", "ready", "change", "learn", "write", "read", "speak", "listen", "watch", "play", "walk", "run", "cook", "buy", "clean", "rest", "life", "world", "day", "week", "month", "year", "morning", "evening", "night", "home", "house", "school", "office", "team", "note", "notes", "list", "task", "remember", "memory", "connection", "creative", "thinking"]);
 var KW_COMMON_SET = makeSet(KW_COMMON_LIST);
 /* Concept triggers and labels (음식·라면·연어…) plus every common word are
@@ -7743,6 +7978,15 @@ var KW_COMMON_SET = makeSet(KW_COMMON_LIST);
 var KW_TRUSTED_SET = (function(){
   var o = {};
   for (var i = 0; i < KW_COMMON_LIST.length; i++) o[KW_COMMON_LIST[i]] = true;
+  /* v22: real nouns the 1-edit typo check used to flag (확인≈할인, 개인≈연인,
+     직장인≈직장, 고민≈고기, 사인≈사진 …). Trusted only as candidates, not
+     added as typo references, so they are never dropped and never make
+     another word look like a typo. */
+  var extra = ['확인','개인','고민','원인','이유','직장인','법인','성인','주인','지인','거인','사인','구현','작동','실제','연출','완성','제품','촬영'];
+  for (var e = 0; e < extra.length; e++) o[extra[e]] = true;
+  /* ~도 nouns protected from the particle cut (해상도·집중도·피로도 …) are
+     also real words for the typo check (집중도 is not a typo of 집중). */
+  for (var d in KO_KEEP_DO) if (Object.prototype.hasOwnProperty.call(KO_KEEP_DO, d)) o[d] = true;
   CONCEPT_DICT.forEach(function(c){
     [c.ko, c.en].concat(c.koWords, c.enWords).forEach(function(w){ var k = String(w).toLowerCase(); if (k) o[k] = true; });
   });
@@ -7753,6 +7997,9 @@ function kwAutoWordOk(word){
   var w = String(word === null || word === undefined ? '' : word).toLowerCase().trim();
   if (w.length < 2) return false;
   if (STOP[w] || KW_STOP_EXT[w]) return false;
+  if (KW_INTERROG_COPULA_RE.test(w)) return false;
+  if (kwEndsWithPreFinal(w)) return false;
+  if (kwStripQuestionEnding(w) !== w) return false;
   if (KW_JAMO_RE.test(w)) return false;
   if (KW_REPEAT_RE.test(w) || KW_ALL_SAME_RE.test(w)) return false;
   if (KW_NOUN_WHITELIST[w]) return true;
@@ -7798,23 +8045,58 @@ function kwSavedKeywordFreq(){
   return freq;
 }
 
+/* v22: a Hangul slip is one jamo inside a syllable with the same initial
+   consonant (생가↔생각, 재미잇다↔재미있다) or a syllable lost at the end.
+   A whole-syllable neighbour (구성↔구매, 발표↔목표, 일정↔일기, 확인↔할인)
+   is a different word, not a typo, so real nouns survive the v21 check. */
+function kwSyllableSlip(a, b){
+  var ca = a.charCodeAt(0) - 0xAC00, cb = b.charCodeAt(0) - 0xAC00;
+  if (ca < 0 || ca >= 11172 || cb < 0 || cb >= 11172) return a === b;
+  var choA = Math.floor(ca / 588), choB = Math.floor(cb / 588);
+  if (choA !== choB) return false;
+  var jungA = Math.floor((ca % 588) / 28), jungB = Math.floor((cb % 588) / 28);
+  var jongA = ca % 28, jongB = cb % 28;
+  return jungA === jungB || jongA === jongB;
+}
+
+function kwLooksLikeJamoSlip(w, r){
+  if (!kwEditDistance1(w, r)) return false;
+  if (w.length === r.length){
+    var diffs = [];
+    for (var i = 0; i < w.length; i++){ if (w.charAt(i) !== r.charAt(i)) diffs.push(i); }
+    if (diffs.length === 1) return kwSyllableSlip(w.charAt(diffs[0]), r.charAt(diffs[0]));
+    return false;
+  }
+  var longer = w.length > r.length ? w : r;
+  var shorter = w.length > r.length ? r : w;
+  for (var k = 0; k < longer.length; k++){
+    if (longer.slice(0, k) + longer.slice(k + 1) === shorter){
+      if (k === longer.length - 1) return true;
+      var nb = k > 0 ? longer.charAt(k - 1) : longer.charAt(k + 1);
+      return kwSyllableSlip(longer.charAt(k), nb);
+    }
+  }
+  return false;
+}
+
 function kwLooksLikeTypo(word, count, freqMap){
   var w = String(word === null || word === undefined ? '' : word).toLowerCase().trim();
   if (w.length < 2) return false;
   if (count >= 2) return false;
   if (KW_TRUSTED_SET[w]) return false;
   var hangul = /[\uac00-\ud7a3]/.test(w);
+  function near(a, b){ return kwEditDistance1(a, b) && (hangul ? kwLooksLikeJamoSlip(a, b) : true); }
   var k;
   if (freqMap){
     for (k in freqMap){
-      if (Object.prototype.hasOwnProperty.call(freqMap, k) && freqMap[k] >= 2 && k !== w && /[\uac00-\ud7a3]/.test(k) === hangul && kwEditDistance1(w, k)) return true;
+      if (Object.prototype.hasOwnProperty.call(freqMap, k) && freqMap[k] >= 2 && k !== w && /[\uac00-\ud7a3]/.test(k) === hangul && near(w, k)) return true;
     }
   }
   for (var i = 0; i < KW_COMMON_LIST.length; i++){
     var r = KW_COMMON_LIST[i];
     if (r === w) continue;
     if (/[\uac00-\ud7a3]/.test(r) !== hangul) continue;
-    if (kwEditDistance1(w, r)) return true;
+    if (near(w, r)) return true;
   }
   return false;
 }
@@ -7826,12 +8108,13 @@ var CAPTURE_CONCEPT_DELAY = 160;
 function captureConceptSuggestions(){
   var ids = extractConceptIds(el.captureText ? el.captureText.value : '');
   var chosen = {};
-  CAPTURE_KW.sel.forEach(function(k){ chosen[kwKey(k)] = true; });
+  /* v22: a chosen tag hides its twin in the other script too (ideas ↔ 아이디어) */
+  CAPTURE_KW.sel.forEach(function(k){ chosen[kwGroupKey(k) || kwKey(k)] = true; });
   var out = [];
   ids.forEach(function(id){
     var label = conceptLabelOf(id);
     var key = kwKey(label);
-    if (!label || !key || chosen[key]) return;
+    if (!label || !key || chosen[kwGroupKey(label) || key]) return;
     out.push({ id: CONCEPT_DICT[id].id, label: label, key: key });
   });
   return out;
@@ -7861,27 +8144,34 @@ function onCaptureTextCompositionEnd(){ CAPTURE_CONCEPT.composing = false; sched
 
 function extractKeywords(text, tagInput){
   var out = [];
+  var plain = String(text || '').replace(new RegExp('#[0-9A-Za-z_' + KO + '-]+', 'g'), ' ');
+  var preferKo = kwPrefersKorean(plain);
   function push(w){
-    var c = canonical(w);
+    var c = kwKeywordRep(w, preferKo);
     if (!c || c.length < 2) return;
     if (STOP[c]) return;
     if (out.indexOf(c) < 0) out.push(c);
   }
   explicitTags(text, tagInput).forEach(push);
-  var plain = String(text || '').replace(new RegExp('#[0-9A-Za-z_' + KO + '-]+', 'g'), ' ');
   var toks = keywordTokens(plain);
   var stats = {};
   var order = [];
   var savedFreq = kwSavedKeywordFreq();
   toks.forEach(function(t){
-    var c = canonical(t.tok);
-    if (!c || c.length < 2 || STOP[c] || STOP[t.tok] || STOP[t.raw]) return;
-    if (!kwAutoWordOk(c)) return;
-    if (stats[c] === undefined){
-      stats[c] = { count: 0, first: order.length, acronym: false, english: false, korean: false, particle: false };
-      order.push(c);
+    var rawKey = canonical(t.tok);
+    var rep = kwKeywordRep(t.tok, preferKo);
+    if (!rep || rep.length < 2) return;
+    if (STOP[rep] || STOP[t.tok] || STOP[t.raw] || STOP[rawKey]) return;
+    if (KW_STOP_EXT[rep] || KW_STOP_EXT[t.tok] || KW_STOP_EXT[t.raw] || KW_STOP_EXT[rawKey]) return;
+    if (!kwAutoWordOk(rep)) return;
+    /* v22: one group key per meaning (아이디어 = idea = ideas, 디자인 = design),
+       so a thought that says both never gets two keywords for one word. */
+    var gkey = kwGroupKey(t.tok) || rep;
+    if (stats[gkey] === undefined){
+      stats[gkey] = { count: 0, first: order.length, label: rep, acronym: false, english: false, korean: false, particle: false };
+      order.push(gkey);
     }
-    var s = stats[c];
+    var s = stats[gkey];
     s.count++;
     if (t.acronym) s.acronym = true;
     if (t.lang === 'en') s.english = true;
@@ -7898,16 +8188,18 @@ function extractKeywords(text, tagInput){
     if (s.acronym) v += 8;
     if (s.english) v += 4;
     if (s.particle) v += 3;
-    if (s.korean && c.length >= 2 && c.length <= 6) v += 2;
+    var lab = s.label || c;
+    if (s.korean && lab.length >= 2 && lab.length <= 6) v += 2;
     score[c] = v;
   });
   order.sort(function(a, b){ return score[b] - score[a] || stats[a].first - stats[b].first; });
   for (var i = 0; i < order.length && out.length < 10; i++){
-    if (out.indexOf(order[i]) >= 0) continue;
+    var lab = stats[order[i]].label || order[i];
+    if (out.indexOf(lab) >= 0) continue;
     /* v21: a word seen once that is one edit away from a common word or a
        word used twice or more looks like a typo and is not extracted. */
-    if (kwLooksLikeTypo(order[i], stats[order[i]].count, savedFreq)) continue;
-    out.push(order[i]);
+    if (kwLooksLikeTypo(lab, stats[order[i]].count, savedFreq)) continue;
+    out.push(lab);
   }
   return out.slice(0, 10);
 }
@@ -8056,10 +8348,13 @@ function parseKeywordInput(str){
 /* ---------- linking ---------- */
 function sharedKeywords(a, b){
   var out = [];
-  var bk = (b.keywords || []).map(function(k){ return String(k).toLowerCase(); });
+  var seen = {};
+  var bk = {};
+  (b.keywords || []).forEach(function(k){ var e = kwGroupKey(k); if (e) bk[e] = true; });
   (a.keywords || []).forEach(function(k){
     var kk = String(k).toLowerCase();
-    if (bk.indexOf(kk) >= 0 && out.indexOf(kk) < 0) out.push(kk);
+    var e = kwGroupKey(k);
+    if (e && bk[e] && !seen[e]){ seen[e] = true; out.push(kk); }
   });
   return out;
 }
@@ -8247,44 +8542,207 @@ function formingComponents(pool){
   return comps;
 }
 
+/* ---------- v22: user-entered keyword groups first ----------
+   A keyword the person entered themselves (+ tag, a tag added in the editor,
+   a #hashtag in the text) outranks every other rule. When two or more
+   thoughts share one (kwKey/kwGroupKey: trim, case and 아이디어↔ideas
+   twins), they become one cluster named after that keyword ahead of
+   CATEGORIES, CONCEPT_DICT, auto keywords or Sorting. A user keyword held
+   by one thought only changes nothing: that thought falls back to the
+   ordinary rules. thought.keywords is never changed here. */
+function thoughtUserKeywordEntries(t){
+  var out = [], seen = {};
+  function add(raw){
+    var k = kwKey(raw);
+    if (!k) return;
+    var g = kwGroupKey(k) || k;
+    if (seen[g] !== undefined){
+      var idx = seen[g];
+      if (/[\uAC00-\uD7A3]/.test(k) && !/[\uAC00-\uD7A3]/.test(out[idx].label)) out[idx].label = k;
+      return;
+    }
+    seen[g] = out.length;
+    out.push({ key: g, label: k });
+  }
+  (t && Array.isArray(t.userKeywords) ? t.userKeywords : []).forEach(add);
+  explicitTags(t && t.text, '').forEach(add);
+  return out;
+}
+
+function userKeywordComponents(thoughts){
+  var n = thoughts.length;
+  var entries = [], adj = [], seen = [], comps = [];
+  var i, j;
+  for (i = 0; i < n; i++){ entries.push(thoughtUserKeywordEntries(thoughts[i])); adj.push([]); seen.push(false); }
+  for (i = 0; i < n; i++){
+    if (!entries[i].length) continue;
+    var ki = {};
+    entries[i].forEach(function(e){ ki[e.key] = true; });
+    for (j = i + 1; j < n; j++){
+      if (!entries[j].length) continue;
+      if (linksExcluded(thoughts[i], thoughts[j])) continue;
+      var shared = false;
+      for (var q = 0; q < entries[j].length; q++){ if (ki[entries[j][q].key]){ shared = true; break; } }
+      if (shared){ adj[i].push(j); adj[j].push(i); }
+    }
+  }
+  for (i = 0; i < n; i++){
+    if (seen[i] || !entries[i].length) continue;
+    var stack = [i], idxs = [];
+    seen[i] = true;
+    while (stack.length){
+      var u = stack.pop();
+      idxs.push(u);
+      for (var k = 0; k < adj[u].length; k++){
+        var v = adj[u][k];
+        if (!seen[v]){ seen[v] = true; stack.push(v); }
+      }
+    }
+    idxs.sort(function(x, y){ return x - y; });
+    comps.push(idxs.map(function(ii){ return thoughts[ii]; }));
+  }
+  return comps;
+}
+
+function userKeywordGroupName(comp){
+  if (!comp || comp.length < 2) return '';
+  var stats = {}, order = [];
+  var entries = comp.map(thoughtUserKeywordEntries);
+  comp.forEach(function(t, i){
+    entries[i].forEach(function(e){
+      if (!stats[e.key]){
+        stats[e.key] = { key: e.key, members: 0, pairs: 0, first: i * 1000 + order.length, koLabel: '', label: e.label };
+        order.push(e.key);
+      }
+      stats[e.key].members++;
+      if (/[\uAC00-\uD7A3]/.test(e.label) && !stats[e.key].koLabel) stats[e.key].koLabel = e.label;
+    });
+  });
+  for (var i = 0; i < comp.length; i++){
+    for (var j = i + 1; j < comp.length; j++){
+      if (linksExcluded(comp[i], comp[j])) continue;
+      var kj = {};
+      entries[j].forEach(function(e){ kj[e.key] = true; });
+      entries[i].forEach(function(e){ if (kj[e.key] && stats[e.key]) stats[e.key].pairs++; });
+    }
+  }
+  var fixed = {};
+  CATEGORIES.forEach(function(c){ fixed[c.name] = true; });
+  function labelOf(st){ return st.koLabel || st.label; }
+  function allowed(st){
+    if (!st || st.members < 2 || st.pairs < 1) return false;
+    var name = titleCaseTag(labelOf(st));
+    if (!name || name === DEFAULT_CATEGORY) return false;
+    if (fixed[name]) return false;
+    return true;
+  }
+  /* A name the group already had stays while its keyword is still shared. */
+  for (var m = 0; m < comp.length; m++){
+    if (!comp[m].userGroup) continue;
+    var cur = String(comp[m].category || '');
+    for (var o = 0; o < order.length; o++){
+      var st0 = stats[order[o]];
+      if (allowed(st0) && titleCaseTag(labelOf(st0)) === cur) return cur;
+    }
+  }
+  var best = null;
+  order.forEach(function(k){
+    var st = stats[k];
+    if (!allowed(st)) return;
+    if (!best || st.members > best.members || (st.members === best.members && st.pairs > best.pairs)
+        || (st.members === best.members && st.pairs === best.pairs && st.first < best.first)) best = st;
+  });
+  return best ? titleCaseTag(labelOf(best)) : '';
+}
+
 function regroupFormingThoughts(thoughts){
   if (!thoughts || !thoughts.length) return thoughts;
+  var before = {};
+  thoughts.forEach(function(t){ before[t.id] = t.category + '\u0000' + (t.autoGroup ? '1' : '0') + '\u0000' + (t.userGroup ? '1' : '0'); });
+  /* 1a. A thought that was in a user keyword group is recalculated from the
+     ordinary rules first (CATEGORIES cue → #tag / Sorting); its stored
+     keywords are never touched. */
+  thoughts.forEach(function(t){
+    if (t.userGroup){
+      t.userGroup = false;
+      t.autoGroup = false;
+      t.category = detectCategory(t.text, t.keywords, '');
+    }
+  });
+  /* 1b. User keyword groups: two or more thoughts sharing one user keyword
+     become a cluster named after it, ahead of every other rule. */
+  userKeywordComponents(thoughts).forEach(function(comp){
+    if (comp.length < 2) return;
+    var name = userKeywordGroupName(comp);
+    if (!name) return;
+    comp.forEach(function(t){
+      t.category = name;
+      t.userGroup = true;
+      t.autoGroup = false;
+    });
+  });
+  /* 2. The existing keyword-intersection pass over the forming pool. */
   var pool = [];
   for (var i = 0; i < thoughts.length; i++){
     if (formingPoolMember(thoughts[i])) pool.push(thoughts[i]);
   }
-  if (!pool.length) return thoughts;
-  var before = {};
-  pool.forEach(function(t){ before[t.id] = t.category + '\u0000' + (t.autoGroup ? '1' : '0'); });
-  formingComponents(pool).forEach(function(comp){
-    var target = DEFAULT_CATEGORY;
-    var auto = false;
-    if (comp.length >= 2){
-      var name = formingGroupName(comp, thoughts);
-      if (name){ target = name; auto = true; }
-    }
-    comp.forEach(function(t){
-      t.category = target;
-      t.autoGroup = auto;
+  if (pool.length){
+    formingComponents(pool).forEach(function(comp){
+      var target = DEFAULT_CATEGORY;
+      var auto = false;
+      if (comp.length >= 2){
+        var name = formingGroupName(comp, thoughts);
+        if (name){ target = name; auto = true; }
+      }
+      comp.forEach(function(t){
+        t.category = target;
+        t.autoGroup = auto;
+      });
     });
-  });
-  pool.forEach(function(t){
-    if (before[t.id] !== t.category + '\u0000' + (t.autoGroup ? '1' : '0')) saveThought(t);
+  }
+  thoughts.forEach(function(t){
+    if (before[t.id] !== t.category + '\u0000' + (t.autoGroup ? '1' : '0') + '\u0000' + (t.userGroup ? '1' : '0')) saveThought(t);
   });
   return thoughts;
 }
 
-/* Capture preview: a Sorting draft that shares a keyword with an existing
-   Sorting thought (or an intersection group) will be promoted when saved, so
-   the badge can already name the group it will land in. */
+/* Capture preview: a draft sharing a user-entered keyword with an existing
+   thought names that user keyword group first; otherwise a Sorting draft
+   that shares a keyword with an existing Sorting thought (or an intersection
+   group) is promoted when saved, so the badge can already name the group it
+   will land in. */
 function previewFormingCategory(draft, thoughts){
   if (!draft) return DEFAULT_CATEGORY;
   var cat = draft.category || DEFAULT_CATEGORY;
-  if (cat !== DEFAULT_CATEGORY) return cat;
   var ex = [];
   (Array.isArray(draft.excludedLinks) ? draft.excludedLinks : []).forEach(function(id){
     ex.push(String(id));
   });
+  var uk = (Array.isArray(draft.userKeywords) ? draft.userKeywords : []).map(function(k){ return String(k).toLowerCase(); });
+  if (uk.length){
+    var simU = {
+      id: '__forming_preview__',
+      text: String(draft.text || ''),
+      category: cat,
+      keywords: (draft.keywords || []).map(function(k){ return String(k).toLowerCase(); }),
+      userKeywords: uk,
+      excludedLinks: ex,
+      autoGroup: false,
+      userGroup: false,
+      createdAt: Number(draft.createdAt) || Number.MAX_SAFE_INTEGER
+    };
+    var all = [simU];
+    (thoughts || []).forEach(function(t){ all.push(t); });
+    var compsU = userKeywordComponents(all);
+    for (var u = 0; u < compsU.length; u++){
+      if (compsU[u].indexOf(simU) < 0) continue;
+      if (compsU[u].length < 2) break;
+      var un = userKeywordGroupName(compsU[u]);
+      if (un) return un;
+      break;
+    }
+  }
+  if (cat !== DEFAULT_CATEGORY) return cat;
   var sim = {
     id: '__forming_preview__',
     text: String(draft.text || ''),
@@ -9105,7 +9563,7 @@ function insightFamiliesOf(t){
     var v = String(w || '').toLowerCase();
     if (v && tokens.indexOf(v) < 0) tokens.push(v);
   }
-  (t.keywords || []).forEach(add);
+  (t.keywords || []).forEach(function(k){ add(k); add(canonical(k)); });
   rawTokens(String(t.text || '')).forEach(function(w){ add(w); add(canonical(w)); });
   var out = [];
   tokens.forEach(function(tok){
@@ -15465,43 +15923,73 @@ function resetCaptureKeywords(){
   renderCaptureKeywords();
 }
 
+/* The label one suggestion pill shows for a group (one meaning = one pill):
+   a stored spelling in the current script wins (아이디어 by a Korean UI,
+   ideas by an English one); when only the other script is stored, its twin
+   from the bilingual table is shown. Nothing stored is changed. */
+function kwSuggestionLabel(gkey, labels){
+  var g = KW_BILINGUAL_GROUP[gkey] || null;
+  if (!g) return (labels && labels[0]) || gkey;
+  var ko = null, en = null;
+  (labels || []).forEach(function(l){
+    if (!ko && /[\uAC00-\uD7A3]/.test(l)) ko = l;
+    if (!en && !/[\uAC00-\uD7A3]/.test(l)) en = l;
+  });
+  if (kwPrefersKorean('')) return ko || g.ko;
+  return en || g.en;
+}
+
 /* Recent / frequent keywords from the thoughts already saved: most used
    first, the more recently used word winning a tie. Nothing is made up —
    with no thought carrying keywords the list is empty and the row shows the
-   + alone. */
-function captureKeywordSuggestions(extraExclude){
+   + alone. v22: keywords are counted by meaning (kwGroupKey) so 아이디어 and
+   ideas are one pill, and a chosen tag hides its twin in both scripts. */
+function keywordSuggestionsFor(sel, extraExclude){
   var stats = {};
   var order = [];
   (state.thoughts || []).forEach(function(t){
     var seen = {};
     (t && Array.isArray(t.keywords) ? t.keywords : []).forEach(function(raw){
       var k = kwKey(raw);
-      if (!k || seen[k]) return;
-      seen[k] = true;
-      if (!stats[k]){ stats[k] = { count: 0, last: 0 }; order.push(k); }
-      stats[k].count++;
+      if (!k) return;
+      var g = kwGroupKey(raw) || k;
+      if (seen[g]) return;
+      seen[g] = true;
+      if (!stats[g]){ stats[g] = { count: 0, last: 0, labels: [] }; order.push(g); }
+      if (stats[g].labels.indexOf(k) < 0) stats[g].labels.push(k);
+      stats[g].count++;
       var ts = Number(t.updatedAt) || Number(t.createdAt) || 0;
-      if (ts > stats[k].last) stats[k].last = ts;
+      if (ts > stats[g].last) stats[g].last = ts;
     });
   });
   var freq = {};
-  order.forEach(function(k){ freq[k] = stats[k].count; });
+  order.forEach(function(g){ freq[g] = stats[g].count; });
   var chosen = {};
-  CAPTURE_KW.sel.forEach(function(k){ chosen[kwKey(k)] = true; });
-  if (extraExclude) for (var ek in extraExclude) if (extraExclude[ek]) chosen[ek] = true;
+  (sel || []).forEach(function(k){ var g = kwGroupKey(k) || kwKey(k); if (g) chosen[g] = true; });
+  if (extraExclude) for (var ek in extraExclude) if (extraExclude[ek]) chosen[kwGroupKey(ek) || ek] = true;
   /* v21: old auto-extracted noise in saved keywords is hidden from the light
      suggestions only (the saved thought itself is never changed): stopwords,
-     verb forms, jamo/repeat noise and 1-occurrence typos do not show. */
-  order = order.filter(function(k){
-    if (chosen[k]) return false;
-    if (!kwAutoWordOk(k)) return false;
-    if (kwLooksLikeTypo(k, stats[k].count, freq)) return false;
+     verb forms, jamo/repeat noise and 1-occurrence typos do not show.
+     v22: cut stems / question forms (담당하셨, 해상, 싶을, 무엇인, 생동감 …)
+     and ~도 mis-cuts are hidden the same way. */
+  order = order.filter(function(g){
+    if (chosen[g]) return false;
+    var lab = kwSuggestionLabel(g, stats[g].labels);
+    if (!kwAutoWordOk(lab)) return false;
+    if (kwLooksLikeTypo(lab, stats[g].count, freq)) return false;
     return true;
   });
   order.sort(function(a, b){ return stats[b].count - stats[a].count || stats[b].last - stats[a].last || (a < b ? -1 : 1); });
   var out = [];
-  for (var i = 0; i < order.length && out.length < KW_SUGGEST_MAX; i++) out.push(order[i]);
+  for (var i = 0; i < order.length && out.length < KW_SUGGEST_MAX; i++){
+    var lab = kwSuggestionLabel(order[i], stats[order[i]].labels);
+    if (out.indexOf(lab) < 0) out.push(lab);
+  }
   return out;
+}
+
+function captureKeywordSuggestions(extraExclude){
+  return keywordSuggestionsFor(CAPTURE_KW.sel, extraExclude);
 }
 
 function renderCaptureKeywords(){
@@ -15688,19 +16176,42 @@ function onCaptureKwInputBlur(){
    search, backup and Cloud Sync need no new field. */
 function captureKeywordsFor(text){
   var out = [];
-  CAPTURE_KW.sel.forEach(function(k){
-    var v = kwKey(k);
-    if (v && out.indexOf(v) < 0) out.push(v);
-  });
+  var seen = {};
+  function add(raw){
+    var v = kwKey(raw);
+    if (!v || out.length >= 10) return;
+    /* v22: one keyword per meaning — a chosen 아이디어 and an auto idea/ideas
+       are the same keyword and are written once. */
+    var g = kwGroupKey(v) || v;
+    if (seen[g]) return;
+    seen[g] = true;
+    out.push(v);
+  }
+  CAPTURE_KW.sel.forEach(add);
   /* v21: the everyday concept keyword(s) found in the text follow the chosen
      pills (바나나 → 음식), so thoughts sharing a topic link and group. */
-  extractConceptIds(text).forEach(function(id){
-    var v = kwKey(conceptLabelOf(id));
-    if (v && out.indexOf(v) < 0 && out.length < 10) out.push(v);
-  });
-  extractKeywords(text, '').forEach(function(k){
-    if (out.indexOf(k) < 0 && out.length < 10) out.push(k);
-  });
+  extractConceptIds(text).forEach(function(id){ add(conceptLabelOf(id)); });
+  extractKeywords(text, '').forEach(add);
+  return out;
+}
+
+/* v22: the keywords the person entered themselves in the capture sheet:
+   the black tags (+ typed, or a concept / suggestion pill tapped) and the
+   #hashtags written in the text. The auto keywords and concept keywords are
+   not here. Used for user-keyword-first grouping (thought.userKeywords). */
+function captureUserKeywordsFor(text){
+  var out = [];
+  var seen = {};
+  function add(raw){
+    var k = kwKey(raw);
+    if (!k) return;
+    var g = kwGroupKey(k) || k;
+    if (seen[g]) return;
+    seen[g] = true;
+    out.push(k);
+  }
+  CAPTURE_KW.sel.forEach(add);
+  explicitTags(text, '').forEach(add);
   return out;
 }
 
@@ -16115,11 +16626,17 @@ function onCaptureInput(){
    case goes away, and spaces, hyphens and underscores all read as the same
    gap, so '#mental-health' still answers to 'Mental Health'. */
 function keywordKey(s){
-  return String(s === null || s === undefined ? '' : s)
+  var k = String(s === null || s === undefined ? '' : s)
     .replace(/^#+/, '')
     .replace(/[\s_-]+/g, ' ')
     .trim()
     .toLowerCase();
+  if (!k) return '';
+  /* v22: a bilingual twin is the same keyword for grouping / sub-groups
+     (ideas and 아이디어 share one key), so an older English keyword still
+     groups with a new Korean one without touching what is stored. */
+  if (typeof KW_BILINGUAL_KEY !== 'undefined' && Object.prototype.hasOwnProperty.call(KW_BILINGUAL_KEY, k)) return KW_BILINGUAL_KEY[k];
+  return k;
 }
 
 function sameKeyword(kw, cat){
@@ -16148,15 +16665,17 @@ function updateCapturePreview(){
        category and the thoughts this one matches. */
     var kws = captureKeywordsFor(text);
     var cat = detectCategory(text, kws, '');
-    var draft = { text: text, keywords: kws, category: cat };
+    var uk = captureUserKeywordsFor(text);
+    var draft = { text: text, keywords: kws, category: cat, userKeywords: uk };
     CAPTURE_LINKS.items = matchThoughts(draft, state.thoughts);
     /* A Sorting draft that overlaps an existing Sorting thought would be
        promoted on save, so the badge names the intersection group it is
        about to join instead of Sorting. Switched-off rows are left out of
-       that calculation, exactly as they are on save. */
+       that calculation, exactly as they are on save. v22: a shared user
+       keyword names the group first. */
     var ex = [];
     for (var id in CAPTURE_LINKS.excluded) if (CAPTURE_LINKS.excluded[id]) ex.push(id);
-    var badgeCat = previewFormingCategory({ text: text, keywords: kws, category: cat, excludedLinks: ex }, state.thoughts);
+    var badgeCat = previewFormingCategory({ text: text, keywords: kws, category: cat, userKeywords: uk, excludedLinks: ex }, state.thoughts);
     /* The badge already names the category, so a keyword that only repeats it
        is left out: MENTAL HEALTH has no use for a 'mental health' chip behind
        it. The keywords that say something else keep their chips. */
@@ -16175,11 +16694,14 @@ function saveNewThought(){
   if (!text) return;
   var keywords = captureKeywordsFor(text);
   var category = detectCategory(text, keywords, '');
+  var userKeywords = captureUserKeywordsFor(text);
   var now = Date.now();
   var id = 't-' + now.toString(36) + '-' + Math.floor(Math.random() * 46656).toString(36);
   /* A thought typed here is plain text of its own: the photo-text fields
-     stay empty (thoughts saved earlier from a photo keep theirs untouched). */
-  var draft = { id: id, text: text, category: category, keywords: keywords, createdAt: now, x: 0, y: 0, photoIds: [], fromOcr: false, summary: '' };
+     stay empty (thoughts saved earlier from a photo keep theirs untouched).
+     v22: userKeywords keeps the tags the person entered themselves apart
+     from the auto keywords for user-keyword-first grouping. */
+  var draft = { id: id, text: text, category: category, keywords: keywords, userKeywords: userKeywords, createdAt: now, x: 0, y: 0, photoIds: [], fromOcr: false, summary: '' };
   var existing = state.thoughts.slice();
   var candidates = matchThoughts(draft, existing);
   /* Only the rows still switched on become links. The switched-off ids are
@@ -17046,9 +17568,17 @@ function editLinkRemove(id){
 function onDetailInput(e){
   var target = e && e.target;
   if (!target) return;
+  /* v22: the inline keyword tag grows with what is typed, the same way the
+     capture sheet's tag does. */
+  if (target.id === 'editKwInput'){ sizeEditKwInput(); return; }
   /* The editor's text field gets the same soft sensitive-info caution as the
-     capture field: it follows the text only and never blocks Save. */
-  if (target.id === 'editText'){ checkEditSensitive(String(target.value || '')); return; }
+     capture field: it follows the text only and never blocks Save. v22: the
+     concept pills follow the edit text with the same 160ms pause. */
+  if (target.id === 'editText'){
+    checkEditSensitive(String(target.value || ''));
+    if (!EDIT_CONCEPT.composing) scheduleEditConceptRefresh();
+    return;
+  }
   if (target.id !== 'editLinkSearch') return;
   EDIT_LINKS.query = String(target.value || '');
   var res = (typeof document !== 'undefined' && document.getElementById) ? document.getElementById('editLinkResults') : null;
@@ -17059,6 +17589,241 @@ function onDetailInput(e){
   revealDetailFieldSoon();
 }
 
+/* ---------- edit screen keyword tags (v22, 2026-12-28) ----------
+   Same tag row as the capture sheet (v20/v21) for the thought editor:
+   light + pill, inline input pill that grows with the text and is Korean
+   IME safe (isComposing), black `keyword ×` tags (the saved keywords load
+   as they are), concept pills from the text and the recent / frequent
+   suggestions (already chosen tags are never offered twice). EDIT_KW is the
+   edit session's own list: nothing touches thought.keywords until Save
+   changes, and Cancel restores the saved list untouched. */
+var EDIT_KW = { sel: [], composing: false, forId: null, added: {} };
+var EDIT_CONCEPT = { timer: 0, composing: false, ids: [] };
+
+function resetEditKeywords(t){
+  EDIT_KW.sel = (t && Array.isArray(t.keywords)) ? t.keywords.slice() : [];
+  EDIT_KW.composing = false;
+  EDIT_KW.forId = t ? t.id : null;
+  EDIT_KW.added = {};
+  if (EDIT_CONCEPT.timer){ clearTimeout(EDIT_CONCEPT.timer); EDIT_CONCEPT.timer = 0; }
+  EDIT_CONCEPT.composing = false;
+  EDIT_CONCEPT.ids = [];
+}
+
+function editConceptSuggestions(){
+  var ta = document.getElementById('editText');
+  var ids = extractConceptIds(ta ? ta.value : '');
+  var chosen = {};
+  EDIT_KW.sel.forEach(function(k){ chosen[kwGroupKey(k) || kwKey(k)] = true; });
+  var out = [];
+  ids.forEach(function(id){
+    var label = conceptLabelOf(id);
+    var key = kwKey(label);
+    if (!label || !key || chosen[kwGroupKey(label) || key]) return;
+    out.push({ id: CONCEPT_DICT[id].id, label: label, key: key });
+  });
+  return out;
+}
+
+function scheduleEditConceptRefresh(){
+  if (EDIT_CONCEPT.timer){ clearTimeout(EDIT_CONCEPT.timer); EDIT_CONCEPT.timer = 0; }
+  EDIT_CONCEPT.timer = setTimeout(function(){
+    EDIT_CONCEPT.timer = 0;
+    if (!state || state.editing !== true) return;
+    var ta = document.getElementById('editText');
+    var next = extractConceptIds(ta ? ta.value : '');
+    var prev = EDIT_CONCEPT.ids || [];
+    var same = next.length === prev.length;
+    if (same){ for (var i = 0; i < next.length; i++){ if (next[i] !== prev[i]){ same = false; break; } } }
+    if (!same){
+      EDIT_CONCEPT.ids = next;
+      renderEditKeywords();
+    }
+  }, CAPTURE_CONCEPT_DELAY);
+}
+
+function renderEditKeywords(){
+  var picked = document.getElementById('editKwPicked');
+  if (picked){
+    var html = '';
+    EDIT_KW.sel.forEach(function(k){
+      html += '<span class="cap-kw cap-kw-on" role="listitem" data-kw="' + esc(k) + '" data-kw-key="' + esc(kwKey(k)) + '">' +
+          '<span class="cap-kw-text">' + esc(k) + '</span>' +
+          '<button class="cap-kw-x" type="button" data-edit-kw-remove="' + esc(k) + '" aria-label="' + esc(tr('kwRemoveAria', k)) + '">' + KW_X_SVG + '</button>' +
+        '</span>';
+    });
+    picked.innerHTML = html;
+  }
+  var concepts = editConceptSuggestions();
+  var conceptEl = document.getElementById('editKwConcept');
+  if (conceptEl){
+    conceptEl.innerHTML = concepts.map(function(c){
+      return '<button class="cap-kw cap-kw-sug cap-kw-concept" type="button" data-edit-kw-suggest="' + esc(c.label) + '" data-edit-kw-concept="' + esc(c.id) + '">' + esc(c.label) + '</button>';
+    }).join('');
+    conceptEl.setAttribute('aria-label', tr('kwConceptAria'));
+  }
+  var suggEl = document.getElementById('editKwSuggest');
+  if (suggEl){
+    var conceptKeys = {};
+    concepts.forEach(function(c){ conceptKeys[c.key] = true; });
+    var sugg = keywordSuggestionsFor(EDIT_KW.sel, conceptKeys);
+    suggEl.innerHTML = sugg.map(function(k){
+      return '<button class="cap-kw cap-kw-sug" type="button" data-edit-kw-suggest="' + esc(k) + '">' + esc(k) + '</button>';
+    }).join('');
+  }
+}
+
+function sizeEditKwInput(){
+  var inp = document.getElementById('editKwInput');
+  var span = document.getElementById('editKwMeasure');
+  if (!inp || !span) return 0;
+  var v = String(inp.value || '');
+  span.textContent = v || (inp.placeholder || '');
+  var w = 0;
+  try { w = span.getBoundingClientRect().width || 0; } catch (e) { w = 0; }
+  if (!w) w = span.offsetWidth || 0;
+  var px = Math.ceil(w) + 2;
+  if (px < KW_INPUT_MIN) px = KW_INPUT_MIN;
+  if (px > KW_INPUT_MAX) px = KW_INPUT_MAX;
+  inp.style.width = px + 'px';
+  return px;
+}
+
+function editKeywordInputOpen(){
+  var wrap = document.getElementById('editKwInputWrap');
+  return !!(wrap && !wrap.hidden);
+}
+
+function hideEditKeywordInput(){
+  var wrap = document.getElementById('editKwInputWrap');
+  if (wrap) wrap.hidden = true;
+  EDIT_KW.composing = false;
+}
+
+function closeEditKeywordInput(){
+  var inp = document.getElementById('editKwInput');
+  if (inp) inp.value = '';
+  hideEditKeywordInput();
+}
+
+function focusEditKeywordInput(){
+  var inp = document.getElementById('editKwInput');
+  if (!inp) return;
+  try { inp.focus({ preventScroll: true }); }
+  catch (err){ try { inp.focus(); } catch (err2) {} }
+}
+
+function openEditKeywordInput(){
+  var wrap = document.getElementById('editKwInputWrap');
+  var inp = document.getElementById('editKwInput');
+  if (!wrap || !inp) return;
+  if (!editKeywordInputOpen()){
+    inp.value = '';
+    wrap.hidden = false;
+    EDIT_KW.composing = false;
+    sizeEditKwInput();
+  }
+  focusEditKeywordInput();
+  try {
+    var row = document.getElementById('editKwRow');
+    if (row && row.scrollTo) row.scrollTo({ left: 0, behavior: 'smooth' });
+    else if (row) row.scrollLeft = 0;
+  } catch (err3) {}
+}
+
+function commitEditKeyword(raw){
+  var k = kwClean(raw);
+  if (!k){ closeEditKeywordInput(); return 'empty'; }
+  var key = kwKey(k);
+  var at = -1;
+  for (var i = 0; i < EDIT_KW.sel.length; i++){ if (kwKey(EDIT_KW.sel[i]) === key){ at = i; break; } }
+  closeEditKeywordInput();
+  if (at >= 0){
+    var picked = document.getElementById('editKwPicked');
+    var chips = (picked && picked.children) ? picked.children : [];
+    var node = null;
+    for (var j = 0; j < chips.length; j++){
+      if (chips[j].getAttribute && chips[j].getAttribute('data-kw-key') === key){ node = chips[j]; break; }
+    }
+    if (node && node.classList){
+      node.classList.remove('is-dup');
+      try { void node.offsetWidth; } catch (e) {}
+      node.classList.add('is-dup');
+      setTimeout(function(){ if (node && node.classList) node.classList.remove('is-dup'); }, 520);
+    }
+    return 'dup';
+  }
+  EDIT_KW.sel.unshift(k);
+  /* v22: remembered as a keyword the person entered themselves (grouping) */
+  EDIT_KW.added[key] = true;
+  renderEditKeywords();
+  try { var row = document.getElementById('editKwRow'); if (row) row.scrollLeft = 0; } catch (e2) {}
+  return 'added';
+}
+
+function removeEditKeyword(key){
+  var kk = kwKey(key);
+  var next = [];
+  for (var i = 0; i < EDIT_KW.sel.length; i++){ if (kwKey(EDIT_KW.sel[i]) !== kk) next.push(EDIT_KW.sel[i]); }
+  if (next.length === EDIT_KW.sel.length) return false;
+  EDIT_KW.sel = next;
+  renderEditKeywords();
+  return true;
+}
+
+function addEditKeyword(k){
+  var key = kwKey(k);
+  if (!key) return false;
+  for (var i = 0; i < EDIT_KW.sel.length; i++){ if (kwKey(EDIT_KW.sel[i]) === key) return false; }
+  EDIT_KW.sel.unshift(kwClean(k));
+  EDIT_KW.added[key] = true;
+  renderEditKeywords();
+  try { var row = document.getElementById('editKwRow'); if (row) row.scrollLeft = 0; } catch (e) {}
+  return true;
+}
+
+function onEditKwKeydown(e){
+  var t = e && e.target;
+  if (!t || t.id !== 'editKwInput') return;
+  if (e.key === 'Enter' || e.keyCode === 13){
+    /* Korean IME: the Enter that confirms a composing syllable belongs to the
+       composition (isComposing / keyCode 229), never to the tag. */
+    if (e.isComposing || EDIT_KW.composing || e.keyCode === 229) return;
+    if (e.preventDefault) e.preventDefault();
+    if (e.stopPropagation) e.stopPropagation();
+    commitEditKeyword(t.value);
+    return;
+  }
+  if (e.key === 'Escape' || e.key === 'Esc' || e.keyCode === 27){
+    if (e.preventDefault) e.preventDefault();
+    if (e.stopPropagation) e.stopPropagation();
+    closeEditKeywordInput();
+  }
+}
+
+function onEditKwFocusOut(e){
+  var t = e && e.target;
+  if (!t || t.id !== 'editKwInput') return;
+  if (!editKeywordInputOpen()) return;
+  var v = String(t.value || '').trim();
+  if (v) commitEditKeyword(v);
+  else closeEditKeywordInput();
+}
+
+function onEditFieldCompositionStart(e){
+  var t = e && e.target;
+  if (!t) return;
+  if (t.id === 'editKwInput'){ EDIT_KW.composing = true; return; }
+  if (t.id === 'editText'){ EDIT_CONCEPT.composing = true; }
+}
+
+function onEditFieldCompositionEnd(e){
+  var t = e && e.target;
+  if (!t) return;
+  if (t.id === 'editKwInput'){ EDIT_KW.composing = false; sizeEditKwInput(); return; }
+  if (t.id === 'editText'){ EDIT_CONCEPT.composing = false; scheduleEditConceptRefresh(); }
+}
+
 function detailEditHtml(t){
   return '<div class="detail-inner">' +
     '<div class="d-badge"><span class="badge-dot" style="background:' + categoryColorVar(t.category) + '"></span>' + esc(catLabel(t.category).toUpperCase()) + '</div>' +
@@ -17067,8 +17832,25 @@ function detailEditHtml(t){
       '<textarea id="editText" class="edit-text" rows="4" spellcheck="false">' + esc(t.text) + '</textarea>' +
       '<div id="editSensitiveWarn" class="sensitive-warn" role="status" aria-live="polite"' + (EDIT_SENSITIVE.shown ? '' : ' hidden') + '>' + esc(EDIT_SENSITIVE.shown ? tr('sensitiveWarn') : '') + '</div>' +
       '<div class="sensitive-note">' + esc(tr('sensitiveNote')) + '</div>' +
-      '<label class="micro" for="editKeywords">' + esc(tr('editLabelKeywords')) + '</label>' +
-      '<input id="editKeywords" class="edit-input" type="text" value="' + esc(t.keywords.join(', ')) + '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(tr('editKeywordsPlaceholder')) + '">' +
+      '<div class="micro edit-kw-lab" id="editKwLabel">' + esc(tr('editLabelKeywords')) + '</div>' +
+      /* v22: the keyword tags are the capture sheet's tag row (v20/v21):
+         light + pill → inline growing input → black `keyword ×` pills →
+         concept pills → recent / frequent light suggestions. The saved
+         keywords load as black × pills untouched (edit keyword filter never
+         hides what the thought already carries); × removes one only in this
+         edit session and nothing is written until Save changes. */
+      '<div id="editKwRow" class="cap-kw-row" role="group" aria-label="' + esc(tr('kwRowAria')) + '">' +
+        '<button id="editKwAdd" class="cap-kw cap-kw-add" type="button" aria-label="' + esc(tr('kwAddAria')) + '">' +
+          '<svg class="ic" viewBox="0 0 24 24" stroke-width="2.2" aria-hidden="true"><use href="#i-pl"/></svg>' +
+        '</button>' +
+        '<span id="editKwInputWrap" class="cap-kw cap-kw-input" hidden>' +
+          '<input id="editKwInput" type="text" placeholder="' + esc(tr('kwInputPlaceholder')) + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="' + esc(tr('kwAddAria')) + '">' +
+          '<span id="editKwMeasure" class="cap-kw-measure" aria-hidden="true"></span>' +
+        '</span>' +
+        '<span id="editKwPicked" class="cap-kw-picked" role="list" aria-label="' + esc(tr('kwSelectedAria')) + '"></span>' +
+        '<span id="editKwConcept" class="cap-kw-concept-list" role="group" aria-label="' + esc(tr('kwConceptAria')) + '"></span>' +
+        '<span id="editKwSuggest" class="cap-kw-suggest" role="group" aria-label="' + esc(tr('kwSuggestAria')) + '"></span>' +
+      '</div>' +
       editPhotosHtml(t) +
       '<div class="edit-note">' + esc(tr('editNote', catLabel(t.category))) + '</div>' +
       '<button class="btn-primary" type="button" data-action="save-edit">' + esc(tr('saveChanges')) + '</button>' +
@@ -17107,6 +17889,7 @@ function renderDetail(){
   var nb = g.adj[t.id] || [];
   el.detailScroll.innerHTML = state.editing ? detailEditHtml(t) : detailReadHtml(t, nb);
   if (state.editing){
+    renderEditKeywords();
     renderEditSensitiveWarn();
     nextFrame(function(){
       var ta = document.getElementById('editText');
@@ -17131,6 +17914,7 @@ function openDetail(id){
   state.detailId = id;
   state.editing = false;
   resetEditPhotos(null);
+  resetEditKeywords(null);
   hideDeleteLayerNow();
   mmFlowSync();
   /* The DOM swap happens while the card is still parked off the right edge, so
@@ -17225,6 +18009,7 @@ function closeDetail(){
   mmFlowSync();
   resetEditLinks(null);
   resetEditPhotos(null);
+  resetEditKeywords(null);
   resetEditSensitive();
   closePhotoLightbox();
   hideDeleteLayerNow();
@@ -17243,16 +18028,21 @@ function startEdit(){
      so the editor opens on the truth rather than on the last edit's leftovers. */
   resetEditLinks(t);
   resetEditPhotos(t);
+  /* v22: every saved keyword opens as a black × tag exactly as stored (a
+     word the new filter would hide is kept and only the person's own ×
+     takes it out); Cancel restores this same list. */
+  resetEditKeywords(t);
   resetEditSensitive();
   renderDetail();
 }
 
 function cancelEdit(){
   state.editing = false;
-  /* Cancel is a real cancel: the pending links and pending photos go with the
-     page, and nothing of them reaches the thought or the backend. */
+  /* Cancel is a real cancel: the pending links, photos and keyword tags go
+     with the page, and nothing of them reaches the thought or the backend. */
   resetEditLinks(null);
   resetEditPhotos(null);
+  resetEditKeywords(null);
   resetEditSensitive();
   hideDeleteLayerNow();
   renderDetail();
@@ -17262,11 +18052,31 @@ function saveEdit(){
   var t = getCurrentThought();
   if (!t) return;
   var textEl = document.getElementById('editText');
-  var kwEl = document.getElementById('editKeywords');
   var text = String(textEl ? textEl.value : '').trim();
   if (!text) return;
-  var kw = parseKeywordInput(kwEl ? kwEl.value : '');
+  /* v22: the black tags are the keyword list (stored lowercase, as every
+     keyword in the app); an empty list falls back to auto-extraction like
+     the empty comma field did before. */
+  var kw = [];
+  EDIT_KW.sel.forEach(function(k){
+    var v = kwKey(k);
+    if (v && kw.indexOf(v) < 0 && kw.length < 12) kw.push(v);
+  });
   if (!kw.length) kw = extractKeywords(text, '');
+  /* v22: the user-entered keywords are the previous ones still kept plus the
+     tags added in this edit session; a removed tag leaves the list. */
+  var prevUser = {};
+  (Array.isArray(t.userKeywords) ? t.userKeywords : []).forEach(function(k){ var v = kwKey(k); if (v) prevUser[v] = true; });
+  var userKeywords = [];
+  var seenUser = {};
+  kw.forEach(function(k){
+    var v = kwKey(k);
+    if (!v || !(prevUser[v] || EDIT_KW.added[v])) return;
+    var g = kwGroupKey(v) || v;
+    if (seenUser[g]) return;
+    seenUser[g] = true;
+    userKeywords.push(v);
+  });
   /* The two sides of the editor's connection list. Only what the person
      actually changed is written: a link picked by hand joins manualLinks (and
      leaves excludedLinks, in case it had been switched off before), and a link
@@ -17298,13 +18108,14 @@ function saveEdit(){
   /* A photo-text thought's summary follows its edited body: recalculated on
      every save (and left empty when the text is now one short sentence). */
   var fromOcr = !!t.fromOcr;
-  var updated = normalizeThought({ id: t.id, text: text, category: t.category, keywords: kw, excludedLinks: excluded, manualLinks: manual, photoIds: finalPhotoIds, fromOcr: fromOcr, summary: fromOcr ? extractSummary(text) : '', autoGroup: t.autoGroup, createdAt: t.createdAt, x: t.x, y: t.y });
+  var updated = normalizeThought({ id: t.id, text: text, category: t.category, keywords: kw, userKeywords: userKeywords, userGroup: t.userGroup, excludedLinks: excluded, manualLinks: manual, photoIds: finalPhotoIds, fromOcr: fromOcr, summary: fromOcr ? extractSummary(text) : '', autoGroup: t.autoGroup, createdAt: t.createdAt, x: t.x, y: t.y });
   saveThought(updated);
   state.thoughts = loadThoughts();
   if (removedPhotoIds.length) cleanupUnreferencedPhotos(removedPhotoIds);
   state.editing = false;
   resetEditLinks(null);
   resetEditPhotos(null);
+  resetEditKeywords(null);
   resetEditSensitive();
   hideDeleteLayerNow();
   renderAll();
@@ -17336,6 +18147,7 @@ function confirmDelete(){
   if (doomed) trashThought(doomed);
   state.editing = false;
   resetEditLinks(null);
+  resetEditKeywords(null);
   hideDeleteLayerNow();
   state.detailId = null;
   unpushDetail();
@@ -17364,10 +18176,17 @@ function onDetailClick(e){
   }
   if (state.editing){
     /* The only things a tap acts on in the editor are its own controls: the
-       photo tray (× removes a staged photo, + Add opens the file picker) and
-       the connection list (a result connects, a row's × disconnects).
-       Everywhere else in the list nothing happens, so the page the person is
-       editing never slides away under their finger. */
+       keyword tag row (v22: + opens the inline tag, × removes a tag, a light
+       pill adds one), the photo tray (× removes a staged photo, + Add opens
+       the file picker) and the connection list (a result connects, a row's ×
+       disconnects). Everywhere else in the list nothing happens, so the page
+       the person is editing never slides away under their finger. */
+    if (target.closest('#editKwAdd')){ openEditKeywordInput(); return; }
+    if (target.closest('#editKwInputWrap')){ focusEditKeywordInput(); return; }
+    var kwRem = target.closest('[data-edit-kw-remove]');
+    if (kwRem){ removeEditKeyword(kwRem.getAttribute('data-edit-kw-remove')); return; }
+    var kwSug = target.closest('[data-edit-kw-suggest]');
+    if (kwSug){ addEditKeyword(kwSug.getAttribute('data-edit-kw-suggest')); return; }
     var rmPhoto = target.closest('[data-edit-photo-remove]');
     if (rmPhoto){ editPhotoRemove(rmPhoto.getAttribute('data-edit-photo-remove')); return; }
     if (target.closest('#editPhotoAdd')){
@@ -18792,6 +19611,8 @@ function importRestoreBackup(){
         text: text,
         category: row.category,
         keywords: Array.isArray(row.keywords) ? row.keywords.slice() : [],
+        userKeywords: Array.isArray(row.userKeywords) ? row.userKeywords.slice() : [],
+        userGroup: !!row.userGroup,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
         excludedLinks: Array.isArray(row.excludedLinks) ? row.excludedLinks.slice() : [],
@@ -20549,6 +21370,11 @@ function bindEvents(){
   el.detailView.addEventListener('click', onDetailClick);
   el.detailView.addEventListener('input', onDetailInput);
   el.detailView.addEventListener('change', onDetailChange);
+  /* v22: edit-screen keyword tag (Korean IME safe) + concept refresh */
+  el.detailView.addEventListener('keydown', onEditKwKeydown);
+  el.detailView.addEventListener('focusout', onEditKwFocusOut);
+  el.detailView.addEventListener('compositionstart', onEditFieldCompositionStart);
+  el.detailView.addEventListener('compositionend', onEditFieldCompositionEnd);
   if (el.photoLightbox && el.photoLightbox.addEventListener){
     el.photoLightbox.addEventListener('click', onPhotoLightboxClick);
   }
