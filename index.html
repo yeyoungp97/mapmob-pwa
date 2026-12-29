@@ -5650,7 +5650,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   .ob-kpill{
     position: absolute;
     /* v33: above the insight card (z 3) so the one pill that rests on the
-       card's top-right border (일정 / Plans) sits on top of it. */
+       card's top-right border (산책 / Walks) sits on top of it. */
     z-index: 4;
     display: inline-flex;
     align-items: center;
@@ -5681,26 +5681,35 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     border-radius: 50%;
     background: var(--dc);
   }
-  /* v35 scatter (IMG_6873): slide 2's example is now a trip theme (여행 /
-     Travel) and the five pills sit where the five red ovals were drawn —
-       소품샵 / Shops   top-left, lowered between the old 자율신경계 / 컨디션
-                        spots (left 26, top 38, -4.5deg)
-       카페 / Cafés     top-centre, in the empty middle (left 134, top 30, 2.8deg)
-       여행 / Travel    bottom-left, just above the card's ◉ icon
-                        (left 62, top 94, -2.2deg)
-       산책 / Walks     right-middle, between 카페 and 일정 (left 178, top 71,
-                        3.5deg) — lifted 7px from the oval centre so its tilted
-                        bottom edge stays clear of the 일정 pill on KO and EN
-       일정 / Plans     bottom-right, resting on the card's top-right border
-                        (left 230, top 111, -3deg; ~10px over the card edge,
-                        clears the pencil / title / thought / meta).
-     Every pill keeps #FFFFFF, opacity 1, its own angle, no pill-pill overlap
-     and stays inside the 338x270 stage on KO and EN. */
-  .ob-kp-shops{ left: 26px; top: 38px; --rot: -4.5deg; }
-  .ob-kp-cafe{ left: 134px; top: 30px; --rot: 2.8deg; }
-  .ob-kp-travel{ left: 62px; top: 94px; --rot: -2.2deg; }
-  .ob-kp-walks{ left: 178px; top: 71px; --rot: 3.5deg; }
-  .ob-kp-plans{ left: 230px; top: 111px; --rot: -3deg; }
+  /* v36 arch (crown): the five pills sit in two tiers whose weight
+     settles on the stage centre line (x 169 = the insight card's centre) —
+       top row (2)     여행 / Travel    left 94,    top 46,    -2.4deg
+                       카페 / Cafés     left 179,   top 46,    +2.4deg
+       → the pair straddles x 169 with an 18.9px gap and its inner ends
+         lifted (∧) like the crown's crest; top edge at y 44.7.
+       bottom row (3)  우연 / Chance    left 22,    top 96,    -2.8deg
+                       여유 / Leisure   left 136.5, top 93,    +0.8deg
+                       산책 / Walks     left 251,   top 108.8, +2.8deg
+       → three equal thirds (centres 54.4 / 168.9 / 283.4, margins 21px
+         both sides in KO), the centre raised 3px for a gentle arc so the
+         right pill 산책 / Walks rests 7.95px over the card's top-right
+         border (z 4, clears its icon / title / pencil / thought / meta).
+     Every pill stays 34px tall, #FFFFFF, opacity 1, inside the 338x270
+     stage, no pill-pill overlap, every tilt inside ±3.2deg.
+     English labels are wider (Travel 79, Cafés 77, Chance 89, Leisure 88,
+     Walks 79 vs 65px in KO), so the lang="en" lefts re-centre the same
+     arch on x 169 (top gap 18.5, bottom centres 60.4 / 169 / 282.3,
+     산책 / Walks overlapping 8.3px, all inside the stage). */
+  .ob-kp-travel{ left: 94px; top: 46px; --rot: -2.4deg; }
+  .ob-kp-cafe{ left: 179px; top: 46px; --rot: 2.4deg; }
+  .ob-kp-chance{ left: 22px; top: 96px; --rot: -2.8deg; }
+  .ob-kp-leisure{ left: 136.5px; top: 93px; --rot: 0.8deg; }
+  .ob-kp-walks{ left: 251px; top: 108.8px; --rot: 2.8deg; }
+  html[lang="en"] .ob-kp-travel{ left: 81px; }
+  html[lang="en"] .ob-kp-cafe{ left: 180px; }
+  html[lang="en"] .ob-kp-chance{ left: 16px; }
+  html[lang="en"] .ob-kp-leisure{ left: 125px; }
+  html[lang="en"] .ob-kp-walks{ left: 243px; }
   .ob-ins-card{
     position: absolute;
     left: 50%;
@@ -7028,11 +7037,16 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
        cover) in place of the dusk-running SVG; slide 3's cloud icon +
        title header row is centred (justify-content: center).
        v35 (2026-12-30): slide 2's example is a trip theme (IMG_6873) —
-       pills 소품샵·카페·여행·산책·일정 / Shops·Cafés·Travel·Walks·Plans at
-       the five red ovals, insight title 여행 / Travel, meta
+       five trip-theme pills at the five red ovals (keywords replaced in
+       v36), insight title 여행 / Travel, meta
        생각 5개 · 연결 8개 / 5 thoughts · 8 links, body a real wrap-up
        insight sentence on two explicit lines (white-space: pre-line) in
-       the full card content width so the card keeps its v34 height. -->
+       the full card content width so the card keeps its v34 height.
+       v36 (2026-12-30): slide 2's pills become 여행·카페·우연·여유·산책 /
+       Travel·Cafés·Chance·Leisure·Walks (1 group name + 3 body
+       words + 1 related word) and sit in a designed two-tier arch around
+       the centre line — 2 on top (∧ crest), 3 below in equal thirds, the
+       right one 산책 / Walks resting ~8px over the card's top-right border. -->
   <div id="onboardingOverlay" role="dialog" aria-modal="true" aria-label="How MapMob works" aria-hidden="true" hidden>
     <div class="ob-top">
       <button class="ob-skip" id="obSkip" type="button">Skip</button>
@@ -7074,11 +7088,11 @@ group it easily with tags or #.</p>
           <div class="ob-body">
             <div class="ob-art" id="obArt2" aria-hidden="true">
               <div class="ob-fit">
-                <span class="ob-kpill ob-kp-shops" style="--dc: var(--c0)"><span class="ob-kdot"></span><span id="obPillShops">Shops</span></span>
-                <span class="ob-kpill ob-kp-cafe" style="--dc: var(--c5)"><span class="ob-kdot"></span><span id="obPillCafe">Cafés</span></span>
                 <span class="ob-kpill ob-kp-travel" style="--dc: var(--c3)"><span class="ob-kdot"></span><span id="obPillTravel">Travel</span></span>
-                <span class="ob-kpill ob-kp-walks" style="--dc: var(--c4)"><span class="ob-kdot"></span><span id="obPillWalks">Walks</span></span>
-                <span class="ob-kpill ob-kp-plans" style="--dc: var(--c2)"><span class="ob-kdot"></span><span id="obPillPlans">Plans</span></span>
+                <span class="ob-kpill ob-kp-cafe" style="--dc: var(--c5)"><span class="ob-kdot"></span><span id="obPillCafe">Cafés</span></span>
+                <span class="ob-kpill ob-kp-chance" style="--dc: var(--c0)"><span class="ob-kdot"></span><span id="obPillChance">Chance</span></span>
+                <span class="ob-kpill ob-kp-leisure" style="--dc: var(--c2)"><span class="ob-kdot"></span><span id="obPillLeisure">Leisure</span></span>
+                <span class="ob-kpill ob-kp-walks" style="--dc: var(--c1)"><span class="ob-kdot"></span><span id="obPillWalks">Walks</span></span>
                 <div class="ob-ins-card">
                   <div class="ob-ins-head">
                     <span class="ob-ins-ico" style="--cc: var(--c3)"><i></i></span>
@@ -11423,11 +11437,11 @@ var I18N = {
     obArtKw2: 'Running',
     obArtMemo: '20-min run after work, done',
     obArtHash: '#health',
-    obPillShops: 'Shops',
-    obPillCafe: 'Cafés',
     obPillTravel: 'Travel',
+    obPillCafe: 'Cafés',
+    obPillChance: 'Chance',
+    obPillLeisure: 'Leisure',
     obPillWalks: 'Walks',
-    obPillPlans: 'Plans',
     obInsTitle: 'Travel',
     obInsThought: 'The best cafés linger when found by chance —\nleave room for an unhurried trip.',
     obInsMeta: '5 thoughts · 8 links',
@@ -11723,6 +11737,8 @@ var I18N = {
     obTitle1: '생각도 키워드도 가볍게',
     /* v33: 1장 줄바꿈(IMG_6871) · 2장 문구·줄바꿈(IMG_6872) · 3장 문구(IMG_6870). */
     /* v35: 2장 예시를 여행 주제로 교체(IMG_6873) — 제목·본문·메타·알약 5개. */
+    /* v36: 2장 알약을 여행(그룹명)·카페·우연·여유(본문 단어)·산책(관련 단어)으로
+       교체(그룹명 1·본문 단어 3·관련 단어 1)하고 2단 아치 배치로 정돈. */
     obDesc1: '생각을 바로 입력하고,\n태그나 #으로 쉽게 그룹을 만들어요.',
     obTitle2: '자동 분류와 인사이트',
     obDesc2: '본문 속 단어를 키워드로 묶어요.\n내용들을 종합해서 인사이트로 정리해 줘요.',
@@ -11734,11 +11750,11 @@ var I18N = {
     obArtKw2: '러닝',
     obArtMemo: '퇴근 후 러닝 20분, 오늘도 완주',
     obArtHash: '#건강',
-    obPillShops: '소품샵',
-    obPillCafe: '카페',
     obPillTravel: '여행',
+    obPillCafe: '카페',
+    obPillChance: '우연',
+    obPillLeisure: '여유',
     obPillWalks: '산책',
-    obPillPlans: '일정',
     obInsTitle: '여행',
     obInsThought: '좋은 카페는 우연히 만날 때 더 오래 남으니\n여유로운 여행을 추천해요.',
     obInsMeta: '생각 5개 · 연결 8개',
@@ -12212,11 +12228,11 @@ var STATIC_I18N = [
   { sel: '#obArtKw2', key: 'obArtKw2' },
   { sel: '#obArtMemo', key: 'obArtMemo' },
   { sel: '#obArtHash', key: 'obArtHash' },
-  { sel: '#obPillShops', key: 'obPillShops' },
-  { sel: '#obPillCafe', key: 'obPillCafe' },
   { sel: '#obPillTravel', key: 'obPillTravel' },
+  { sel: '#obPillCafe', key: 'obPillCafe' },
+  { sel: '#obPillChance', key: 'obPillChance' },
+  { sel: '#obPillLeisure', key: 'obPillLeisure' },
   { sel: '#obPillWalks', key: 'obPillWalks' },
-  { sel: '#obPillPlans', key: 'obPillPlans' },
   { sel: '#obInsTitle', key: 'obInsTitle' },
   { sel: '#obInsThought', key: 'obInsThought' },
   { sel: '#obInsMeta', key: 'obInsMeta' },
