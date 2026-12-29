@@ -13569,12 +13569,15 @@ function insightRenameEditing(){
   return !!(INSIGHT.edit && INSIGHT.cat && INSIGHT.edit.key === INSIGHT.cat);
 }
 
-/* Put the inline field's helper / error line up with the edit state. */
+/* Put the inline field's error line up with the edit state. v31: the resting
+   "leave blank to reset" helper line is gone — the line (and its text) only
+   exists while a duplicate name is refused. */
 function applyInsightRenameHint(){
   if (!el.insightRenameHint) return;
   var err = !!(INSIGHT.edit && INSIGHT.edit.err);
-  el.insightRenameHint.textContent = err ? t('renameDup') : t('renameHint');
+  el.insightRenameHint.textContent = err ? t('renameDup') : '';
   if (el.insightRenameHint.classList) el.insightRenameHint.classList.toggle('is-err', err);
+  el.insightRenameHint.hidden = !err;
 }
 
 /* Reflect INSIGHT.edit on the card: title vs. inline field, pencil shown only
@@ -13587,12 +13590,13 @@ function applyInsightRenameUI(){
   el.insightTitle.hidden = editing;
   el.insightRename.hidden = !canRename || editing;
   el.insightRenameBox.hidden = !editing;
-  if (el.insightRenameHint) el.insightRenameHint.hidden = !editing;
+  /* v31: #insightRenameHint has no resting helper line; applyInsightRenameHint()
+     below keeps it hidden unless a duplicate-name error is up. */
   if (el.insightRenameSave) el.insightRenameSave.textContent = t('renameSave');
   if (el.insightRenameCancel) el.insightRenameCancel.textContent = t('renameCancel');
   if (el.insightRenameInput) el.insightRenameInput.setAttribute('aria-label', t('renameGroup'));
   el.insightRename.setAttribute('aria-label', t('renameGroup'));
-  if (editing) applyInsightRenameHint();
+  applyInsightRenameHint();
 }
 
 /* v27: follow the phone keyboard. The old version translated #insightClip by
