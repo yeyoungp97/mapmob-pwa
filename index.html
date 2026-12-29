@@ -2717,6 +2717,14 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   .sync-acct-dot{ flex: none; width: 8px; height: 8px; border-radius: 50%; background: #2FA36B; }
   .sync-acct-name{ min-width: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
   .sync-meta{ display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
+  /* v31: the signed-in state line sits under the title as the card's subtitle
+     (#syncSub) — the old meta row is folded away with no leftover gap, and the
+     subtitle takes the state colours. 'ok' shows the muted recent time. */
+  .sync-meta[hidden]{ display: none !important; }
+  .sync-card .ms-sub[data-state="syncing"]{ color: var(--ink-2); font-weight: 600; }
+  .sync-card .ms-sub[data-state="error"]{ color: var(--danger); font-weight: 600; }
+  .sync-card .ms-sub[data-state="waiting"]{ color: var(--warn); font-weight: 600; }
+  .sync-card .ms-sub[data-state="ok"]{ font-variant-numeric: tabular-nums; }
   .sync-status{ font-size: 13px; font-weight: 600; letter-spacing: -.005em; line-height: 1.4; color: var(--ink-2); }
   .sync-status[data-state="ok"]{ color: #2FA36B; }
   .sync-status[data-state="error"]{ color: var(--danger); }
@@ -5879,7 +5887,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
               <svg class="ic icj" viewBox="0 0 24 24" stroke-width="1.7"><path d="M7.4 18.4a4.4 4.4 0 0 1-.6-8.76 6 6 0 0 1 11.6 1.46 3.8 3.8 0 0 1-.9 7.5"/><path d="M12 11.4v7"/><path d="M9.3 15.5l2.7 2.7 2.7-2.7"/></svg>
             </span>
             <span class="ms-main">
-              <span class="ms-label" id="syncTitle">Cloud Sync</span>
+              <span class="ms-label" id="syncTitle">Auto cloud sync</span>
               <span class="ms-sub" id="syncSub">Optional · works without signing in</span>
             </span>
           </div>
@@ -5902,7 +5910,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
               <span class="sync-acct-dot" aria-hidden="true"></span>
               <span class="sync-acct-name" id="syncAccount"></span>
             </div>
-            <div class="sync-meta" id="syncStatusLine" aria-live="polite">
+            <!-- v31: the sync state moves into the subtitle under the title
+                 (#syncSub, renderSyncUI), so this old meta row stays folded away. -->
+            <div class="sync-meta" id="syncStatusLine" aria-live="polite" hidden>
               <span class="sync-status" id="syncStatus" data-state="never">Not synced yet</span>
               <span class="sync-time" id="syncLast"></span>
             </div>
@@ -10869,9 +10879,8 @@ var I18N = {
     settingsDeleteSubEmpty: 'No thoughts to delete',
     settingsDeleteSub: function(n){ return 'Move all ' + n + ' thought' + (n === 1 ? '' : 's') + ' to Trash'; },
     /* cloud sync (optional Google / Kakao sign-in, 2026-12-27) */
-    syncTitle: 'Cloud Sync',
+    syncTitle: 'Auto cloud sync',
     syncSubOut: 'Thoughts written while logged out are not synced automatically.',
-    syncSubIn: 'Synced with your account',
     syncLead: "Sign in and your thoughts and photos are restored automatically even if you delete the app. Without signing in, they won't sync, but stay saved on this device as before.",
     syncGoogle: 'Continue with Google',
     syncKakao: 'Continue with Kakao',
@@ -10887,7 +10896,7 @@ var I18N = {
     syncStatusWaiting: 'Waiting for network',
     syncStatusError: 'Could not sync · will retry',
     syncStatusNever: 'Not synced yet',
-    syncLast: function(time){ return 'Last synced ' + time; },
+    syncLast: function(time){ return 'Last ' + time; },
     syncNow: 'Sync now',
     syncSignOut: 'Sign out',
     syncAccountKakao: 'Kakao account',
@@ -11164,9 +11173,8 @@ var I18N = {
     settingsDeleteSubEmpty: '삭제할 생각이 없어요',
     settingsDeleteSub: function(n){ return '생각 ' + n + '개를 모두 휴지통으로 옮겨요'; },
     /* 클라우드 동기화 (선택 로그인, 2026-12-27) */
-    syncTitle: '클라우드 동기화',
+    syncTitle: '클라우드 자동 동기화',
     syncSubOut: '로그아웃 상태에서 작성된 생각은 자동 연동되지 않아요.',
-    syncSubIn: '계정과 자동으로 동기화돼요',
     syncLead: '로그인하면 앱을 지워도 글과 사진이 자동 복원돼요. 로그인하지 않으면 연동되진 않지만 지금처럼 기기에 저장해서 쓸 수 있어요.',
     syncGoogle: 'Google로 계속하기',
     syncKakao: '카카오로 계속하기',
@@ -11182,7 +11190,7 @@ var I18N = {
     syncStatusWaiting: '오프라인 대기',
     syncStatusError: '동기화 못 함 · 다시 시도할게요',
     syncStatusNever: '아직 동기화 전',
-    syncLast: function(time){ return '마지막 동기화 ' + time; },
+    syncLast: function(time){ return '최근 ' + time; },
     syncNow: '지금 동기화',
     syncSignOut: '로그아웃',
     syncAccountKakao: '카카오 계정',

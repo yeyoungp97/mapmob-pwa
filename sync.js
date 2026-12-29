@@ -1506,7 +1506,6 @@
       msgModel = null;
       if (outBox) outBox.hidden = true;
       if (inBox) inBox.hidden = false;
-      if (sub) sub.textContent = T('syncSubIn');
       setText('syncAccount', accountLabel(s));
       var st = loadSync();
       var ds = displayStatus(st);
@@ -1516,10 +1515,23 @@
         statusEl.textContent = T(statusKey);
         statusEl.setAttribute('data-state', ds);
       }
+      var timeText = (st && st.lastSyncAt) ? T('syncLast', formatSyncTime(st.lastSyncAt)) : '';
       var timeEl = $('syncLast');
-      if (timeEl){
-        if (st && st.lastSyncAt) timeEl.textContent = T('syncLast', formatSyncTime(st.lastSyncAt));
-        else timeEl.textContent = '';
+      if (timeEl) timeEl.textContent = timeText;
+      /* v31 (IMG_6869): the sync state lives right under the title, in the
+         subtitle slot. Only a finished sync writes the recent time
+         ('최근 12월 29일 오후 10:57' / 'Last Dec 29, 10:57 PM'); any other state
+         (동기화 중…, 오프라인 대기, 동기화 못 함 …, 아직 동기화 전) keeps its own
+         words in the same slot with data-state colouring, so no state is lost.
+         The old meta row under the account box is folded away (no gap): the
+         signed-in card is title+sub / account / Sync now + Sign out. */
+      if (sub){
+        sub.textContent = (ds === 'ok' && timeText) ? timeText : T(statusKey);
+        sub.hidden = false;
+        if (sub.setAttribute){
+          sub.setAttribute('data-state', ds);
+          sub.setAttribute('aria-live', 'polite');
+        }
       }
       var nowBtn = $('syncNowBtn');
       if (nowBtn) nowBtn.disabled = (status === 'syncing');
@@ -1527,11 +1539,18 @@
       setText('syncOutLabel', T('syncSignOut'));
       setText('syncNowAria', T('syncNow'));
       var statusRegion = $('syncStatusLine');
-      if (statusRegion) statusRegion.setAttribute('aria-live', 'polite');
+      if (statusRegion) statusRegion.hidden = true;
     } else {
       if (outBox) outBox.hidden = false;
       if (inBox) inBox.hidden = true;
-      if (sub) sub.textContent = T('syncSubOut');
+      if (sub){
+        sub.textContent = T('syncSubOut');
+        sub.hidden = false;
+        if (sub.removeAttribute){
+          sub.removeAttribute('data-state');
+          sub.removeAttribute('aria-live');
+        }
+      }
       setText('syncLead', T('syncLead'));
       setText('syncGoogleLabel', T('syncGoogle'));
       setText('syncKakaoLabel', T('syncKakao'));
