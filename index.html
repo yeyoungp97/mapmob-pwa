@@ -1214,26 +1214,42 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      the way into the thought (drawn 9.19px tall, 11.19px wide, 1.2px line). */
   .is-chev svg{ width: 16px; height: 16px; display: block; }
   .is-item:active{ background: var(--surface-2); }
-  /* One quiet feedback line at the foot of the expanded insight list: muted
-     ink, centred under the rows, only reachable while the list is open. */
-  .is-fb{
+  /* v28: the group's own add button closes the expanded list — right under
+     the last thought row, in the same 31px text column as the dots above.
+     A quiet full-width pill: 44px tall for a comfortable touch, --surface-2
+     fill with a hairline border, --ink-2 label and --ink while pressed, on
+     the paper and the dark card alike. Only reachable while the list is
+     open (it lives inside the list wrapper). */
+  .is-add{
     display: flex;
-    justify-content: center;
-    padding: 2px 0 calc(env(safe-area-inset-bottom, 0px) + 14px);
-  }
-  .is-fb-link{
-    display: inline-flex;
     align-items: center;
-    min-height: 36px;
-    padding: 6px 14px;
+    justify-content: center;
+    gap: 7px;
+    width: auto;
+    min-height: 44px;
+    margin: 0 0 calc(env(safe-area-inset-bottom, 0px) + 12px) 31px;
+    padding: 0 14px;
+    border: 1px solid var(--line-strong);
     border-radius: 999px;
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: .02em;
-    color: var(--ink-3);
-    text-decoration: none;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background .15s ease, color .15s ease;
   }
-  .is-fb-link:active{ background: var(--surface-2); color: var(--ink-2); }
+  .is-add svg{ flex: none; width: 14px; height: 14px; display: block; }
+  .is-add:active{ background: var(--surface-3); color: var(--ink); }
+  @media (hover: hover){
+    .is-add:hover{ background: var(--surface-3); }
+  }
+  .is-add[hidden]{ display: none !important; }
 
   /* ---------- All Thoughts sheet (the ring centre's list) ---------- */
   /* The layer covers the whole screen but only takes touches while it is
@@ -4259,6 +4275,54 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     #captureKwRow .cap-kw:not(.cap-kw-on):not(.cap-kw-input), #editKwRow .cap-kw:not(.cap-kw-on):not(.cap-kw-input){ background: var(--surface-2); }
     #captureKwRow .cap-kw-input, #editKwRow .cap-kw-input{ background: var(--surface); }
   }
+  /* v28: the group hint chip under the keyword row (a built-in category or an
+     auto-formed group chosen from an insight card's add button). Same pill
+     family as the keyword row, one quiet step down: dot in the group's own
+     colour, the group's display name, and a × that drops the hint. */
+  .cap-target-row{
+    display: flex;
+    flex: none;
+    min-width: 0;
+    margin: -6px 0 12px;
+  }
+  .cap-target-row[hidden]{ display: none !important; }
+  .cap-target{
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+    height: 32px;
+    padding: 0 4px 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .cap-target-dot{ flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+  .cap-target-lab{ min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .cap-target-x{
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    opacity: .72;
+    cursor: pointer;
+  }
+  .cap-target-x svg{ width: 11px; height: 11px; display: block; }
+  .cap-target-x:active{ opacity: 1; transform: scale(.92); }
 
 
   .edit-photos-lab{ margin: 4px 2px 0; }
@@ -5699,13 +5763,13 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
           <div class="is-list-wrap" id="insightListWrap">
             <div class="micro is-list-lab" id="insightListLab"></div>
             <div class="is-list" id="insightList"></div>
-            <!-- Tally feedback: one quiet line under the expanded list (the
-                 drawer's own Send feedback stays where it was). -->
-            <div class="is-fb" id="insightFeedbackRow">
-              <a class="is-fb-link" id="insightFeedback" href="https://tally.so/r/M15EQ8" target="_blank" rel="noopener">
-                <span class="is-fb-label">Share feedback</span>
-              </a>
-            </div>
+            <!-- v28: "+ Add thought to this group" — the last thing under the
+                 last thought of the expanded list. It opens the capture sheet
+                 aimed at this group (Ring and Map cards share this markup). -->
+            <button class="is-add" id="insightAddThought" type="button">
+              <svg class="ic" viewBox="0 0 24 24" stroke-width="2.2" aria-hidden="true"><use href="#i-pl"/></svg>
+              <span class="is-add-label">Add thought to this group</span>
+            </button>
           </div>
         </div>
       </section>
@@ -6467,6 +6531,17 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
         <span id="captureKwConcept" class="cap-kw-concept-list" role="group" aria-label="Suggested concept keywords"></span>
         <span id="captureKwSuggest" class="cap-kw-suggest" role="group" aria-label="Recent and frequent keywords"></span>
       </div>
+      <!-- v28: opened from an insight card's add button for a group that has
+           no user keyword tag to prefill (a built-in category or an
+           auto-formed group): this quiet chip names the group the thought
+           will join. × drops the hint for this capture only. -->
+      <div id="captureTargetRow" class="cap-target-row" role="group" aria-label="Group this thought will join" hidden>
+        <span class="cap-target" id="captureTarget">
+          <span class="cap-target-dot" id="captureTargetDot" aria-hidden="true"></span>
+          <span class="cap-target-lab" id="captureTargetLab"></span>
+          <button class="cap-target-x" id="captureTargetX" type="button" aria-label="Remove group suggestion"><svg class="ic" viewBox="0 0 24 24" stroke-width="2.4" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </span>
+      </div>
       <!-- ② The thought itself (v21: thought first, photos right below it) -->
       <textarea id="captureText" rows="4" placeholder="Write a thought, a memory, or a link!" spellcheck="false"></textarea>
       <!-- ③ Photos (v21: below the thought field): no limit on how many a thought may carry. A picked photo is
@@ -6900,6 +6975,7 @@ function kwPrefersKorean(text){
 function kwKeywordRep(tok, preferKo){
   var w = String(tok === null || tok === undefined ? '' : tok).toLowerCase().trim();
   if (!w) return '';
+  if (KW_YEAR_RE.test(w)) return w;
   var g = KW_BILINGUAL_GROUP[w];
   if (g){
     if (preferKo) return g.hasKo[w] ? w : g.ko;
@@ -7791,8 +7867,16 @@ function seedIfNeeded(){
 }
 
 /* ---------- text understanding ---------- */
+/* v28 (steering): a year written as digits + 년 — exactly 2 digits (27년) or
+   exactly 4 digits (2027년). Built without lookbehind so older iOS Safari
+   accepts it; keywordTokens() only pushes a year token from a whole digit run
+   of length 2 or 4, so 1년 / 123년 / 12345년 never reach here. */
+var KW_YEAR_RE = /^(?:[0-9]{2}|[0-9]{4})년$/;
 function stripKo(word){
   var w = word;
+  /* v28: a year token is already its own keyword — never trimmed (년) or by a
+     particle after it. */
+  if (KW_YEAR_RE.test(w)) return w;
   for (var pass = 0; pass < 2; pass++){
     var changed = false;
     for (var i = 0; i < KO_SUFFIX.length; i++){
@@ -7862,11 +7946,40 @@ function explicitTags(text, tagInput){
    matching, which also read Korean word endings. */
 function keywordTokens(text){
   var out = [];
-  var re = /[A-Za-z][A-Za-z']*|[\uAC00-\uD7A3]+/g;
+  var re = /[A-Za-z][A-Za-z']*|[\uAC00-\uD7A3]+|\d+년/g;
   var src = String(text || '');
   var m;
   while ((m = re.exec(src)) !== null){
     var orig = m[0];
+    /* v28 (steering): digits + 년 — the whole digit run is taken (no regex
+       lookbehind), and only a run of exactly 2 digits (27년, 27년도, 27년에,
+       26년은, 99년생 …) or exactly 4 digits (2027년, 2027년에, 2027년도 …)
+       becomes the token '27년' / '2027년'; the suffix after 년 starts a new
+       (dropped) syllable. 1년, 123년 and 12345년 never match, and a bare
+       number without 년 (2027, 100, 12월, 3시) is still no keyword. #2027
+       hashtags and + tags are handled elsewhere and stay as they were. */
+    var ym = /^(\d+)년$/.exec(orig);
+    if (ym){
+      var ylen = ym[1].length;
+      if (ylen === 2 || ylen === 4){
+        out.push({ lang: 'ko', raw: orig, tok: orig, acronym: false, particle: false });
+        /* Eat the particles right after 년 (도, 에, 은, 는, 의, 부터, 까지,
+           처럼, 에서, 으로 … up to two) so they are not left behind as a
+           keyword of their own ('2027년부터' → only 2027년). A following word
+           without a space (2027년버킷리스트) matches no particle and stays. */
+        var tailPos = m.index + orig.length;
+        for (var ti = 0; ti < 2; ti++){
+          var restTxt = src.slice(tailPos), ate = false;
+          for (var qi = 0; qi < KO_SUFFIX.length; qi++){
+            var suf = KO_SUFFIX[qi];
+            if (restTxt.indexOf(suf) === 0){ tailPos += suf.length; ate = true; break; }
+          }
+          if (!ate) break;
+        }
+        re.lastIndex = tailPos;
+      }
+      continue;
+    }
     var low = orig.toLowerCase();
     if (/^[a-z]/.test(low)){
       /* AI, UX, iOS, MapMob: upper-case inside the word (not just a sentence
@@ -8105,6 +8218,8 @@ function kwEndsByeolCompound(w){
 function kwAutoWordOk(word){
   var w = String(word === null || word === undefined ? '' : word).toLowerCase().trim();
   if (w.length < 2) return false;
+  /* v28: 27년 / 2027년 pass every shape filter — a year is a real keyword. */
+  if (KW_YEAR_RE.test(w)) return true;
   if (STOP[w] || KW_STOP_EXT[w] || KW_STOP_V23[w]) return false;
   if (kwEndsByeolCompound(w)) return false;
   if (KW_INTERROG_COPULA_RE.test(w)) return false;
@@ -8192,6 +8307,8 @@ function kwLooksLikeJamoSlip(w, r){
 function kwLooksLikeTypo(word, count, freqMap){
   var w = String(word === null || word === undefined ? '' : word).toLowerCase().trim();
   if (w.length < 2) return false;
+  /* v28: never flag 27년 / 2027년 as a one-edit slip of another word. */
+  if (KW_YEAR_RE.test(w)) return false;
   if (count >= 2) return false;
   if (KW_TRUSTED_SET[w]) return false;
   var hangul = /[\uac00-\ud7a3]/.test(w);
@@ -10667,6 +10784,10 @@ var I18N = {
     selectedInsightAria: 'Selected insight',
     showInsightThoughtsAria: 'Show all thoughts in this insight',
     collapseInsightAria: 'Collapse this insight',
+    /* v28 add thought to this group */
+    addToGroup: 'Add thought to this group',
+    groupTargetAria: 'Group this thought will join',
+    groupTargetRemove: 'Remove group suggestion',
     /* v26 group rename */
     renameGroup: 'Rename group',
     renameSave: 'Save',
@@ -10695,7 +10816,6 @@ var I18N = {
     settings: 'Settings',
     about: 'About',
     feedback: 'Send feedback',
-    insightFeedback: 'Share feedback',
     /* settings */
     language: 'Language',
     languageSub: 'App text only, not your notes',
@@ -10961,6 +11081,10 @@ var I18N = {
     selectedInsightAria: '선택한 인사이트',
     showInsightThoughtsAria: '이 인사이트의 생각 모두 보기',
     collapseInsightAria: '이 인사이트 접기',
+    /* v28 이 그룹에 생각 추가하기 */
+    addToGroup: '이 그룹에 생각 추가하기',
+    groupTargetAria: '이 생각이 추가될 그룹',
+    groupTargetRemove: '그룹 지정 해제',
     /* v26 그룹 이름 바꾸기 */
     renameGroup: '그룹 이름 바꾸기',
     renameSave: '저장',
@@ -10987,7 +11111,6 @@ var I18N = {
     settings: '설정',
     about: '앱 정보',
     feedback: '개선 요청하기',
-    insightFeedback: '의견 남기기',
     /* settings */
     language: '언어',
     languageSub: '직접 쓴 생각 외에 모두 바뀌어요',
@@ -11585,7 +11708,7 @@ var STATIC_I18N = [
   { sel: '#drawerRecent', attr: 'aria-label', key: 'recentThoughtsAria' },
   { sel: '#drawerTrash .dr-label', key: 'trash' },
   { sel: '#drawerFeedback .dr-label', key: 'feedback' },
-  { sel: '#insightFeedback .is-fb-label', key: 'insightFeedback' },
+  { sel: '#insightAddThought .is-add-label', key: 'addToGroup' },
   { sel: '#drawerSettings .dr-label', key: 'settings' },
   { sel: '#drawerAbout .dr-label', key: 'about' },
   { sel: '#settingsBack', attr: 'aria-label', key: 'back' },
@@ -11648,6 +11771,8 @@ var STATIC_I18N = [
   { sel: '#captureKwPicked', attr: 'aria-label', key: 'kwSelectedAria' },
   { sel: '#captureKwConcept', attr: 'aria-label', key: 'kwConceptAria' },
   { sel: '#captureKwSuggest', attr: 'aria-label', key: 'kwSuggestAria' },
+  { sel: '#captureTargetRow', attr: 'aria-label', key: 'groupTargetAria' },
+  { sel: '#captureTargetX', attr: 'aria-label', key: 'groupTargetRemove' },
   { sel: '#captureText', attr: 'placeholder', key: 'capturePlaceholder' },
   { sel: '#captureLinksLabel', key: 'captureLinksStart' },
   { sel: '#captureLinksList', attr: 'aria-label', key: 'thoughtsToConnectAria' },
@@ -12087,7 +12212,6 @@ function cacheEls(){
   el.drawerAbout = $('drawerAbout');
   el.drawerFeedback = $('drawerFeedback');
   el.drawerBackupCta = $('drawerBackupCta');
-  el.insightFeedback = $('insightFeedback');
   el.settingsView = $('settingsView');
   el.settingsBack = $('settingsBack');
   el.settingsScroll = $('settingsScroll');
@@ -12169,6 +12293,7 @@ function cacheEls(){
   el.insightListWrap = $('insightListWrap');
   el.insightList = $('insightList');
   el.insightListLab = $('insightListLab');
+  el.insightAddThought = $('insightAddThought');
   el.graphWrap = $('graphWrap');
   el.graphHost = $('graphHost');
   el.nodePop = $('nodePop');
@@ -12209,6 +12334,11 @@ function cacheEls(){
   el.captureLinksPanel = $('captureLinksPanel');
   el.captureLinksList = $('captureLinksList');
   el.captureKeywords = $('captureKeywords');
+  el.captureTargetRow = $('captureTargetRow');
+  el.captureTarget = $('captureTarget');
+  el.captureTargetDot = $('captureTargetDot');
+  el.captureTargetLab = $('captureTargetLab');
+  el.captureTargetX = $('captureTargetX');
   el.captureAdd = $('captureAdd');
   el.capturePicked = $('capturePicked');
   el.captureManual = $('captureManual');
@@ -13373,6 +13503,40 @@ function showInsightCard(c, idx, sub, src){
      held arrival now so mm-insight-in plays from rest + 16px up to rest. */
   if (fresh && el.insightSheet && el.insightSheet.style) el.insightSheet.style.animation = '';
   mmFlowSync();
+}
+
+/* ---------- v28: "+ Add thought to this group" on the insight card ----------
+   The button at the foot of the expanded list opens the capture sheet aimed
+   at this card's group. The target is the card's RAW category key
+   (INSIGHT.cat — never the groupNames display alias), so a renamed group
+   still works on its original key. A user keyword group (any member carries
+   userGroup) gets that raw key prefilled as a black × keyword tag; a
+   built-in category or an auto-formed group gets the quiet target chip. A
+   sub-group card (ring satellite) adds to its parent group — the same raw
+   key the whole-group card would use. */
+function insightAddTarget(){
+  var cat = INSIGHT.cat;
+  if (!cat) return null;
+  var userGroup = false, autoGroup = false;
+  var clusters = getClusters(state.thoughts);
+  for (var i = 0; i < clusters.length; i++){
+    if (clusters[i].category !== cat) continue;
+    var ms = clusters[i].members || [];
+    for (var j = 0; j < ms.length; j++){
+      if (!ms[j]) continue;
+      if (ms[j].userGroup) userGroup = true;
+      else if (ms[j].autoGroup) autoGroup = true;
+    }
+    break;
+  }
+  return { cat: cat, userGroup: userGroup, autoGroup: !userGroup && autoGroup };
+}
+
+function openCaptureFromInsight(){
+  var target = insightAddTarget();
+  if (!target) return;
+  cancelInsightAutoClose();
+  openSheet(target);
 }
 
 /* ---------- v26: rename a group right on its insight card ----------
@@ -16328,7 +16492,7 @@ function onSheetGrabTouchCancel(e){
   endSheetDrag(sheetDragY(e), true);
 }
 
-function openSheet(){
+function openSheet(preset){
   if (state.sheetOpen) return;
   hideAllThoughtsNow();   /* one sheet at a time */
   hideMenuViewsNow();
@@ -16363,6 +16527,10 @@ function openSheet(){
   resetCaptureLinks();
   resetCapturePhotos();
   resetCaptureKeywords();
+  /* v28: the insight card's add button hands the sheet a group preset here.
+     Every other open (capture bar, empty orb) passes no preset, so nothing
+     is ever left over from a previous group capture. */
+  applyCapturePreset(preset);
   updateCapturePreview();
   checkCaptureSensitive();
   if (layer.classList) layer.classList.add('is-revealing');
@@ -16593,6 +16761,11 @@ function closeSheet(){
    linking, categories, search, backup and Cloud Sync all read them as-is. */
 var CAPTURE_KW = { sel: [], composing: false };
 var KW_INPUT_MIN = 16;
+/* v28: a one-sheet group preset from the insight card's add button, for a
+   group without a user keyword tag to prefill (a built-in category or an
+   auto-formed group): { cat: rawGroupKey }. Null on every normal open, after
+   the chip's ×, on close and after a save. */
+var CAPTURE_TARGET = null;
 var KW_INPUT_MAX = 168;
 var KW_SUGGEST_MAX = 12;
 var KW_X_SVG = '<svg class="ic" viewBox="0 0 24 24" stroke-width="2.4" aria-hidden="true"><use href="#i-x"/></svg>';
@@ -16605,6 +16778,7 @@ function kwKey(s){ return kwClean(s).toLowerCase(); }
 function resetCaptureKeywords(){
   CAPTURE_KW.sel = [];
   CAPTURE_KW.composing = false;
+  CAPTURE_TARGET = null;
   if (el.captureKwInput) el.captureKwInput.value = '';
   if (CAPTURE_CONCEPT.timer){ clearTimeout(CAPTURE_CONCEPT.timer); CAPTURE_CONCEPT.timer = 0; }
   CAPTURE_CONCEPT.composing = false;
@@ -16709,6 +16883,53 @@ function renderCaptureKeywords(){
     el.captureKwSuggest.innerHTML = sugg.map(function(k){
       return '<button class="cap-kw cap-kw-sug" type="button" data-kw-suggest="' + esc(k) + '">' + esc(k) + '</button>';
     }).join('');
+  }
+  renderCaptureTarget();
+}
+
+/* v28: the group preset helpers.
+   applyCapturePreset(preset) — called once per openSheet: a user keyword group
+   gets its RAW category key as a black × tag in the keyword row (so the v22
+   user-keyword-first grouping puts the thought in that group, and removing
+   the tag with × simply means no tag); any other group becomes the quiet
+   target chip. captureTargetActive() is the chip's target only while the
+   person has no keyword tags of their own (black pills or #hashtags): their
+   own tags always win. For an auto-formed group the chip also carries
+   autoGroup: true — see saveNewThought(). */
+function applyCapturePreset(preset){
+  CAPTURE_TARGET = null;
+  if (preset && typeof preset.cat === 'string' && preset.cat){
+    if (preset.userGroup){
+      CAPTURE_KW.sel = [preset.cat];
+      renderCaptureKeywords();
+    } else {
+      CAPTURE_TARGET = { cat: preset.cat, autoGroup: !!preset.autoGroup };
+    }
+  }
+  renderCaptureTarget();
+}
+
+function captureHasUserTags(){
+  if (CAPTURE_KW.sel && CAPTURE_KW.sel.length) return true;
+  var text = String(el.captureText ? el.captureText.value : '');
+  return explicitTags(text, '').length > 0;
+}
+
+function captureTargetActive(){
+  if (!CAPTURE_TARGET || !CAPTURE_TARGET.cat) return null;
+  if (captureHasUserTags()) return null;
+  return CAPTURE_TARGET;
+}
+
+function renderCaptureTarget(){
+  if (!el.captureTargetRow) return;
+  var tg = captureTargetActive();
+  if (tg){
+    if (el.captureTargetLab) el.captureTargetLab.textContent = catLabel(tg.cat);
+    if (el.captureTargetDot && el.captureTargetDot.style) el.captureTargetDot.style.background = categoryColorVar(tg.cat);
+    el.captureTargetRow.hidden = false;
+  } else {
+    el.captureTargetRow.hidden = true;
   }
 }
 
@@ -17374,6 +17595,11 @@ function updateCapturePreview(){
     var kws = captureKeywordsFor(text);
     var cat = detectCategory(text, kws, '');
     var uk = captureUserKeywordsFor(text);
+    /* v28: opened from a group's add button (a built-in category or an
+       auto-formed group), the preview badge names that group — the group the
+       save will join — as long as the person has not added tags of their own. */
+    var tg = captureTargetActive();
+    if (tg) cat = tg.cat;
     var draft = { text: text, keywords: kws, category: cat, userKeywords: uk };
     CAPTURE_LINKS.items = matchThoughts(draft, state.thoughts);
     /* A Sorting draft that overlaps an existing Sorting thought would be
@@ -17395,6 +17621,7 @@ function updateCapturePreview(){
   /* The hand-made search reads the same candidates: a thought that the auto
      card just started offering (or stopped) leaves or joins its results too. */
   renderCaptureManual();
+  renderCaptureTarget();
 }
 
 function saveNewThought(){
@@ -17403,13 +17630,33 @@ function saveNewThought(){
   var keywords = captureKeywordsFor(text);
   var category = detectCategory(text, keywords, '');
   var userKeywords = captureUserKeywordsFor(text);
+  /* v28: the insight card's add target — a category preset for a built-in
+     category or an auto-formed group. captureTargetActive() is null as soon
+     as the person added tags of their own (or dropped the chip), so their
+     own choice is never overridden. */
+  var tgSave = captureTargetActive();
+  if (tgSave) category = tgSave.cat;
+  /* v28: an auto-formed group (category 만든 키워드 교집합, members autoGroup)
+     is kept by formingGroupName only while the thought is a pool member
+     (autoGroup true) AND still carries the group's shared keyword — a plain
+     category-only thought would make formingFixedCategoryKeys lock that name
+     and break the group apart. So the auto-group target rides the group's own
+     keyword as an automatic keyword and joins the pool as autoGroup true; on
+     load the v22/intersection pass keeps the group's name and takes it in. */
+  var autoGroupSave = !!(tgSave && tgSave.autoGroup);
+  if (autoGroupSave){
+    var gkSave = kwKey(tgSave.cat);
+    var hasGk = false;
+    for (var gi = 0; gi < keywords.length; gi++){ if (kwKey(keywords[gi]) === gkSave){ hasGk = true; break; } }
+    if (!hasGk) keywords.unshift(tgSave.cat);
+  }
   var now = Date.now();
   var id = 't-' + now.toString(36) + '-' + Math.floor(Math.random() * 46656).toString(36);
   /* A thought typed here is plain text of its own: the photo-text fields
      stay empty (thoughts saved earlier from a photo keep theirs untouched).
      v22: userKeywords keeps the tags the person entered themselves apart
      from the auto keywords for user-keyword-first grouping. */
-  var draft = { id: id, text: text, category: category, keywords: keywords, userKeywords: userKeywords, createdAt: now, x: 0, y: 0, photoIds: [], fromOcr: false, summary: '' };
+  var draft = { id: id, text: text, category: category, keywords: keywords, userKeywords: userKeywords, autoGroup: autoGroupSave, createdAt: now, x: 0, y: 0, photoIds: [], fromOcr: false, summary: '' };
   var existing = state.thoughts.slice();
   var candidates = matchThoughts(draft, existing);
   /* Only the rows still switched on become links. The switched-off ids are
@@ -21687,13 +21934,6 @@ function bindEvents(){
       closeDrawer();
     });
   }
-  /* The one-line feedback link at the foot of the expanded insight list. */
-  if (el.insightFeedback && el.insightFeedback.addEventListener){
-    el.insightFeedback.addEventListener('click', function(){
-      mmTrack('tally_feedback_click', { location: 'home_or_insight' });
-      mmFirstAction('tally_feedback');
-    });
-  }
   bindMenuView(SETTINGS);
   bindMenuView(ABOUT);
   bindMenuView(PRIVACY);
@@ -21876,6 +22116,20 @@ function bindEvents(){
     var hit = target && target.closest ? target.closest('[data-thought-id]') : null;
     if (hit) openDetail(hit.getAttribute('data-thought-id'));
   });
+  /* v28: "+ Add thought to this group" at the foot of the expanded list.
+     Its own pointer/click events never reach the card's drag or fold
+     handlers, and the card's auto-close is cancelled by the tap. */
+  if (el.insightAddThought && el.insightAddThought.addEventListener){
+    el.insightAddThought.addEventListener('pointerdown', function(e){
+      if (e && e.stopPropagation) e.stopPropagation();
+    });
+    el.insightAddThought.addEventListener('click', function(e){
+      if (e && e.stopPropagation) e.stopPropagation();
+      if (e && e.preventDefault) e.preventDefault();
+      cancelInsightAutoClose();
+      openCaptureFromInsight();
+    });
+  }
   /* The whole preview box is the way in: a tap anywhere on it opens that
      thought's screen, and the box folds itself away as the detail pushes in. */
   el.nodePop.addEventListener('click', function(){
@@ -21912,6 +22166,15 @@ function bindEvents(){
   el.captureText.addEventListener('compositionend', onCaptureTextCompositionEnd);
   if (el.captureKwRow && el.captureKwRow.addEventListener){
     el.captureKwRow.addEventListener('click', onCaptureKwRowClick);
+  }
+  if (el.captureTargetX && el.captureTargetX.addEventListener){
+    el.captureTargetX.addEventListener('click', function(e){
+      if (e && e.preventDefault) e.preventDefault();
+      if (e && e.stopPropagation) e.stopPropagation();
+      CAPTURE_TARGET = null;
+      renderCaptureTarget();
+      updateCapturePreview();
+    });
   }
   if (el.captureKwInput && el.captureKwInput.addEventListener){
     el.captureKwInput.addEventListener('input', function(){ sizeCaptureKwInput(); });
