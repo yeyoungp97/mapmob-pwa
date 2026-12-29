@@ -8697,6 +8697,82 @@ function userKeywordGroupName(comp){
   return best ? titleCaseTag(labelOf(best)) : '';
 }
 
+/* ---------- v25: joining an existing user keyword group by its name ----------
+   A thought saved by an older build (or written without tags) can carry, in
+   its ordinary keywords, the exact name of a user keyword group the person
+   already built. It then joins that group instead of staying in its old
+   CATEGORIES cue or an auto group. Only an existing user keyword group can
+   be joined: auto keywords that merely coincide never create a group or
+   split a built-in category, and thought.keywords / userKeywords stay
+   exactly as they were. A thought the person disconnected from every member
+   (linksExcluded) is not pulled in. */
+function keywordNameKeys(s){
+  var out = {};
+  var raw = String(s === null || s === undefined ? '' : s).trim().toLowerCase();
+  if (!raw) return out;
+  out[raw] = true;
+  var k = kwKey(raw);
+  if (k) out[k] = true;
+  var g = kwGroupKey(raw);
+  if (g) out[g] = true;
+  var tc = titleCaseTag(raw);
+  if (tc && tc !== DEFAULT_CATEGORY){
+    out[String(tc).toLowerCase()] = true;
+    var tg = kwGroupKey(tc);
+    if (tg) out[tg] = true;
+  }
+  return out;
+}
+
+/* The user keyword groups 1b just built, frozen as name → members. */
+function activeUserKeywordGroups(thoughts){
+  var byName = {}, out = [];
+  (thoughts || []).forEach(function(t){
+    if (!t || !t.userGroup) return;
+    var name = String(t.category || '').trim();
+    if (!name) return;
+    var g = byName[name];
+    if (!g){
+      var keys = keywordNameKeys(name);
+      if (!Object.keys(keys).length) return;
+      g = byName[name] = { name: name, keys: keys, members: [], created: Number(t.createdAt) || 0, order: out.length };
+      out.push(g);
+    }
+    g.members.push(t);
+    var cr = Number(t.createdAt) || 0;
+    if (cr && (!g.created || cr < g.created)) g.created = cr;
+  });
+  return out;
+}
+
+/* The group a not-yet-grouped thought joins: one of its keywords matches
+   the group name (or its meaning key), and at least one member is still
+   connected. Between several matches: most members, then most connectable
+   members, then the group made first. */
+function userKeywordGroupFor(t, groups){
+  var keywords = (t && Array.isArray(t.keywords)) ? t.keywords : [];
+  var keysets = keywords.map(keywordNameKeys);
+  var best = null, bestConnect = -1;
+  groups.forEach(function(g){
+    var hit = false;
+    for (var i = 0; i < keysets.length && !hit; i++){
+      for (var key in keysets[i]){ if (g.keys[key]){ hit = true; break; } }
+    }
+    if (!hit) return;
+    var connect = 0;
+    g.members.forEach(function(m){ if (!linksExcluded(t, m)) connect++; });
+    if (connect < 1) return;
+    if (!best || g.members.length > best.members.length
+        || (g.members.length === best.members.length && connect > bestConnect)
+        || (g.members.length === best.members.length && connect === bestConnect
+            && (g.created < best.created || (g.created === best.created && g.order < best.order)))){
+      best = g;
+      bestConnect = connect;
+    }
+  });
+  return best;
+}
+
 function regroupFormingThoughts(thoughts){
   if (!thoughts || !thoughts.length) return thoughts;
   var before = {};
@@ -8723,6 +8799,21 @@ function regroupFormingThoughts(thoughts){
       t.autoGroup = false;
     });
   });
+  /* 1c. v25: a thought that is still outside every user keyword group, but
+     carries the name of one built in 1b among its keywords, joins it. The
+     candidate list is frozen from 1b, so joining never grows the count a
+     later thought compares against; keywords / userKeywords are untouched. */
+  var ukGroups = activeUserKeywordGroups(thoughts);
+  if (ukGroups.length){
+    thoughts.forEach(function(t){
+      if (t.userGroup) return;
+      var g = userKeywordGroupFor(t, ukGroups);
+      if (!g) return;
+      t.category = g.name;
+      t.userGroup = true;
+      t.autoGroup = false;
+    });
+  }
   /* 2. The existing keyword-intersection pass over the forming pool. */
   var pool = [];
   for (var i = 0; i < thoughts.length; i++){
@@ -10553,7 +10644,7 @@ var I18N = {
     editLabelThought: 'Thought',
     editLabelKeywords: 'Keywords',
     editKeywordsPlaceholder: 'comma separated — empty = auto-extract',
-    editNote: function(cat){ return 'Keywords and #tags decide which thoughts link automatically. Category stays “' + cat + '”.'; },
+    editNote: function(){ return 'Keywords you add take priority when grouping.'; },
     saveChanges: 'Save changes',
     deleteThought: 'Delete thought',
     editLinkManual: ' · linked by you',
@@ -10836,7 +10927,7 @@ var I18N = {
     editLabelThought: '생각',
     editLabelKeywords: '키워드',
     editKeywordsPlaceholder: '쉼표로 구분 — 비우면 자동 추출',
-    editNote: function(cat){ return '키워드와 #태그가 어떤 생각이 자동으로 연결될지 정해요. 카테고리는 “' + cat + '” 그대로예요.'; },
+    editNote: function(){ return '직접 등록한 키워드가 우선돼 묶여요.'; },
     saveChanges: '변경사항 저장',
     deleteThought: '생각 삭제',
     editLinkManual: ' · 직접 연결',
@@ -17727,6 +17818,10 @@ function commitEditKeyword(raw){
   for (var i = 0; i < EDIT_KW.sel.length; i++){ if (kwKey(EDIT_KW.sel[i]) === key){ at = i; break; } }
   closeEditKeywordInput();
   if (at >= 0){
+    /* v25: typing a keyword that is already in the tag row counts as the
+       person entering it themselves, so an auto keyword re-entered this way
+       is promoted into userKeywords on save. The tag itself stays as it is. */
+    EDIT_KW.added[key] = true;
     var picked = document.getElementById('editKwPicked');
     var chips = (picked && picked.children) ? picked.children : [];
     var node = null;
