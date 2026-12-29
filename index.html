@@ -5214,16 +5214,31 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   #app.is-last-restore *{
     transition: none !important;
   }
+  /* v33 (2026-12-30): the Skip button sat behind the iPhone status bar (the
+     battery icon) when env(safe-area-inset-top) came back 0 — the page was
+     drawn under the status bar without a reported notch inset. .ob-top clears
+     the status bar with a 50px floor: max(env(safe-area-inset-top), 50px) +
+     8px. It is also taken out of the flex flow (absolute, over the viewport
+     top) so its height no longer moves the slides; .ob-slide's padding-top
+     goes 22px -> 84px to give back the exact 62px the row used to occupy
+     (v32: 12 + 44 + 6), which keeps the shared baseline on the very same
+     line (art 197.4-467.4, title 495.4, desc 541.0 at 390x844). */
   .ob-top{
-    flex: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 4;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 12px;
-    padding: calc(env(safe-area-inset-top, 0px) + 12px) 18px 6px;
+    padding: calc(max(env(safe-area-inset-top, 0px), 50px) + 8px) 18px 6px;
     min-width: 0;
+    pointer-events: none;
   }
   .ob-skip{
+    pointer-events: auto;
     min-height: 44px;
     padding: 8px 10px;
     border: 0;
@@ -5270,7 +5285,10 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 22px 16px 10px;
+    /* v33: 84px top (not 22px) — .ob-top is absolute now, so the slide gives
+       the 62px it used to take back to the flex centring; the centred body
+       stays on the exact v32 y (see .ob-top). */
+    padding: 84px 16px 10px;
     text-align: center;
   }
   /* v32: the slide body is a fixed 393.2px box (art 270 + 28 + one 28px title
@@ -5629,7 +5647,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      the card or one another). */
   .ob-kpill{
     position: absolute;
-    z-index: 2;
+    /* v33: above the insight card (z 3) so the one pill that rests on the
+       card's top-right border (습관 / Habit) sits on top of it. */
+    z-index: 4;
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -5659,11 +5679,22 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     border-radius: 50%;
     background: var(--dc);
   }
-  .ob-kp-auto{ left: 12px; top: 6px; --rot: -5.2deg; }
+  /* v33 scatter (IMG_6872): the five pills sit evenly across the free stage
+     above the insight card instead of bunching left of centre —
+       자율신경계 / Autonomic  top-left, lowered (top 6 -> 18)
+       수면 / Sleep            top-right (unchanged)
+       컨디션 / Condition      centre, between 자율신경계 and 습관 (left 130, top 62)
+       건강 / Health           bottom-left, just above the card's top-left (left 28, top 96)
+       습관 / Habit            bottom-right, resting on the card's top-right
+                               border (left 246, top 110; ~11px over the card
+                               edge, clears the pencil / title / body text).
+     Every pill keeps #FFFFFF, opacity 1, its own angle, no pill-pill overlap
+     and stays inside the 338x270 stage on KO and EN. */
+  .ob-kp-auto{ left: 8px; top: 18px; --rot: -5.2deg; }
   .ob-kp-sleep{ left: 252px; top: 8px; --rot: 3.6deg; }
-  .ob-kp-cond{ left: 108px; top: 50px; --rot: -2.3deg; }
-  .ob-kp-habit{ left: 246px; top: 48px; --rot: 4.6deg; }
-  .ob-kp-health{ left: 40px; top: 92px; --rot: -1.7deg; }
+  .ob-kp-cond{ left: 130px; top: 62px; --rot: -2.3deg; }
+  .ob-kp-habit{ left: 246px; top: 110px; --rot: 4.6deg; }
+  .ob-kp-health{ left: 28px; top: 96px; --rot: -1.7deg; }
   .ob-ins-card{
     position: absolute;
     left: 50%;
@@ -6970,7 +7001,11 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
        puts its picture on the same fixed 338x270 stage (.ob-fit) so the art
        box, title and description share one line; slide 3's Google / Kakao
        buttons are real buttons that mark the guide done and start Cloud Sync
-       sign-in (onObAuthTap). -->
+       sign-in (onObAuthTap).
+       v33 (2026-12-30): descriptions cut to two clean lines each (IMG_6871 /
+       IMG_6872 / IMG_6870), slide 2's five pills re-scattered evenly with
+       습관 / Habit resting on the insight card's top-right border, and the
+       Skip row lifted clear of the iPhone status bar (see .ob-top). -->
   <div id="onboardingOverlay" role="dialog" aria-modal="true" aria-label="How MapMob works" aria-hidden="true" hidden>
     <div class="ob-top">
       <button class="ob-skip" id="obSkip" type="button">Skip</button>
@@ -7026,8 +7061,8 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
               </div>
             </div>
             <h2 class="ob-title" id="obTitle1">Thoughts and tags, effortlessly</h2>
-            <p class="ob-desc" id="obDesc1">Type a thought right away and group it
-easily with tags or #.</p>
+            <p class="ob-desc" id="obDesc1">Type a thought right away,
+group it easily with tags or #.</p>
           </div>
         </section>
         <section class="ob-slide" id="obSlide2" data-slide="1" aria-hidden="true">
@@ -7051,7 +7086,7 @@ easily with tags or #.</p>
               </div>
             </div>
             <h2 class="ob-title" id="obTitle2">Auto-grouped insights</h2>
-            <p class="ob-desc" id="obDesc2">Words in your notes become keywords — add your own too!
+            <p class="ob-desc" id="obDesc2">Words in your notes become keywords.
 Then it all sums up into one insight.</p>
           </div>
         </section>
@@ -7080,8 +7115,8 @@ Then it all sums up into one insight.</p>
               </div>
             </div>
             <h2 class="ob-title" id="obTitle3">Safe everywhere, automatically</h2>
-            <p class="ob-desc" id="obDesc3">Sign in and your thoughts and photos sync.
-Delete the app or change phones — they stay.</p>
+            <p class="ob-desc" id="obDesc3">Sign in and thoughts and photos sync automatically.
+Delete the app or switch phones — they stay.</p>
           </div>
         </section>
       </div>
@@ -11371,11 +11406,11 @@ var I18N = {
     obStart: 'Get Started',
     /* v32: the guide's three slides — titles carry no trailing period (KO + EN). */
     obTitle1: 'Thoughts and tags, effortlessly',
-    obDesc1: 'Type a thought right away and group it\neasily with tags or #.',
+    obDesc1: 'Type a thought right away,\ngroup it easily with tags or #.',
     obTitle2: 'Auto-grouped insights',
-    obDesc2: 'Words in your notes become keywords — add your own too!\nThen it all sums up into one insight.',
+    obDesc2: 'Words in your notes become keywords.\nThen it all sums up into one insight.',
     obTitle3: 'Safe everywhere, automatically',
-    obDesc3: 'Sign in and your thoughts and photos sync.\nDelete the app or change phones — they stay.',
+    obDesc3: 'Sign in and thoughts and photos sync automatically.\nDelete the app or switch phones — they stay.',
     /* v32: words inside the three onboarding illustrations */
     obArtSheetTitle: 'Write a thought',
     obArtKw1: 'Routine',
@@ -11680,11 +11715,12 @@ var I18N = {
     obStart: '시작하기',
     /* v32: 온보딩 3장 — 제목 끝 온점 없음 (KO + EN). */
     obTitle1: '생각도 키워드도 가볍게',
-    obDesc1: '생각을 바로 입력하고, 태그나 #으로\n쉽게 그룹을 만들어요.',
+    /* v33: 1장 줄바꿈(IMG_6871) · 2장 문구·줄바꿈(IMG_6872) · 3장 문구(IMG_6870). */
+    obDesc1: '생각을 바로 입력하고,\n태그나 #으로 쉽게 그룹을 만들어요.',
     obTitle2: '자동 분류와 인사이트',
-    obDesc2: '본문 속 단어를 키워드로 묶어요. 직접 입력해도 돼요!\n내용들을 종합해서 인사이트로 정리해 줘요.',
+    obDesc2: '본문 속 단어를 키워드로 묶어요.\n내용들을 종합해서 인사이트로 정리해 줘요.',
     obTitle3: '지워질 걱정 없이, 어디서나',
-    obDesc3: '계정을 연동하면 생각과 사진이 자동으로 동기화돼\n앱을 지우거나 기기를 바꿔도 그대로 남아요.',
+    obDesc3: '계정 연동 시 생각과 사진이 자동 동기화돼\n앱을 지우거나 기기를 바꿔도 남아요.',
     /* v32: 온보딩 그림 속 낱말들 */
     obArtSheetTitle: '생각 기록하기',
     obArtKw1: '루틴',
