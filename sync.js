@@ -1,7 +1,8 @@
 /* MapMob PWA — optional Cloud Sync (sync.js)
  * =====================================================================
  * Sign in with Google or Kakao (Supabase Auth OAuth redirect), and the
- * thoughts, the four shared settings and the photos follow the account to
+ * thoughts, the five shared settings (group display names included) and the
+ * photos follow the account to
  * another phone. Signed out, nothing here runs and the app stays exactly
  * the device-only app it always was.
  *
@@ -41,7 +42,8 @@
     lang: 'mapmob:lang:v1',
     autoConnect: 'mapmob:autoConnect:v1',
     recentSearches: 'mapmob:recentSearches:v1',
-    onboarded: 'mapmob:onboarded:v1'
+    onboarded: 'mapmob:onboarded:v1',
+    groupNames: 'mapmob:groupNames:v1'
   };
   var REFRESH_MARGIN_SEC = 60;
   var SYNC_DEBOUNCE_MS = 2000;
@@ -486,9 +488,30 @@
     return ref;
   }
 
-  /* ---- the four shared settings (never device-only keys) ----
+  /* ---- the five shared settings (never device-only keys) ----
      Color tone was removed in v17 (2026-12-27): a tone left in an old server
-     row or local key is simply ignored and never sent again. */
+     row or local key is simply ignored and never sent again.
+     v26: groupNames is the { original group key: display name } map the
+     person set on the insight card. It rides in the same user_settings.data
+     JSON payload — no schema change — and only when the device has the key,
+     so older rows and payloads without it stay exactly as they were. */
+  function canonGroupNames(d){
+    var out = {}, n = 0;
+    if (!d || typeof d !== 'object' || Object.prototype.toString.call(d) === '[object Array]') return out;
+    for (var k in d){
+      if (!has(d, k)) continue;
+      if (typeof d[k] !== 'string') continue;
+      var key = String(k).trim();
+      if (!key || key.length > 120) continue;
+      var val = d[k].replace(/\s+/g, ' ').trim();
+      if (val.length > 24) val = val.slice(0, 24).trim();
+      if (!val) continue;
+      out[key] = val;
+      n++;
+    }
+    return out;
+  }
+
   function canonSettings(d){
     var out = {};
     if (!d || typeof d !== 'object') return out;
@@ -502,6 +525,9 @@
       out.recentSearches = rs;
     }
     if (d.onboarded === true) out.onboarded = true;
+    if (d.groupNames !== undefined && d.groupNames !== null && typeof d.groupNames === 'object' && Object.prototype.toString.call(d.groupNames) !== '[object Array]'){
+      out.groupNames = canonGroupNames(d.groupNames);
+    }
     return out;
   }
 
@@ -514,6 +540,8 @@
     if (rs){ try { raw.recentSearches = JSON.parse(rs); } catch (e) {} }
     var ob = getItem(SETTING_KEYS.onboarded);
     if (ob === '1' || ob === 'true') raw.onboarded = true;
+    var gn = getItem(SETTING_KEYS.groupNames);
+    if (gn){ try { raw.groupNames = JSON.parse(gn); } catch (e) {} }
     return canonSettings(raw);
   }
 
@@ -526,6 +554,7 @@
     if (c.autoConnect !== undefined){ setItem(SETTING_KEYS.autoConnect, c.autoConnect ? 'true' : 'false'); wrote = true; }
     if (c.recentSearches !== undefined){ setItem(SETTING_KEYS.recentSearches, JSON.stringify(c.recentSearches)); wrote = true; }
     if (c.onboarded === true){ setItem(SETTING_KEYS.onboarded, '1'); wrote = true; }
+    if (c.groupNames !== undefined){ setItem(SETTING_KEYS.groupNames, JSON.stringify(c.groupNames)); wrote = true; }
     return wrote;
   }
 
@@ -1270,6 +1299,7 @@
           var ac = getItem(SETTING_KEYS.autoConnect);
           window.state.autoConnect = (ac === null) ? true : (String(ac) !== 'false');
         }
+        if (typeof window.reloadGroupNames === 'function') window.reloadGroupNames();
         if (typeof window.applyLanguageChrome === 'function') window.applyLanguageChrome();
       }
       if (typeof window.renderAll === 'function') window.renderAll();
@@ -1641,7 +1671,7 @@
 
   function wrapAppHooks(){
     var simple = ['saveThought', 'deleteThought', 'trashThought', 'restoreTrashThought', 'saveTrash',
-      'saveLang', 'saveTone', 'saveAutoConnect', 'saveRecentSearches', 'markOnboarded'];
+      'saveLang', 'saveTone', 'saveAutoConnect', 'saveRecentSearches', 'markOnboarded', 'saveGroupNames'];
     simple.forEach(function(name){
       wrap(name, function(orig){
         return function(){

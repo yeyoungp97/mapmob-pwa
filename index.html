@@ -1114,6 +1114,36 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   }
   .is-toggle:active{ background: var(--surface-3); }
   #insightSheet.expanded .is-toggle svg{ transform: translateY(1px) rotate(180deg); }
+  /* v26: the small pencil beside the insight title (rename the group). Quiet
+     and borderless at rest, a soft circle while pressed, on both themes. */
+  .is-edit{
+    flex: none;
+    width: 26px;
+    height: 26px;
+    margin-left: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .is-edit svg{
+    width: 15px;
+    height: 15px;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .is-edit:active{ background: var(--surface-2); color: var(--ink-2); }
+  .is-edit[hidden]{ display: none !important; }
   .is-list-wrap{
     flex: 0 1 auto;
     min-height: 0;
@@ -1402,6 +1432,66 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* v26: inline rename — the field takes the title's place between the icon
+     and the fold button, with Save / Cancel beside it and one hint line under
+     the head. Sized to fit 360px wide phones without wrapping or clipping. */
+  .cc-title[hidden]{ display: none !important; }
+  .cc-rename{
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cc-rename[hidden]{ display: none !important; }
+  .cc-rename-input{
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    outline: none;
+    cursor: text;
+    -webkit-user-select: text;
+    user-select: text;
+    touch-action: manipulation;
+  }
+  .cc-rename-input:focus{ border-color: var(--ink-3); background: var(--card-bg); }
+  .cc-rename-btn{
+    flex: none;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .cc-rename-save{ background: var(--accent); color: var(--accent-ink); }
+  .cc-rename-save:active{ opacity: .82; }
+  .cc-rename-cancel{ background: var(--surface-2); color: var(--ink-2); }
+  .cc-rename-cancel:active{ background: var(--surface-3); }
+  .cc-rename-hint{
+    margin: 8px 0 0 31px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.45;
+    letter-spacing: -0.005em;
+    color: var(--ink-3);
+  }
+  .cc-rename-hint.is-err{ color: var(--danger); font-weight: 600; }
+  .cc-rename-hint[hidden]{ display: none !important; }
   .cc-count{
     flex: none;
     font-family: var(--font-sans);
@@ -5616,10 +5706,19 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             <div class="cc-head">
               <span class="cc-ico" id="insightIco"><i id="insightDot"></i></span>
               <span class="cc-title" id="insightTitle"></span>
+              <button class="is-edit" id="insightRename" type="button" aria-label="Rename group">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>
+              </button>
+              <div class="cc-rename" id="insightRenameBox" hidden>
+                <input class="cc-rename-input" id="insightRenameInput" type="text" maxlength="24" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Rename group" />
+                <button class="cc-rename-btn cc-rename-save" id="insightRenameSave" type="button">Save</button>
+                <button class="cc-rename-btn cc-rename-cancel" id="insightRenameCancel" type="button">Cancel</button>
+              </div>
               <button class="is-toggle" id="insightToggle" type="button" aria-expanded="false" aria-label="Show all thoughts in this insight">
                 <svg class="ic icj" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
               </button>
             </div>
+            <div class="cc-rename-hint" id="insightRenameHint" hidden></div>
             <div class="cc-thought" id="insightRep"></div>
             <div class="cc-meta" id="insightMeta"></div>
           </div>
@@ -6051,7 +6150,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             <span class="pp-item-no" aria-hidden="true">2.1</span>
             <div class="pp-item-body">
               <div class="pp-k">Where it is kept on this device</div>
-              <p class="pp-v">In this browser's local storage, thoughts live under <code class="pp-key">mapmob:thought:</code> (photo ids only), the Trash in <code class="pp-key">mapmob:trash:v1</code>, auto-connect in <code class="pp-key">mapmob:autoConnect:v1</code>, recent searches in <code class="pp-key">mapmob:recentSearches:v1</code>, display language in <code class="pp-key">mapmob:lang:v1</code>, whether the guide was seen in <code class="pp-key">mapmob:onboarded:v1</code>, the last view (Ring or Map) in <code class="pp-key">mapmob:lastView:v1</code>, the screen you last had open and when in <code class="pp-key">mapmob:lastScreen:v1</code>, whether sample data was ever loaded in <code class="pp-key">mapmob:seeded</code>, a device-only mark for the one-time first-action statistic in <code class="pp-key">mapmob:firstAction:v1</code>, and whether the home-screen backup notice was dismissed in <code class="pp-key">mapmob_pwa_backup_notice_v1</code>. Attached photos are stored in this browser's IndexedDB (<code class="pp-key">mapmob-photos</code>) and stay on this device only. While you are signed in, the sign-in session is kept in <code class="pp-key">mapmob:auth:v1</code> and the sync record in <code class="pp-key">mapmob:sync:v1</code>.</p>
+              <p class="pp-v">In this browser's local storage, thoughts live under <code class="pp-key">mapmob:thought:</code> (photo ids only), the Trash in <code class="pp-key">mapmob:trash:v1</code>, auto-connect in <code class="pp-key">mapmob:autoConnect:v1</code>, recent searches in <code class="pp-key">mapmob:recentSearches:v1</code>, display language in <code class="pp-key">mapmob:lang:v1</code>, group display names you set in <code class="pp-key">mapmob:groupNames:v1</code>, whether the guide was seen in <code class="pp-key">mapmob:onboarded:v1</code>, the last view (Ring or Map) in <code class="pp-key">mapmob:lastView:v1</code>, the screen you last had open and when in <code class="pp-key">mapmob:lastScreen:v1</code>, whether sample data was ever loaded in <code class="pp-key">mapmob:seeded</code>, a device-only mark for the one-time first-action statistic in <code class="pp-key">mapmob:firstAction:v1</code>, and whether the home-screen backup notice was dismissed in <code class="pp-key">mapmob_pwa_backup_notice_v1</code>. Attached photos are stored in this browser's IndexedDB (<code class="pp-key">mapmob-photos</code>) and stay on this device only. While you are signed in, the sign-in session is kept in <code class="pp-key">mapmob:auth:v1</code> and the sync record in <code class="pp-key">mapmob:sync:v1</code>.</p>
             </div>
           </div>
           <div class="pp-item">
@@ -6072,7 +6171,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             <span class="pp-item-no" aria-hidden="true">2.4</span>
             <div class="pp-item-body">
               <div class="pp-k">What is synced while signed in</div>
-              <p class="pp-v">Sent to the server only while you are signed in for Cloud Sync: thought text, category, keywords, links you added or switched off, map coordinates (x, y), and created/updated times. The shared settings are display language, auto-connect, recent searches, and whether onboarding was completed. Attached photo files and their metadata (photo ID, byte size, MIME type, linked thought ID) go with them. The purpose is to bring your thoughts, settings and photos back on another device signed in to the same account.</p>
+              <p class="pp-v">Sent to the server only while you are signed in for Cloud Sync: thought text, category, keywords, links you added or switched off, map coordinates (x, y), and created/updated times. The shared settings are display language, auto-connect, recent searches, whether onboarding was completed, and the group display names you set. Attached photo files and their metadata (photo ID, byte size, MIME type, linked thought ID) go with them. The purpose is to bring your thoughts, settings and photos back on another device signed in to the same account.</p>
             </div>
           </div>
           <div class="pp-item">
@@ -8434,7 +8533,7 @@ function linksExcluded(a, b){
 function thoughtMatchesQuery(t, query){
   var q = String(query === null || query === undefined ? '' : query).trim().toLowerCase();
   if (!q || !t) return false;
-  var hay = (String(t.text || '') + ' ' + (t.keywords || []).join(' ') + ' ' + String(t.category || '')).toLowerCase();
+  var hay = (String(t.text || '') + ' ' + (t.keywords || []).join(' ') + ' ' + String(t.category || '') + ' ' + catLabel(t.category)).toLowerCase();
   var parts = q.split(/\s+/);
   for (var i = 0; i < parts.length; i++){
     if (parts[i] && hay.indexOf(parts[i]) < 0) return false;
@@ -10224,6 +10323,9 @@ var state = {
   graphSel: null,
   subSel: null,
   lang: 'en',
+  /* v26: { original group key: display name the person chose }. Loaded at boot
+     from mapmob:groupNames:v1; never written into thought.category. */
+  groupNames: {},
   /* The palette is fixed to the default tone (v17, 2026-12-27). */
   tone: 'default'
 };
@@ -10362,8 +10464,167 @@ var CAT_KO = {
   'Mental Health': '마음 건강',
   'Sorting': '분류 중'
 };
+/* ---------- v26: group display names (renames) ----------
+   A name the person gives a group is a display-name override kept beside the
+   stored category, never written into it: thought.category / keywords /
+   userKeywords keep their original group key, so grouping, links and new
+   thoughts joining a group go on exactly as before, and only the label drawn
+   on screen changes. One small map under its own key: { "original key": "my
+   name" }. An empty map means every group shows its original name. */
+var GROUP_NAMES_KEY = 'mapmob:groupNames:v1';
+var GROUP_NAME_MAX = 24;
+
+function trimGroupName(s){
+  s = String(s === null || s === undefined ? '' : s).replace(/\s+/g, ' ').trim();
+  if (s.length > GROUP_NAME_MAX) s = s.slice(0, GROUP_NAME_MAX).trim();
+  return s;
+}
+
+/* Only real, trimmed, bounded names survive: non-objects, arrays, non-string
+   values and names that merely repeat the group's own raw key (or its built-in
+   Korean label) are dropped as no-ops. */
+function normalizeGroupNames(obj){
+  var out = {};
+  if (!obj || typeof obj !== 'object' || Object.prototype.toString.call(obj) === '[object Array]') return out;
+  for (var k in obj){
+    if (!has(obj, k)) continue;
+    var key = String(k === null || k === undefined ? '' : k).trim();
+    if (!key) continue;
+    if (typeof obj[k] !== 'string') continue;
+    var v = trimGroupName(obj[k]);
+    if (!v) continue;
+    if (v.toLowerCase() === key.toLowerCase()) continue;
+    if (has(CAT_KO, key) && v.toLowerCase() === String(CAT_KO[key]).toLowerCase()) continue;
+    out[key] = v;
+  }
+  return out;
+}
+
+function loadGroupNames(){
+  try { return normalizeGroupNames(JSON.parse(store.getItem(GROUP_NAMES_KEY) || '{}')); } catch (e) { return {}; }
+}
+
+function currentGroupNames(){
+  return (state && state.groupNames && typeof state.groupNames === 'object') ? state.groupNames : {};
+}
+
+/* Write the map to localStorage. A global on purpose: sync.js wraps
+   saveGroupNames() the same way it wraps saveLang() to notice the change. */
+function saveGroupNames(map){
+  var clean = normalizeGroupNames(map);
+  if (state) state.groupNames = clean;
+  try { store.setItem(GROUP_NAMES_KEY, JSON.stringify(clean)); } catch (e) {}
+  return clean;
+}
+
+/* Called by sync.js after a pull wrote groupNames into localStorage. */
+function reloadGroupNames(){
+  if (state) state.groupNames = loadGroupNames();
+  return currentGroupNames();
+}
+
+/* Every key that can name a group on screen: the built-ins, the cluster keys
+   in the current map and every key an override is saved for. */
+function groupKeySet(){
+  var set = {};
+  for (var i = 0; i < CATEGORIES.length; i++) set[CATEGORIES[i].name] = true;
+  set[DEFAULT_CATEGORY] = true;
+  (state && state.thoughts ? state.thoughts : []).forEach(function(t){
+    if (t && t.category) set[String(t.category)] = true;
+  });
+  var names = currentGroupNames();
+  for (var k in names){ if (has(names, k) && k) set[k] = true; }
+  return set;
+}
+
+/* A name another group already answers to: its raw key, its built-in Korean
+   label, or the display name the person gave it. The group being edited is
+   left out — saving its own current name is a no-op, handled by setGroupName. */
+function groupNameTaken(key, candidate){
+  var cand = String(candidate).toLowerCase();
+  var names = currentGroupNames();
+  var keys = groupKeySet();
+  for (var k in keys){
+    if (!has(keys, k) || k === key) continue;
+    var labels = [k];
+    if (has(CAT_KO, k)) labels.push(CAT_KO[k]);
+    if (has(names, k) && names[k]) labels.push(names[k]);
+    for (var i = 0; i < labels.length; i++){
+      if (String(labels[i]).toLowerCase() === cand) return true;
+    }
+  }
+  return false;
+}
+
+/* Save one group's display name. Returns { ok, reset, unchanged, reason }.
+   - blank, the raw group key, or the group's own built-in label -> reset
+     (drop the override; the original name shows again)
+   - same as the name it shows right now -> unchanged no-op
+   - another group's name -> { ok: false, reason: 'dup' }, nothing written */
+function setGroupName(key, rawValue){
+  key = String(key === null || key === undefined ? '' : key);
+  if (!key) return { ok: false, reason: 'missing' };
+  var val = trimGroupName(rawValue);
+  var cur = currentGroupNames();
+  var names = {};
+  for (var ck in cur){ if (has(cur, ck)) names[ck] = cur[ck]; }
+  var had = has(names, key);
+  var curLabel = catLabel(key);
+  var baseLabel = (activeLang() === 'ko' && has(CAT_KO, key)) ? CAT_KO[key] : key;
+  var koBase = has(CAT_KO, key) ? String(CAT_KO[key]) : '';
+  if (val && val.toLowerCase() === String(curLabel).toLowerCase()){
+    return { ok: true, unchanged: true, reset: had, label: curLabel };
+  }
+  if (!val || val.toLowerCase() === key.toLowerCase() || val.toLowerCase() === String(baseLabel).toLowerCase()
+      || (koBase && val.toLowerCase() === koBase.toLowerCase())){
+    if (had) delete names[key];
+    saveGroupNames(names);
+    return { ok: true, reset: true, unchanged: !had, label: catLabel(key) };
+  }
+  if (groupNameTaken(key, val)) return { ok: false, reason: 'dup' };
+  names[key] = val;
+  saveGroupNames(names);
+  return { ok: true, reset: false, unchanged: false, label: val };
+}
+
+/* Backup import: keep the names already on this device and lay the backup's
+   own names over them; any entry that would make two groups answer to one
+   name is dropped instead of landing. Older backups carry no groupNames at
+   all and leave everything as it is. */
+function importApplyGroupNames(payload){
+  if (!payload || typeof payload !== 'object') return false;
+  if (!payload.groupNames || typeof payload.groupNames !== 'object') return false;
+  var cur = loadGroupNames();
+  var inc = normalizeGroupNames(payload.groupNames);
+  var out = {}, k;
+  for (k in cur) if (has(cur, k)) out[k] = cur[k];
+  for (k in inc) if (has(inc, k)) out[k] = inc[k];
+  var keys = groupKeySet();
+  for (k in inc) if (has(inc, k)) keys[k] = true;
+  for (k in out){
+    if (!has(out, k)) continue;
+    var v = String(out[k]).toLowerCase();
+    var bad = false;
+    for (var g in keys){
+      if (!has(keys, g) || g === k) continue;
+      var labels = [g];
+      if (has(CAT_KO, g)) labels.push(CAT_KO[g]);
+      if (has(out, g)) labels.push(out[g]);
+      for (var i = 0; i < labels.length; i++){
+        if (String(labels[i]).toLowerCase() === v){ bad = true; break; }
+      }
+      if (bad) break;
+    }
+    if (bad) delete out[k];
+  }
+  saveGroupNames(out);
+  return true;
+}
+
 function catLabel(cat, lang){
   var s = String(cat === null || cat === undefined ? '' : cat);
+  var names = currentGroupNames();
+  if (has(names, s) && names[s]) return names[s];
   if ((lang || activeLang()) === 'ko' && has(CAT_KO, s)) return CAT_KO[s];
   return s;
 }
@@ -10432,6 +10693,14 @@ var I18N = {
     selectedInsightAria: 'Selected insight',
     showInsightThoughtsAria: 'Show all thoughts in this insight',
     collapseInsightAria: 'Collapse this insight',
+    /* v26 group rename */
+    renameGroup: 'Rename group',
+    renameSave: 'Save',
+    renameCancel: 'Cancel',
+    renameHint: 'Leave blank to reset',
+    renameDup: 'That name is already in use',
+    toastGroupRenamed: 'Group renamed',
+    toastGroupNameReset: 'Group name reset',
     insightMeta: function(count, conn, cross, parent){
       var m = count + ' THOUGHT' + (count === 1 ? '' : 'S') + ' · ' + conn + ' CONNECTION' + (conn === 1 ? '' : 'S');
       if (cross > 0) m += ' · ' + cross + ' ACROSS';
@@ -10718,6 +10987,14 @@ var I18N = {
     selectedInsightAria: '선택한 인사이트',
     showInsightThoughtsAria: '이 인사이트의 생각 모두 보기',
     collapseInsightAria: '이 인사이트 접기',
+    /* v26 그룹 이름 바꾸기 */
+    renameGroup: '그룹 이름 바꾸기',
+    renameSave: '저장',
+    renameCancel: '취소',
+    renameHint: '비워두면 원래 이름으로 돌아가요',
+    renameDup: '이미 사용 중인 이름이에요',
+    toastGroupRenamed: '그룹 이름을 바꿨어요',
+    toastGroupNameReset: '원래 이름으로 복구했어요',
     insightMeta: function(count, conn, cross, parent){
       var m = '생각 ' + count + '개 · 연결 ' + conn + '개';
       if (cross > 0) m += ' · 그룹 밖 ' + cross + '개';
@@ -11003,7 +11280,7 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">1.2</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">앱 설정</div>',
-      '              <p class="pp-v">생각 자동 연결 여부, 검색창에 남는 최근 검색어, 선택한 화면 언어, 안내(온보딩)를 본 적이 있는지. <b>목적:</b> 이용자가 두고 간 작업 환경을 그대로 유지하기 위해 처리해요. 이 네 가지 설정은 클라우드 동기화에 로그인한 동안에만 다른 기기와 함께 맞춰져요(2.4).</p>',
+      '              <p class="pp-v">생각 자동 연결 여부, 검색창에 남는 최근 검색어, 선택한 화면 언어, 안내(온보딩)를 본 적이 있는지, 직접 바꾼 그룹 표시 이름. <b>목적:</b> 이용자가 두고 간 작업 환경을 그대로 유지하기 위해 처리해요. 이 다섯 가지 설정은 클라우드 동기화에 로그인한 동안에만 다른 기기와 함께 맞춰져요(2.4).</p>',
       '            </div>',
       '          </div>',
       '          <div class="pp-item">',
@@ -11040,7 +11317,7 @@ var I18N = {
       '            <span class="pp-item-no" aria-hidden="true">2.1</span>',
       '            <div class="pp-item-body">',
       '              <div class="pp-k">이 기기의 보관 장소</div>',
-      '              <p class="pp-v">이 앱의 로컬 저장소에 생각은 <code class="pp-key">mapmob:thought:</code> 아래(사진은 ID만), 휴지통은 <code class="pp-key">mapmob:trash:v1</code>, 자동 연결 스위치는 <code class="pp-key">mapmob:autoConnect:v1</code>, 최근 검색어는 <code class="pp-key">mapmob:recentSearches:v1</code>, 화면 언어는 <code class="pp-key">mapmob:lang:v1</code>, 안내를 본 적이 있는지는 <code class="pp-key">mapmob:onboarded:v1</code>, 마지막으로 보던 화면(링/맵)은 <code class="pp-key">mapmob:lastView:v1</code>, 마지막으로 열어 둔 화면과 그 시각은 <code class="pp-key">mapmob:lastScreen:v1</code>, 샘플 데이터를 넣은 적은 <code class="pp-key">mapmob:seeded</code>, 첫 핵심 행동을 한 번만 익명 통계로 세기 위한 기기 안 표시는 <code class="pp-key">mapmob:firstAction:v1</code>, 홈 화면 백업 안내를 닫은 기록은 <code class="pp-key">mapmob_pwa_backup_notice_v1</code> 아래에 저장돼요. 첨부한 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에 보관되어 이 기기에만 남아요. 로그인한 동안에는 로그인 세션(<code class="pp-key">mapmob:auth:v1</code>)과 동기화 기록(<code class="pp-key">mapmob:sync:v1</code>)도 이 브라우저에 저장돼요.</p>',
+      '              <p class="pp-v">이 앱의 로컬 저장소에 생각은 <code class="pp-key">mapmob:thought:</code> 아래(사진은 ID만), 휴지통은 <code class="pp-key">mapmob:trash:v1</code>, 자동 연결 스위치는 <code class="pp-key">mapmob:autoConnect:v1</code>, 최근 검색어는 <code class="pp-key">mapmob:recentSearches:v1</code>, 화면 언어는 <code class="pp-key">mapmob:lang:v1</code>, 직접 바꾼 그룹 표시 이름은 <code class="pp-key">mapmob:groupNames:v1</code>, 안내를 본 적이 있는지는 <code class="pp-key">mapmob:onboarded:v1</code>, 마지막으로 보던 화면(링/맵)은 <code class="pp-key">mapmob:lastView:v1</code>, 마지막으로 열어 둔 화면과 그 시각은 <code class="pp-key">mapmob:lastScreen:v1</code>, 샘플 데이터를 넣은 적은 <code class="pp-key">mapmob:seeded</code>, 첫 핵심 행동을 한 번만 익명 통계로 세기 위한 기기 안 표시는 <code class="pp-key">mapmob:firstAction:v1</code>, 홈 화면 백업 안내를 닫은 기록은 <code class="pp-key">mapmob_pwa_backup_notice_v1</code> 아래에 저장돼요. 첨부한 사진은 이 브라우저의 IndexedDB(<code class="pp-key">mapmob-photos</code>)에 보관되어 이 기기에만 남아요. 로그인한 동안에는 로그인 세션(<code class="pp-key">mapmob:auth:v1</code>)과 동기화 기록(<code class="pp-key">mapmob:sync:v1</code>)도 이 브라우저에 저장돼요.</p>',
       '            </div>',
       '          </div>',
       '          <div class="pp-item">',
@@ -11326,6 +11603,10 @@ var STATIC_I18N = [
   { sel: '#recentBar', attr: 'aria-label', key: 'recentSearchesAria' },
   { sel: '#insightSheet', attr: 'aria-label', key: 'selectedInsightAria' },
   { sel: '#insightToggle', attr: 'aria-label', key: 'showInsightThoughtsAria' },
+  { sel: '#insightRename', attr: 'aria-label', key: 'renameGroup' },
+  { sel: '#insightRenameInput', attr: 'aria-label', key: 'renameGroup' },
+  { sel: '#insightRenameSave', key: 'renameSave' },
+  { sel: '#insightRenameCancel', key: 'renameCancel' },
   { sel: '#allThoughtsGrab', attr: 'aria-label', key: 'grabCloseAria' },
   { sel: '#allThoughtsTitle', key: 'allThoughtsTitle' },
   { sel: '#drawerRecent', attr: 'aria-label', key: 'recentThoughtsAria' },
@@ -11907,6 +12188,12 @@ function cacheEls(){
   el.insightRep = $('insightRep');
   el.insightMeta = $('insightMeta');
   el.insightToggle = $('insightToggle');
+  el.insightRename = $('insightRename');
+  el.insightRenameBox = $('insightRenameBox');
+  el.insightRenameInput = $('insightRenameInput');
+  el.insightRenameSave = $('insightRenameSave');
+  el.insightRenameCancel = $('insightRenameCancel');
+  el.insightRenameHint = $('insightRenameHint');
   el.insightListWrap = $('insightListWrap');
   el.insightList = $('insightList');
   el.insightListLab = $('insightListLab');
@@ -12465,7 +12752,7 @@ function renderRing(){
    travels down with the finger while the content below it is clipped away from
    the bottom up. That is the finger's own shrink; putting the card away is a
    different move, a whole slide of the card (see dismissInsight). */
-var INSIGHT = { stage: 0, open: false, raised: false, src: null, cat: null, drag: null, geo: null, baseH: 0, restH: 0, restGrabH: 0, shape: null, restoreTimer: null, restoreToken: null, dismissTimer: null, dismissToken: null, autoTimer: 0, autoToken: null, shownAt: 0, stageRun: null, stageToken: null };
+var INSIGHT = { stage: 0, open: false, raised: false, src: null, cat: null, drag: null, geo: null, baseH: 0, restH: 0, restGrabH: 0, shape: null, restoreTimer: null, restoreToken: null, dismissTimer: null, dismissToken: null, autoTimer: 0, autoToken: null, shownAt: 0, stageRun: null, stageToken: null, edit: null, subShown: false };
 var INSIGHT_REST = 0, INSIGHT_MID = 1, INSIGHT_TOP = 2;  /* the card's three stops */
 var INSIGHT_DISMISS = 96;   /* px a card of normal height must lose before it closes */
 var INSIGHT_TRAVEL = 176;   /* px of finger that carries one pull from stop to stop */
@@ -12952,6 +13239,8 @@ function hideInsightCard(){
   if (el.insightLayer && el.insightLayer.classList) el.insightLayer.classList.remove('open');
   if (el.insightLayer && el.insightLayer.hidden !== true) el.insightLayer.hidden = true;
   clearInsightInline();
+  INSIGHT.subShown = false;
+  resetInsightRenameDom();
   mmFlowSync();
 }
 
@@ -12985,6 +13274,15 @@ function showInsightCard(c, idx, sub, src){
   insightSyncPadBias();
   INSIGHT.src = src;
   INSIGHT.cat = c.category;
+  INSIGHT.subShown = !!sub;
+  /* An edit belongs to one whole-group card: tapping another group or a
+     satellite drops it (its field closes, nothing is saved). */
+  if (INSIGHT.edit && (sub || INSIGHT.edit.key !== c.category)){
+    INSIGHT.edit = null;
+    if (el.insightRenameInput && document.activeElement === el.insightRenameInput){
+      try { el.insightRenameInput.blur(); } catch (e) {}
+    }
+  }
   /* A fresh selection starts from the resting shape, whatever a previous
      drag or closing run left inline on it. */
   if (el.insightSheet && el.insightSheet.classList) el.insightSheet.classList.remove('dragging');
@@ -13026,6 +13324,10 @@ function showInsightCard(c, idx, sub, src){
   });
   if (el.insightList) el.insightList.innerHTML = html;
   if (el.insightListLab) el.insightListLab.textContent = t('insightListLab', count, sub ? title : '');
+  /* v26: keep the rename field / hint in step with this card (an edit left
+     open on the same group survives a language switch or a redraw). */
+  applyInsightRenameUI();
+  applyInsightEditLift();
   /* The text just changed, so the card's own height may have changed with it:
      measure again in whatever layout is on, then put the card's shape back so
      the resting card (or the open sheet) sits on its exact stop. */
@@ -13035,6 +13337,180 @@ function showInsightCard(c, idx, sub, src){
      held arrival now so mm-insight-in plays from rest + 16px up to rest. */
   if (fresh && el.insightSheet && el.insightSheet.style) el.insightSheet.style.animation = '';
   mmFlowSync();
+}
+
+/* ---------- v26: rename a group right on its insight card ----------
+   The pencil beside the title opens an inline field. The group's stored
+   category is never touched: the saved name is only a display override
+   (groupNames) that catLabel() reads, so the ring, map, list and thought
+   badges all change at once while grouping keeps working on the raw key. */
+function insightRenameEditing(){
+  return !!(INSIGHT.edit && INSIGHT.cat && INSIGHT.edit.key === INSIGHT.cat);
+}
+
+/* Put the inline field's helper / error line up with the edit state. */
+function applyInsightRenameHint(){
+  if (!el.insightRenameHint) return;
+  var err = !!(INSIGHT.edit && INSIGHT.edit.err);
+  el.insightRenameHint.textContent = err ? t('renameDup') : t('renameHint');
+  if (el.insightRenameHint.classList) el.insightRenameHint.classList.toggle('is-err', err);
+}
+
+/* Reflect INSIGHT.edit on the card: title vs. inline field, pencil shown only
+   on a whole-group card, hint line under the head. With no edit on, the card
+   is put back to its normal header. */
+function applyInsightRenameUI(){
+  if (!el.insightTitle || !el.insightRename || !el.insightRenameBox) return;
+  var editing = insightRenameEditing();
+  var canRename = !INSIGHT.subShown;
+  el.insightTitle.hidden = editing;
+  el.insightRename.hidden = !canRename || editing;
+  el.insightRenameBox.hidden = !editing;
+  if (el.insightRenameHint) el.insightRenameHint.hidden = !editing;
+  if (el.insightRenameSave) el.insightRenameSave.textContent = t('renameSave');
+  if (el.insightRenameCancel) el.insightRenameCancel.textContent = t('renameCancel');
+  if (el.insightRenameInput) el.insightRenameInput.setAttribute('aria-label', t('renameGroup'));
+  el.insightRename.setAttribute('aria-label', t('renameGroup'));
+  if (editing) applyInsightRenameHint();
+}
+
+/* While the inline field is in use, ride the card above the phone keyboard:
+   the whole card clip box lifts by the keyboard's height so the field and its
+   Save / Cancel stay in the visible box. Nothing moves while the keyboard is
+   down (kbOffset 0). */
+function applyInsightEditLift(){
+  var box = el.insightClip;
+  if (!box || !box.style) return;
+  var kb = insightRenameEditing() ? Math.max(0, VIEW.kbOffset || 0) : 0;
+  box.style.transform = kb > 0 ? 'translate3d(0,' + (-kb) + 'px,0)' : '';
+}
+
+/* Drop any edit without touching the saved names (card closing / dismissed). */
+function resetInsightRenameDom(){
+  INSIGHT.edit = null;
+  if (el.insightRenameInput && document.activeElement === el.insightRenameInput){
+    try { el.insightRenameInput.blur(); } catch (e) {}
+  }
+  applyInsightRenameUI();
+  applyInsightEditLift();
+}
+
+/* The header changed height (field in, hint out): measure again and glide the
+   card's shape to its new stop. One element.animate() on the same three
+   composited properties the card's own moves use — transform on the sheet,
+   clip-path on the rim and the face. */
+function insightRemeasureNow(animate){
+  if (!insightCardUp() || !el.insightSheet) return;
+  var fromShape = insightShapeNow(INSIGHT.stage);
+  /* A stop move cut short leaves its destination classes as they were: put
+     them back on the stop the card actually sits at before measuring, so the
+     header is measured in the shape it is really in. */
+  if (el.insightSheet.classList){
+    el.insightSheet.classList.toggle('expanded', INSIGHT.stage > INSIGHT_REST);
+    el.insightSheet.classList.toggle('raised', INSIGHT.stage === INSIGHT_TOP);
+  }
+  insightMeasureRest();
+  var toShape = insightStopShape(INSIGHT.stage);
+  var canAnim = waapiPrep(el.insightSheet, 'insightSheet');
+  waapiStop('insightRim');
+  waapiStop('insightBody');
+  INSIGHT.stageRun = null;
+  INSIGHT.stageToken = null;
+  applyInsightShape(toShape);
+  if (!animate || !canAnim || insightShapeSame(fromShape, toShape)){
+    if (!canAnim && el.insightSheet.style && el.insightSheet.style.transition === 'none') el.insightSheet.style.transition = '';
+    return;
+  }
+  insightCutArrival();
+  var ms = 320;
+  var frames = [
+    { transform: 'translate3d(0,' + fromShape.y.toFixed(1) + 'px,0)' },
+    { transform: 'translate3d(0,' + toShape.y.toFixed(1) + 'px,0)' }
+  ];
+  var fOut = insightOuterClip(fromShape), tOut = insightOuterClip(toShape);
+  var fIn = insightInnerClip(fromShape), tIn = insightInnerClip(toShape);
+  var run = waapiStart(el.insightSheet, 'insightSheet', frames, ms, null, null, WAAPI_EASE);
+  if (!run) return;
+  if (el.insightRim) waapiStart(el.insightRim, 'insightRim', [{ clipPath: fOut, webkitClipPath: fOut }, { clipPath: tOut, webkitClipPath: tOut }], ms, null, null, WAAPI_EASE);
+  if (el.insightBody) waapiStart(el.insightBody, 'insightBody', [{ clipPath: fIn, webkitClipPath: fIn }, { clipPath: tIn, webkitClipPath: tIn }], ms, null, null, WAAPI_EASE);
+}
+
+/* The pencil tap: title -> inline field prefilled with the name showing now. */
+function startInsightRename(){
+  if (!INSIGHT.cat || !insightCardUp() || INSIGHT.subShown) return;
+  cancelInsightAutoClose();
+  var key = INSIGHT.cat;
+  INSIGHT.edit = { key: key, err: false };
+  if (el.insightRenameInput) el.insightRenameInput.value = catLabel(key);
+  applyInsightRenameUI();
+  insightRemeasureNow(true);
+  applyInsightEditLift();
+  try {
+    el.insightRenameInput.focus();
+    var v = el.insightRenameInput.value;
+    el.insightRenameInput.setSelectionRange(v.length, v.length);
+  } catch (e) {}
+}
+
+/* Close the field and put the header back (no saved change). */
+function endInsightRename(){
+  var cat = INSIGHT.edit ? INSIGHT.edit.key : INSIGHT.cat;
+  INSIGHT.edit = null;
+  if (el.insightRenameInput && document.activeElement === el.insightRenameInput){
+    try { el.insightRenameInput.blur(); } catch (e) {}
+  }
+  applyInsightRenameUI();
+  insightRemeasureNow(true);
+  applyInsightEditLift();
+  return cat;
+}
+
+/* Save the field: blank restores the original name; another group's name is
+   refused with the inline line; a real rename rewrites every view. */
+function commitInsightRename(){
+  if (!INSIGHT.edit) return false;
+  var key = INSIGHT.edit.key;
+  var raw = el.insightRenameInput ? el.insightRenameInput.value : '';
+  var res = setGroupName(key, raw);
+  if (!res.ok){
+    INSIGHT.edit.err = true;
+    applyInsightRenameHint();
+    insightRemeasureNow(true);
+    try { el.insightRenameInput.focus(); } catch (e) {}
+    return false;
+  }
+  var wasUnchanged = !!res.unchanged;
+  var didReset = !!res.reset;
+  endInsightRename();
+  if (wasUnchanged) return true;
+  /* Every surface draws category names through catLabel(): redrawing the
+     views (and the open card through renderInsight) is the whole update. */
+  renderAll();
+  if (state.detailId && !state.editing) renderDetail();
+  if (typeof renderDrawer === 'function') renderDrawer();
+  showToast(t(didReset ? 'toastGroupNameReset' : 'toastGroupRenamed'));
+  return true;
+}
+
+/* The inline field's own keys: Enter saves, Escape cancels, and neither (nor
+   Backspace / Space) walks out to the app's global shortcuts. */
+function onInsightRenameKey(e){
+  if (!e) return;
+  if (e.stopPropagation) e.stopPropagation();
+  if (e.key === 'Enter'){
+    if (e.preventDefault) e.preventDefault();
+    commitInsightRename();
+  } else if (e.key === 'Escape'){
+    if (e.preventDefault) e.preventDefault();
+    endInsightRename();
+  }
+}
+function onInsightRenameInput(){
+  if (INSIGHT.edit && INSIGHT.edit.err){
+    INSIGHT.edit.err = false;
+    applyInsightRenameHint();
+    insightRemeasureNow(false);
+  }
 }
 
 /* Ring: the arc that is selected owns the card. */
@@ -13385,7 +13861,7 @@ function onInsightDown(e){
   /* Any touch of the card is the user taking over: stop the 5s auto-close. */
   cancelInsightAutoClose();
   var t = e.target;
-  if (t && t.closest && t.closest('#insightToggle')) return;
+  if (t && t.closest && t.closest('#insightToggle, #insightRename, #insightRenameBox')) return;
   /* A new grab interrupts a running dismiss animation. */
   if (INSIGHT.dismissToken){
     cancelInsightDismiss();
@@ -13682,6 +14158,14 @@ function dismissInsight(){
   state.ringSel = null;
   state.graphSel = null;
   state.subSel = null;
+  /* v26: a card leaving takes any open rename field with it (nothing saved). */
+  if (INSIGHT.edit){
+    INSIGHT.edit = null;
+    if (el.insightRenameInput && document.activeElement === el.insightRenameInput){
+      try { el.insightRenameInput.blur(); } catch (e) {}
+    }
+    applyInsightEditLift();
+  }
   var token = {};
   INSIGHT.dismissToken = token;
   /* Same moment, same move: the arc lets go the instant the box starts to
@@ -13802,9 +14286,11 @@ function finishInsightDismiss(){
   INSIGHT.stage = INSIGHT_REST;
   INSIGHT.open = false;
   INSIGHT.raised = false;
+  INSIGHT.subShown = false;
   /* The card is hidden already: hand every inline value back before the stop is
      re-applied, so nothing animates on a layer nobody can see. */
   clearInsightInline();
+  resetInsightRenameDom();
   setInsightStage(INSIGHT_REST);
   mmFlowSync();
 }
@@ -14831,7 +15317,7 @@ function renderListResults(){
     var cv = colorVar(ci);
     var members = c.members.filter(function(t){
       if (!q) return true;
-      return t.text.toLowerCase().indexOf(q) >= 0 || t.keywords.join(' ').toLowerCase().indexOf(q) >= 0 || c.category.toLowerCase().indexOf(q) >= 0;
+      return t.text.toLowerCase().indexOf(q) >= 0 || t.keywords.join(' ').toLowerCase().indexOf(q) >= 0 || c.category.toLowerCase().indexOf(q) >= 0 || catLabel(c.category).toLowerCase().indexOf(q) >= 0;
     });
     if (!members.length) return;
     shown += members.length;
@@ -19734,6 +20220,10 @@ function importRestoreBackup(){
     function finishRestore(){
       if (oldPhotoIds.length) cleanupUnreferencedPhotos(oldPhotoIds);
       state.thoughts = loadThoughts();
+      /* v26: bring back the backup's group display names; an older backup
+         without them leaves the names already here untouched. */
+      importApplyGroupNames(payload);
+      state.groupNames = loadGroupNames();
       state.ringSel = null;
       state.subSel = null;
       cancelInsightAutoClose();
@@ -20816,6 +21306,8 @@ function thoughtsBackupJson(list, photos){
     exportedAt: new Date().toISOString(),
     count: rows.length,
     photoCount: count,
+    /* v26: group display names travel with the backup (absent in old files). */
+    groupNames: loadGroupNames(),
     photos: map,
     thoughts: rows
   }, null, 2);
@@ -20925,6 +21417,7 @@ function buildThoughtsZipBlob(rows, list, now){
     count: rows.length,
     photoCount: ix.entries.length,
     photoIndex: ix.index,
+    groupNames: loadGroupNames(),
     thoughts: rows
   };
   w.add('thoughts.json', JSON.stringify(meta, null, 2));
@@ -21245,6 +21738,34 @@ function bindEvents(){
   el.insightGrab.addEventListener('pointermove', onInsightMove);
   el.insightGrab.addEventListener('pointerup', onInsightUp);
   el.insightGrab.addEventListener('pointercancel', onInsightUp);
+  /* v26 rename controls: their own taps never start a card drag (see
+     onInsightDown) and their click / keys stay inside the field. */
+  if (el.insightRename && el.insightRename.addEventListener){
+    el.insightRename.addEventListener('click', function(e){
+      if (e && e.stopPropagation) e.stopPropagation();
+      startInsightRename();
+    });
+  }
+  if (el.insightRenameSave && el.insightRenameSave.addEventListener){
+    el.insightRenameSave.addEventListener('click', function(e){
+      if (e && e.stopPropagation) e.stopPropagation();
+      commitInsightRename();
+    });
+  }
+  if (el.insightRenameCancel && el.insightRenameCancel.addEventListener){
+    el.insightRenameCancel.addEventListener('click', function(e){
+      if (e && e.stopPropagation) e.stopPropagation();
+      endInsightRename();
+    });
+  }
+  if (el.insightRenameInput && el.insightRenameInput.addEventListener){
+    el.insightRenameInput.addEventListener('keydown', onInsightRenameKey);
+    el.insightRenameInput.addEventListener('keyup', function(e){ if (e && e.stopPropagation) e.stopPropagation(); });
+    el.insightRenameInput.addEventListener('input', onInsightRenameInput);
+  }
+  if (el.insightRenameBox && el.insightRenameBox.addEventListener){
+    el.insightRenameBox.addEventListener('keydown', function(e){ if (e && e.stopPropagation) e.stopPropagation(); });
+  }
   /* The ring's centre opens the whole list. The tap never bubbles on to the
      ring view, which would otherwise read it as a tap on the empty canvas
      and close the group card. */
@@ -21835,6 +22356,8 @@ function syncViewportBox(){
   if (kbOffset !== VIEW.kbOffset){
     VIEW.kbOffset = kbOffset;
     setRootVar('--kb-offset', kbOffset + 'px');
+    /* v26: the insight rename field rides above the keyboard while it is open. */
+    applyInsightEditLift();
     /* The thought screen is the whole screen now, so its scroller runs on
        under the keyboard: hand a field that the keyboard just covered back up
        into the visible box. */
@@ -22573,6 +23096,8 @@ function boot(){
   /* The saved auto-connect choice is read before the first render, so the
      first map already shows what the switch says. */
   state.autoConnect = loadAutoConnect();
+  /* v26: saved group display names are read before the first render. */
+  state.groupNames = loadGroupNames();
   /* The palette (always the default tone, v17) is written to <html> before the first render. */
   state.tone = loadTone();
   applyTone(state.tone, true);
