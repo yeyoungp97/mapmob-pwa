@@ -1083,39 +1083,10 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   /* Expanded: the closing hairline folds 4px of bottom padding away (15px ->
      10px + 1px border), which INSIGHT_HEAD_FOLD mirrors in script. */
   #insightSheet.expanded #insightGrab{ padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-  .is-toggle{
-    flex: none;
-    width: 26px;
-    height: 26px;
-    margin-left: 2px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: var(--surface-2);
-    color: var(--ink-2);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background .15s ease;
-  }
-  /* The circle never moves; only the chevron inside it does, and only along
-     the way it points: 1 screen px up while folded (^), 1px down once the
-     list is open (v, the same glyph turned over). The turn and the nudge sit
-     in one transform list so the two states blend through the transition
-     instead of snapping, and the translate is a CSS px on the 15px svg box
-     itself (outside its 24-unit viewBox), so it lands on exactly one pixel.
-     Both states list translate then rotate, so the browser interpolates each
-     function on its own rather than falling back to a matrix blend. */
-  .is-toggle svg{
-    width: 15px; height: 15px; display: block;
-    transform: translateY(-1px) rotate(0deg);
-    transition: transform .3s cubic-bezier(.22,.8,.24,1);
-  }
-  .is-toggle:active{ background: var(--surface-3); }
-  #insightSheet.expanded .is-toggle svg{ transform: translateY(1px) rotate(180deg); }
-  /* v26: the small pencil beside the insight title (rename the group). Quiet
-     and borderless at rest, a soft circle while pressed, on both themes. */
+  /* v27: the round button at the right end of the insight head is the pencil
+     that renames the group. It takes the old fold chevron's circle — same
+     26px size, --surface-2 fill, --ink-2 glyph, --surface-3 while pressed,
+     on both light and dark themes — so only the glyph inside changed. */
   .is-edit{
     flex: none;
     width: 26px;
@@ -1124,8 +1095,8 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: transparent;
-    color: var(--ink-3);
+    background: var(--surface-2);
+    color: var(--ink-2);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1142,7 +1113,10 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .is-edit:active{ background: var(--surface-2); color: var(--ink-2); }
+  .is-edit:active{ background: var(--surface-3); }
+  @media (hover: hover){
+    .is-edit:hover{ background: var(--surface-3); }
+  }
   .is-edit[hidden]{ display: none !important; }
   .is-list-wrap{
     flex: 0 1 auto;
@@ -1455,7 +1429,10 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     background: var(--surface-2);
     color: var(--ink);
     font: inherit;
-    font-size: 14px;
+    /* v27: 16px is the floor for a focused field on iOS — anything smaller
+       makes Safari/WKWebView zoom the whole page in when the keyboard comes
+       up (the "background zooms and the card flies off" report). */
+    font-size: 16px;
     font-weight: 600;
     letter-spacing: -0.015em;
     outline: none;
@@ -5707,16 +5684,13 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
               <span class="cc-ico" id="insightIco"><i id="insightDot"></i></span>
               <span class="cc-title" id="insightTitle"></span>
               <button class="is-edit" id="insightRename" type="button" aria-label="Rename group">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
               </button>
               <div class="cc-rename" id="insightRenameBox" hidden>
                 <input class="cc-rename-input" id="insightRenameInput" type="text" maxlength="24" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Rename group" />
                 <button class="cc-rename-btn cc-rename-save" id="insightRenameSave" type="button">Save</button>
                 <button class="cc-rename-btn cc-rename-cancel" id="insightRenameCancel" type="button">Cancel</button>
               </div>
-              <button class="is-toggle" id="insightToggle" type="button" aria-expanded="false" aria-label="Show all thoughts in this insight">
-                <svg class="ic icj" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
-              </button>
             </div>
             <div class="cc-rename-hint" id="insightRenameHint" hidden></div>
             <div class="cc-thought" id="insightRep"></div>
@@ -11602,7 +11576,6 @@ var STATIC_I18N = [
   { sel: '#listSearch', attr: 'aria-label', key: 'searchAria' },
   { sel: '#recentBar', attr: 'aria-label', key: 'recentSearchesAria' },
   { sel: '#insightSheet', attr: 'aria-label', key: 'selectedInsightAria' },
-  { sel: '#insightToggle', attr: 'aria-label', key: 'showInsightThoughtsAria' },
   { sel: '#insightRename', attr: 'aria-label', key: 'renameGroup' },
   { sel: '#insightRenameInput', attr: 'aria-label', key: 'renameGroup' },
   { sel: '#insightRenameSave', key: 'renameSave' },
@@ -12187,7 +12160,6 @@ function cacheEls(){
   el.insightTitle = $('insightTitle');
   el.insightRep = $('insightRep');
   el.insightMeta = $('insightMeta');
-  el.insightToggle = $('insightToggle');
   el.insightRename = $('insightRename');
   el.insightRenameBox = $('insightRenameBox');
   el.insightRenameInput = $('insightRenameInput');
@@ -12752,7 +12724,7 @@ function renderRing(){
    travels down with the finger while the content below it is clipped away from
    the bottom up. That is the finger's own shrink; putting the card away is a
    different move, a whole slide of the card (see dismissInsight). */
-var INSIGHT = { stage: 0, open: false, raised: false, src: null, cat: null, drag: null, geo: null, baseH: 0, restH: 0, restGrabH: 0, shape: null, restoreTimer: null, restoreToken: null, dismissTimer: null, dismissToken: null, autoTimer: 0, autoToken: null, shownAt: 0, stageRun: null, stageToken: null, edit: null, subShown: false };
+var INSIGHT = { stage: 0, open: false, raised: false, src: null, cat: null, drag: null, geo: null, baseH: 0, restH: 0, restGrabH: 0, shape: null, restoreTimer: null, restoreToken: null, dismissTimer: null, dismissToken: null, autoTimer: 0, autoToken: null, shownAt: 0, stageRun: null, stageToken: null, edit: null, kbHold: false, subShown: false };
 var INSIGHT_REST = 0, INSIGHT_MID = 1, INSIGHT_TOP = 2;  /* the card's three stops */
 var INSIGHT_DISMISS = 96;   /* px a card of normal height must lose before it closes */
 var INSIGHT_TRAVEL = 176;   /* px of finger that carries one pull from stop to stop */
@@ -12784,6 +12756,12 @@ var INSIGHT_AUTO_CLOSE_MS = 5000; /* new-thought card stays up for 5s, then slid
 /* The expanded header folds 4px of bottom padding away for its closing hairline
    (15px at rest -> 10px + the 1px border), so script mirrors that delta. */
 var INSIGHT_HEAD_FOLD = 4;
+/* v27: while the rename field is edited with the phone keyboard up, the
+   card's bottom edge parks this many px above the keyboard's top edge
+   (visualViewport bottom) and its top edge never rises past the visible
+   box's top plus this pad. */
+var INSIGHT_KB_GAP = 10;
+var INSIGHT_KB_TOP_PAD = 8;
 /* The insight card's own rise (resting card -> bottom sheet, and the second
    pull to the top) uses a gentler curve and a slightly longer clock than the
    other popups: cubic-bezier(0.16, 1, 0.3, 1) spends ~70% of the travel in
@@ -12938,6 +12916,57 @@ function insightSyncPadBias(){
    bh   - the bottom hairline thickness (1 at rest, 0 as a bottom sheet)
    Every value moves linearly between two stops, and nothing here is ever a
    layout property: the card's geometry is one transform and two clip-paths. */
+/* v27: is the card laid out against the phone keyboard's visible box right
+   now? Only while the rename field is being edited (or the keys are still on
+   their way down after it closed — INSIGHT.kbHold) and the visual viewport
+   is really shorter than the pinned app height. */
+function insightKbOn(){
+  if (!(VIEW.kbOffset > 0)) return false;
+  return !!(insightRenameEditing() || INSIGHT.kbHold);
+}
+
+/* The visible box in the insight layer's coordinates: visualViewport's own
+   top (iOS may pan it to keep a focused field in view) and its bottom, the
+   keyboard's top edge. */
+function insightKbBox(){
+  var H = insightLayerHeight();
+  var vvH = (VIEW.vvH > 0) ? VIEW.vvH : H;
+  var top = Math.max(0, VIEW.vvTop || 0);
+  var bottom = top + vvH;
+  if (bottom > H) bottom = H;
+  if (bottom < top + 1) bottom = top + 1;
+  return { top: top, bottom: bottom };
+}
+
+/* The stops while the keyboard is up. The card's bottom edge parks
+   INSIGHT_KB_GAP px above the visible box's bottom (the keyboard's top) and
+   the top edge never rises past the visible top + INSIGHT_KB_TOP_PAD. A
+   resting card keeps its normal place while the keyboard is still below it
+   (bottom = min(natural, target)). An expanded card's height is clamped to
+   the room left above the keyboard, so the header — the field, Save/Cancel
+   and the hint — can never be pushed off the top of the screen. */
+function insightKbShape(stage, H, topH, safeT, restH, restTop){
+  var box = insightKbBox();
+  var ceil = box.top + INSIGHT_KB_TOP_PAD;
+  var targetBottom = box.bottom - INSIGHT_KB_GAP;
+  if (targetBottom - ceil < 1) targetBottom = box.bottom;   /* no room for the gap */
+  var avail = targetBottom - ceil;
+  if (!(avail > 0)) return null;
+  if (stage === INSIGHT_REST){
+    var naturalBottom = restTop + restH;
+    var bottom = Math.min(naturalBottom, targetBottom);
+    var cardH = Math.min(restH, bottom - ceil);
+    if (!(cardH > 0)) return null;
+    var top = bottom - cardH;
+    return { y: top - safeT, side: insightSidePx(), b: topH - cardH, rt: 20, rb: 20, bh: 1 };
+  }
+  var natural = (stage >= INSIGHT_TOP) ? topH : insightMidHeight(restH);
+  var h = Math.min(natural, avail);
+  if (!(h > 0)) return null;
+  var t = targetBottom - h;
+  return { y: t - safeT, side: 0, b: topH - h, rt: 24, rb: 24, bh: 0 };
+}
+
 function insightStopShape(stage){
   var H = insightLayerHeight();
   var topH = insightTopHeight();
@@ -12946,6 +12975,12 @@ function insightStopShape(stage){
   var bottom0 = safeBottomPx() + 80;
   var restTop = H - bottom0 - restH;
   if (restTop < 0) restTop = 0;
+  /* v27: with the rename field focused on a phone the keyboard is the card's
+     floor; the same three stops are recomputed inside the visible box. */
+  if (insightKbOn()){
+    var kbSh = insightKbShape(stage, H, topH, safeT, restH, restTop);
+    if (kbSh) return kbSh;
+  }
   if (stage >= INSIGHT_TOP){
     return { y: 0, side: 0, b: 0, rt: 24, rb: 0, bh: 0 };
   }
@@ -13240,6 +13275,7 @@ function hideInsightCard(){
   if (el.insightLayer && el.insightLayer.hidden !== true) el.insightLayer.hidden = true;
   clearInsightInline();
   INSIGHT.subShown = false;
+  INSIGHT.kbHold = false;
   resetInsightRenameDom();
   mmFlowSync();
 }
@@ -13374,15 +13410,28 @@ function applyInsightRenameUI(){
   if (editing) applyInsightRenameHint();
 }
 
-/* While the inline field is in use, ride the card above the phone keyboard:
-   the whole card clip box lifts by the keyboard's height so the field and its
-   Save / Cancel stay in the visible box. Nothing moves while the keyboard is
-   down (kbOffset 0). */
+/* v27: follow the phone keyboard. The old version translated #insightClip by
+   -kbOffset on top of the card's own translate/clip geometry; that second
+   coordinate system ignored visualViewport.offsetTop, kept the resting card's
+   80px bottom air above the keys, and threw the card far off screen as soon
+   as the 14px field made iOS zoom the page (shrinking vv.height). Now there
+   is no second transform at all: the card's own stops (insightStopShape) are
+   computed inside the visible box, and this function only asks the card to
+   re-measure and re-shape whenever the visible box moved — or, when the
+   keyboard has just closed, glides it back to its normal stop (released). */
 function applyInsightEditLift(){
   var box = el.insightClip;
-  if (!box || !box.style) return;
-  var kb = insightRenameEditing() ? Math.max(0, VIEW.kbOffset || 0) : 0;
-  box.style.transform = kb > 0 ? 'translate3d(0,' + (-kb) + 'px,0)' : '';
+  if (box && box.style && box.style.transform) box.style.transform = '';
+  if (VIEW.kbOffset > 0 && insightRenameEditing()) INSIGHT.kbHold = true;
+  var released = false;
+  if (!(VIEW.kbOffset > 0) && INSIGHT.kbHold){
+    INSIGHT.kbHold = false;
+    released = true;
+  }
+  if (!insightCardUp() || !el.insightSheet) return;
+  if (INSIGHT.dismissToken || INSIGHT.drag) return;
+  if (!insightKbOn() && !released) return;
+  insightRemeasureNow(released);
 }
 
 /* Drop any edit without touching the saved names (card closing / dismissed). */
@@ -13418,7 +13467,7 @@ function insightRemeasureNow(animate){
   INSIGHT.stageToken = null;
   applyInsightShape(toShape);
   if (!animate || !canAnim || insightShapeSame(fromShape, toShape)){
-    if (!canAnim && el.insightSheet.style && el.insightSheet.style.transition === 'none') el.insightSheet.style.transition = '';
+    if (el.insightSheet.style && el.insightSheet.style.transition === 'none') el.insightSheet.style.transition = '';
     return;
   }
   insightCutArrival();
@@ -13445,11 +13494,19 @@ function startInsightRename(){
   applyInsightRenameUI();
   insightRemeasureNow(true);
   applyInsightEditLift();
+  /* v27: focus without asking the browser to scroll the page to "find" the
+     field (iOS would pan/zoom the whole app for it). Older engines ignore the
+     option; the catch covers them. The page scroll is pinned right after. */
   try {
-    el.insightRenameInput.focus();
+    el.insightRenameInput.focus({ preventScroll: true });
+  } catch (e) {
+    try { el.insightRenameInput.focus(); } catch (e2) {}
+  }
+  try {
     var v = el.insightRenameInput.value;
     el.insightRenameInput.setSelectionRange(v.length, v.length);
-  } catch (e) {}
+  } catch (e3) {}
+  pinPageScroll();
 }
 
 /* Close the field and put the header back (no saved change). */
@@ -13476,7 +13533,9 @@ function commitInsightRename(){
     INSIGHT.edit.err = true;
     applyInsightRenameHint();
     insightRemeasureNow(true);
-    try { el.insightRenameInput.focus(); } catch (e) {}
+    try { el.insightRenameInput.focus({ preventScroll: true }); }
+    catch (e) { try { el.insightRenameInput.focus(); } catch (e2) {} }
+    pinPageScroll();
     return false;
   }
   var wasUnchanged = !!res.unchanged;
@@ -13661,6 +13720,13 @@ function setInsightStage(stage){
   if (el.insightLayer.classList) el.insightLayer.classList.toggle('open', stage > INSIGHT_REST);
   var toShape = insightStopShape(stage);
   var moved = !insightShapeSame(fromShape, toShape);
+  /* v27: a full drag down has already mixed the card onto its resting shape,
+     so moved is false and no fold animation runs — the cleanup that takes
+     `expanded` off never fires. Drop it here for a settled rest. */
+  if (!moved && stage === INSIGHT_REST && sheet.classList){
+    sheet.classList.remove('expanded');
+    sheet.classList.remove('raised');
+  }
   var token = {};
   INSIGHT.stageToken = token;
   INSIGHT.stageRun = null;
@@ -13714,10 +13780,6 @@ function setInsightStage(stage){
       var fadeEase = toO > fromO ? INSIGHT_RISE_EASE : WAAPI_EASE;
       if (toO !== fromO) waapiStart(el.insightBackdrop, 'insightBackdrop', [{ opacity: fromO }, { opacity: toO }], fadeMs, null, null, fadeEase);
     }
-  }
-  if (el.insightToggle){
-    el.insightToggle.setAttribute('aria-expanded', stage > INSIGHT_REST ? 'true' : 'false');
-    el.insightToggle.setAttribute('aria-label', stage > INSIGHT_REST ? t('collapseInsightAria') : t('showInsightThoughtsAria'));
   }
 }
 
@@ -13861,7 +13923,7 @@ function onInsightDown(e){
   /* Any touch of the card is the user taking over: stop the 5s auto-close. */
   cancelInsightAutoClose();
   var t = e.target;
-  if (t && t.closest && t.closest('#insightToggle, #insightRename, #insightRenameBox')) return;
+  if (t && t.closest && t.closest('#insightRename, #insightRenameBox')) return;
   /* A new grab interrupts a running dismiss animation. */
   if (INSIGHT.dismissToken){
     cancelInsightDismiss();
@@ -14287,6 +14349,7 @@ function finishInsightDismiss(){
   INSIGHT.open = false;
   INSIGHT.raised = false;
   INSIGHT.subShown = false;
+  INSIGHT.kbHold = false;
   /* The card is hidden already: hand every inline value back before the stop is
      re-applied, so nothing animates on a layer nobody can see. */
   clearInsightInline();
@@ -21801,11 +21864,6 @@ function bindEvents(){
       if (id) openDetail(id);
     });
   }
-  el.insightToggle.addEventListener('click', function(e){
-    if (e.stopPropagation) e.stopPropagation();
-    cancelInsightAutoClose();
-    setInsightStage(INSIGHT.stage > INSIGHT_REST ? INSIGHT_REST : INSIGHT_MID);
-  });
   /* A tap on the scrim over the map folds the card back onto the map; the card
      itself only leaves on a pull down or a tap on its own map. */
   el.insightBackdrop.addEventListener('click', function(){ cancelInsightAutoClose(); setInsightStage(INSIGHT_REST); });
@@ -22332,6 +22390,7 @@ function syncViewportBox(){
   var vvH = Math.round(h);
   var appH = VIEW.h || vvH;
   var kbOffset = Math.max(0, Math.round(appH - vvH));
+  var boxBefore = { vvH: VIEW.vvH, kb: VIEW.kbOffset, top: VIEW.vvTop || 0 };
   /* A capture sheet sitting open at rest follows the visible box through its
      resting rule; when the box really changes (the keyboard's own key, its
      type) the sheet glides its top edge to the new rest instead of snapping
@@ -22356,8 +22415,6 @@ function syncViewportBox(){
   if (kbOffset !== VIEW.kbOffset){
     VIEW.kbOffset = kbOffset;
     setRootVar('--kb-offset', kbOffset + 'px');
-    /* v26: the insight rename field rides above the keyboard while it is open. */
-    applyInsightEditLift();
     /* The thought screen is the whole screen now, so its scroller runs on
        under the keyboard: hand a field that the keyboard just covered back up
        into the visible box. */
@@ -22377,6 +22434,10 @@ function syncViewportBox(){
     if (kbOffset > 0) revealDetailFieldSoon();
   }
   if (sheetBoxMoved) sheetAfterViewport();
+  /* v27: the insight rename card is shaped inside the visible box, so every
+     move of that box (keyboard height, iOS panning it via offsetTop, a
+     rotation) re-shapes it; keys closing glides it back to its normal stop. */
+  if (VIEW.vvH !== boxBefore.vvH || VIEW.kbOffset !== boxBefore.kb || (VIEW.vvTop || 0) !== boxBefore.top) applyInsightEditLift();
 }
 
 /* iOS also scrolls the whole page to keep a focused field above the keyboard.
@@ -22387,11 +22448,21 @@ function pinPageScroll(){
         : (typeof window.pageYOffset === 'number' ? window.pageYOffset : 0);
   var x = (typeof window.scrollX === 'number') ? window.scrollX
         : (typeof window.pageXOffset === 'number' ? window.pageXOffset : 0);
-  if (!y && !x) return;
+  /* v27: the document scroller can be moved on its own (iOS panning the
+     layout viewport for a focused field); zero it together with the window. */
+  var se = null, seY = 0, seX = 0;
+  try {
+    se = document.scrollingElement || document.documentElement || document.body;
+    if (se){ seY = se.scrollTop || 0; seX = se.scrollLeft || 0; }
+  } catch (e) {}
+  if (!y && !x && !seY && !seX) return;
   try {
     if (window.scrollTo) window.scrollTo(0, 0);
     else if (window.scroll) window.scroll(0, 0);
   } catch (e) {}
+  try { if (se){ se.scrollTop = 0; se.scrollLeft = 0; } } catch (e) {}
+  try { if (document.body){ document.body.scrollTop = 0; document.body.scrollLeft = 0; } } catch (e) {}
+  try { if (document.documentElement){ document.documentElement.scrollTop = 0; document.documentElement.scrollLeft = 0; } } catch (e) {}
 }
 
 /* Every move of the visible box (focus, the keyboard, a rubber-band at an
