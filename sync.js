@@ -1473,6 +1473,7 @@
 
     setText('syncTitle', T('syncTitle'));
     if (s){
+      msgModel = null;
       if (outBox) outBox.hidden = true;
       if (inBox) inBox.hidden = false;
       if (sub) sub.textContent = T('syncSubIn');
@@ -1504,12 +1505,7 @@
       setText('syncLead', T('syncLead'));
       setText('syncGoogleLabel', T('syncGoogle'));
       setText('syncKakaoLabel', T('syncKakao'));
-      var msg = $('syncMsg');
-      if (msg){
-        if (!msg.getAttribute('data-lock')){
-          msg.hidden = !msg.getAttribute('data-show');
-        }
-      }
+      renderSyncMsg();
     }
 
     /* The quiet note under the Settings list was removed in v17 (2026-12-27). */
@@ -1524,18 +1520,74 @@
     } catch (e) {}
   }
 
-  function showSyncMessage(key){
+  /* v24 (2026-12-29): the sign-in failure is kept as a small model (which
+     kind of failure, and at most one short safe code) so the line can be drawn
+     again in the new language whenever renderSyncUI() runs. */
+  var msgModel = null;   /* null | { kind: 'offline' } | { kind: 'fail', category: 'cancel'|'network'|'expired'|'other', reason: '' } */
+
+  /* Only a short plain code reaches the screen: never a stack, a token or a
+     sentence. Anything else falls back to the localized "auth error". */
+  function safeFailReason(raw){
+    var s = String(raw === null || raw === undefined ? '' : raw).trim();
+    if (!s) return '';
+    if (/eyJ[A-Za-z0-9_-]{8,}/.test(s)) return '';
+    if (/^auth_error$/i.test(s)) return '';
+    if (!/^[A-Za-z0-9_.-]{1,32}$/.test(s)) return '';
+    return s;
+  }
+
+  function classifyAuthFailure(value){
+    var code = '', name = '';
+    if (value && typeof value === 'object'){
+      code = String(value.code || value.error_code || value.error || value.message || '');
+      name = String(value.name || '');
+    } else {
+      code = String(value || '');
+    }
+    var low = (code + ' ' + name).toLowerCase();
+    var offline = false;
+    try { offline = (typeof navigator !== 'undefined' && navigator.onLine === false); } catch (e) {}
+    if (offline || name === 'NetworkError' || /networkerror|failed to fetch|load failed|network request failed/.test(low)){
+      return { kind: 'fail', category: 'network', reason: '' };
+    }
+    if (/access_denied|cancel/.test(low)) return { kind: 'fail', category: 'cancel', reason: '' };
+    if (/expired|timeout|timed out|invalid_grant/.test(low)) return { kind: 'fail', category: 'expired', reason: '' };
+    return { kind: 'fail', category: 'other', reason: safeFailReason(code) };
+  }
+
+  function msgTextFor(model){
+    if (!model) return '';
+    if (model.kind === 'offline') return T('syncMsgOffline');
+    if (model.category === 'cancel') return T('syncMsgCancel');
+    if (model.category === 'network') return T('syncMsgNetwork');
+    if (model.category === 'expired') return T('syncMsgExpired');
+    return T('syncMsgFailReason', model.reason ? model.reason : T('syncMsgReasonAuth'));
+  }
+
+  function renderSyncMsg(){
     var msg = $('syncMsg');
     if (!msg) return;
-    msg.textContent = key ? T(key) : '';
-    if (key){ msg.setAttribute('data-show', '1'); msg.hidden = false; }
-    else { msg.removeAttribute('data-show'); msg.hidden = true; }
+    if (msgModel){
+      msg.textContent = msgTextFor(msgModel);
+      msg.setAttribute('data-show', '1');
+      msg.hidden = false;
+    } else {
+      msg.textContent = '';
+      msg.removeAttribute('data-show');
+      msg.hidden = true;
+    }
+  }
+
+  /* kind: 'offline' or '' (clear) */
+  function showSyncMessage(kind){
+    msgModel = (kind === 'offline') ? { kind: 'offline' } : null;
+    renderSyncMsg();
   }
 
   function onOAuthTap(provider){
     try {
       if (typeof navigator !== 'undefined' && navigator.onLine === false){
-        showSyncMessage('syncMsgOffline');
+        showSyncMessage('offline');
         return false;
       }
     } catch (e) {}
@@ -1693,13 +1745,28 @@
      Boot
      ===================================================================== */
 
+  /* Keep the server's short error code (e.g. invalid_grant, otp_expired) on
+     the thrown error so the failure line can say why. */
+  function withAuthCode(e, body){
+    try {
+      var code = body && (body.error_code || body.error || body.code || body.msg || '');
+      if (code) e.code = String(code);
+    } catch (err) {}
+    return e;
+  }
+
   function exchangePkce(code){
     return rawFetch(SUPABASE_URL + '/auth/v1/token?grant_type=pkce', {
       method: 'POST',
       headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ auth_code: code })
     }).then(function(res){
-      if (!res.ok) throw httpError(res.status, 'pkce');
+      if (!res.ok){
+        return res.json().then(
+          function(b){ throw withAuthCode(httpError(res.status, 'pkce'), b); },
+          function(){ throw httpError(res.status, 'pkce'); }
+        );
+      }
       return res.json();
     }).then(function(data){
       var s = buildSession(data, '');
@@ -1716,7 +1783,12 @@
       headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ token_hash: v.token_hash, type: v.type })
     }).then(function(res){
-      if (!res.ok) throw httpError(res.status, 'verify');
+      if (!res.ok){
+        return res.json().then(
+          function(b){ throw withAuthCode(httpError(res.status, 'verify'), b); },
+          function(){ throw httpError(res.status, 'verify'); }
+        );
+      }
       return res.json();
     }).then(function(data){
       var s = buildSession(data, '');
@@ -1732,18 +1804,17 @@
     wrapAppHooks();
 
     if (CALLBACK.error){
-      var msg = $('syncMsg');
-      if (msg){ msg.textContent = T('syncMsgFail'); msg.setAttribute('data-show', '1'); msg.hidden = false; }
+      msgModel = classifyAuthFailure(CALLBACK.error);
     }
     if (CALLBACK.signedIn) signedInNoticePending = true;
 
     var ready = Promise.resolve();
     if (PENDING.code){
       var code = PENDING.code; PENDING.code = '';
-      ready = exchangePkce(code).catch(function(){ return null; });
+      ready = exchangePkce(code).catch(function(err){ msgModel = classifyAuthFailure(err); return null; });
     } else if (PENDING.verify){
       var v = PENDING.verify; PENDING.verify = null;
-      ready = verifyTokenHash(v).catch(function(){ return null; });
+      ready = verifyTokenHash(v).catch(function(err){ msgModel = classifyAuthFailure(err); return null; });
     }
 
     ready.then(function(){

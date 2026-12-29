@@ -5742,7 +5742,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             </span>
           </div>
           <div class="sync-body" id="syncSignedOut">
-            <p class="sync-lead" id="syncLead">Everything stays on this device as before. Sign in and your thoughts and photos come back on a new phone.</p>
+            <p class="sync-lead" id="syncLead">Sign in and your thoughts and photos are restored automatically even if you delete the app. Without signing in, they won't sync, but stay saved on this device as before.</p>
             <div class="sync-auth">
               <button class="sync-btn sync-google" id="syncGoogleBtn" type="button">
                 <span class="sync-btn-ico" aria-hidden="true"><svg viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.41 5.41 0 0 1 3.68 9c0-.6.1-1.18.28-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg></span>
@@ -5864,7 +5864,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     </div>
     <div class="mn-scroll" id="importScroll">
       <div class="mn-inner">
-        <p class="imp-lead" id="importLead">Paste notes or choose a file. Each item below becomes one thought — edit or remove any line before adding them.</p>
+        <p class="imp-lead" id="importLead">Paste notes or choose a file. Edit or remove any thoughts before adding them.</p>
 
         <div class="mn-card imp-paste-card">
           <label class="imp-lab" id="importPasteLabel" for="importTextarea">Paste text or memo</label>
@@ -5923,7 +5923,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
         <div class="ab-app">MapMob</div>
         <div class="ab-stats" id="aboutStats">0 thoughts · 0 insights</div>
         <p class="ab-meaning">Map of my other brain.</p>
-        <p class="ab-lead">MapMob is a space to save your thoughts without folders or tags. Related thoughts group together so you won't have to search for them everywhere.</p>
+        <p class="ab-lead">MapMob is a space to keep your thoughts without folders or complicated organizing. Related thoughts group together automatically so you don't have to search everywhere.</p>
         <div class="ab-block">
           <p class="ab-line">It is made for anyone whose notes get messy and hard to find later.</p>
           <p class="ab-line">Just write one line anytime, as they add up your thoughts will become a meaningful idea.</p>
@@ -6332,7 +6332,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     </div>
     <div class="mn-scroll" id="trashScroll">
       <div class="mn-inner">
-        <p class="tr-note">Deleted thoughts stay here for 30 days, then are erased for good.</p>
+        <p class="tr-note">Deleted thoughts are erased for good after 30 days.</p>
         <div class="tr-list" id="trashList"></div>
         <div class="mn-card" id="trashEmptyCard" hidden>
           <button class="ms-row ms-danger" id="trashEmptyBtn" type="button">
@@ -6438,7 +6438,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
         <input id="captureManualSearch" class="cap-manual-input" type="search" placeholder="Search thoughts to connect" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search thoughts to connect">
         <div id="captureManualResults" class="cap-manual-results" role="group" aria-label="Search results"></div>
       </div>
-      <div id="captureSensitiveNote" class="sensitive-note">Please don't save passwords or card numbers here</div>
+      <div id="captureSensitiveNote" class="sensitive-note">Please don't save sensitive info like passwords here</div>
       <button class="btn-primary" id="captureSave" type="button" disabled>Save thought</button>
     </section>
   </div>
@@ -6448,7 +6448,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     <div id="deleteDialog" role="document">
       <div class="micro del-kicker" id="deleteKicker">Delete thought</div>
       <h2 class="del-title" id="deleteTitle">Delete this thought?</h2>
-      <p class="del-desc" id="deleteDesc">It moves to Trash and is erased for good after 30 days. You can restore it from Trash until then.</p>
+      <p class="del-desc" id="deleteDesc">Thoughts deleted will be erased for good after 30 days. You can restore it from Trash until then.</p>
       <div class="del-actions">
         <button class="del-cancel" id="deleteCancel" type="button">Cancel</button>
         <button class="del-confirm" id="deleteConfirm" type="button">Delete</button>
@@ -6465,7 +6465,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     <div id="sampleDialog" role="document">
       <div class="micro del-kicker sample-kicker" id="sampleKicker">Sample data</div>
       <h2 class="del-title" id="sampleTitle">Fill with sample data?</h2>
-      <p class="del-desc" id="sampleDesc">Add 12 sample thoughts across three themes: deep focus and rest, reading and writing, and everyday observation. They link and form insights right away, and you can delete them anytime. Your own thoughts stay as they are.</p>
+      <p class="del-desc" id="sampleDesc">12 sample thoughts will be added. You can delete them anytime. And thoughts you saved are not touched.</p>
       <div class="del-actions">
         <button class="del-cancel" id="sampleCancel" type="button">Cancel</button>
         <button class="del-confirm sample-confirm" id="sampleConfirm" type="button">Add sample thoughts</button>
@@ -6489,14 +6489,14 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
         </span>
         <div class="micro bk-kicker" id="pwaBackupKicker">Backup reminder</div>
       </div>
-      <h2 class="bk-title" id="pwaBackupTitle">Back up before removing this shortcut</h2>
+      <h2 class="bk-title" id="pwaBackupTitle">Back up before deleting this app</h2>
       <div class="bk-body" id="pwaBackupBody">
         <p class="bk-p" id="pwaBackupP1"></p>
         <p class="bk-p" id="pwaBackupP2" hidden></p>
         <p class="bk-p bk-sync" id="pwaBackupSync" hidden></p>
       </div>
       <button class="bk-confirm" id="pwaBackupOk" type="button">OK</button>
-      <button class="bk-link" id="pwaBackupExport" type="button">Go to backup (Export)</button>
+      <button class="bk-link" id="pwaBackupExport" type="button">Back up now</button>
     </div>
   </div>
 
@@ -10368,26 +10368,26 @@ var I18N = {
     autoConnect: 'Auto-connect thoughts',
     autoConnectSub: 'Link thoughts that share keywords',
     exportBackup: 'Export thoughts',
-    exportBackupSub: 'Every thought, in one file',
+    exportBackupSub: 'Every thought and image, in one file',
     deleteAll: 'Delete all thoughts',
     sampleFill: 'Fill with sample data',
     sampleFillSub: 'Add sample thoughts that form rich insights',
     sampleConfirmKicker: 'Sample data',
     sampleConfirmTitle: 'Fill with sample data?',
-    sampleConfirmDesc: 'Add 12 sample thoughts across three themes: deep focus and rest, reading and writing, and everyday observation. They link and form insights right away, and you can delete them anytime. Your own thoughts stay as they are.',
+    sampleConfirmDesc: '12 sample thoughts will be added. You can delete them anytime. And thoughts you saved are not touched.',
     sampleConfirmAdd: 'Add sample thoughts',
     /* home-screen backup notice (PWA standalone, 2026-12-26) */
     pwaBackupKicker: 'Backup reminder',
     pwaBackupOk: 'OK',
-    pwaBackupExport: 'Go to backup (Export)',
+    pwaBackupExport: 'Back up now',
     /* 2026-12-26 (user request): one short copy for iOS, Android and other alike. */
-    pwaBackupTitleIos: 'Back up before removing this shortcut',
+    pwaBackupTitleIos: 'Back up before deleting this app',
     pwaBackupP1Ios: 'Removing the Home Screen shortcut deletes your thoughts and photos too, so please back up first. You can restore everything right away anytime via Settings → Import thoughts.',
     pwaBackupP2Ios: '',
-    pwaBackupTitleAndroid: 'Back up before removing this shortcut',
+    pwaBackupTitleAndroid: 'Back up before deleting this app',
     pwaBackupP1Android: 'Removing the Home Screen shortcut deletes your thoughts and photos too, so please back up first. You can restore everything right away anytime via Settings → Import thoughts.',
     pwaBackupP2Android: '',
-    pwaBackupTitleOther: 'Back up before removing this shortcut',
+    pwaBackupTitleOther: 'Back up before deleting this app',
     pwaBackupP1Other: 'Removing the Home Screen shortcut deletes your thoughts and photos too, so please back up first. You can restore everything right away anytime via Settings → Import thoughts.',
     toastSamplesAdded: function(n){ return 'Added ' + n + ' sample thought' + (n === 1 ? '' : 's') + '. You can delete them anytime.'; },
     toastSamplesAllThere: 'All sample thoughts are already on your map.',
@@ -10395,13 +10395,18 @@ var I18N = {
     settingsDeleteSub: function(n){ return 'Move all ' + n + ' thought' + (n === 1 ? '' : 's') + ' to Trash'; },
     /* cloud sync (optional Google / Kakao sign-in, 2026-12-27) */
     syncTitle: 'Cloud Sync',
-    syncSubOut: 'Optional · works without signing in',
+    syncSubOut: 'Thoughts written while logged out are not synced automatically.',
     syncSubIn: 'Synced with your account',
-    syncLead: 'Everything stays on this device as before. Sign in and your thoughts and photos come back on a new phone.',
+    syncLead: "Sign in and your thoughts and photos are restored automatically even if you delete the app. Without signing in, they won't sync, but stay saved on this device as before.",
     syncGoogle: 'Continue with Google',
     syncKakao: 'Continue with Kakao',
     syncMsgOffline: "You're offline. Connect to the internet to sign in.",
     syncMsgFail: "Couldn't finish signing in. Please try again.",
+    syncMsgCancel: 'Sign-in was canceled. Please try again.',
+    syncMsgNetwork: "Couldn't sign in due to a network error. Please check your connection.",
+    syncMsgExpired: 'The sign-in request expired. Please try again.',
+    syncMsgFailReason: function(reason){ return "Couldn't finish signing in (" + reason + '). Please try again.'; },
+    syncMsgReasonAuth: 'auth error',
     syncStatusOk: 'Synced',
     syncStatusSyncing: 'Syncing…',
     syncStatusWaiting: 'Waiting for network',
@@ -10412,9 +10417,9 @@ var I18N = {
     syncSignOut: 'Sign out',
     syncAccountKakao: 'Kakao account',
     syncAccountGeneric: 'Connected account',
-    syncSignedInToast: "You're signed in. Thoughts and photos now sync automatically.",
+    syncSignedInToast: 'Now all your thoughts and photos are synced to your account. Log in and see all your thoughts.',
     syncSignedOutToast: 'Signed out. Your thoughts and photos stay on this device.',
-    syncExpiredToast: "Your sign-in expired. Sign in again to keep syncing — this device's thoughts and photos stay as they are.",
+    syncExpiredToast: 'Your sign-in expired. Sign in again to sync all your unsynced thoughts.',
     syncPulledToast: function(n){ return n > 0 ? 'Loaded ' + n + ' thought' + (n === 1 ? '' : 's') + ' from your account.' : ''; },
     syncBackupNoticeLine: 'Cloud Sync is on. Even if you remove this shortcut, sign in again to bring your thoughts and photos back.',
     /* drawer backup CTA (PWA v16, 2026-12-27) */
@@ -10424,7 +10429,7 @@ var I18N = {
     /* import thoughts */
     importThoughts: 'Import thoughts',
     importSub: 'Paste notes or upload .txt, .csv, .xlsx, .json, .zip',
-    importLead: 'Paste notes or choose a file. Each item below becomes one thought — edit or remove any line before adding them.',
+    importLead: 'Paste notes or choose a file. Edit or remove any thoughts before adding them.',
     importPasteLabel: 'Paste text or memo',
     importPlaceholder: 'Paste notes, lists, or any text',
     importChooseFile: 'Choose file',
@@ -10436,7 +10441,7 @@ var I18N = {
     importSplitParagraph: 'Paragraph',
     importCount: function(n){ return n + ' thought' + (n === 1 ? '' : 's') + ' ready'; },
     importListAria: 'Thoughts ready to import',
-    importEmptyHint: 'Paste text or choose a file to preview thoughts here.',
+    importEmptyHint: 'Paste text or choose a file to preview here.',
     importReading: 'Reading the file',
     importEmpty: 'No thoughts found in that text.',
     importUnsupported: 'Only .txt, .md, .csv, .tsv, .xlsx, .json and .zip files are supported.',
@@ -10450,11 +10455,11 @@ var I18N = {
     importBackupCount: function(n, m){ return n + ' thought' + (n === 1 ? '' : 's') + ' ready' + (m > 0 ? ' · ' + m + ' photo' + (m === 1 ? '' : 's') : ''); },
     importSubmitBackup: function(n){ return n > 0 ? 'Restore ' + n + ' thought' + (n === 1 ? '' : 's') : 'Restore thoughts'; },
     importZipDamaged: 'This ZIP file is damaged or is not a MapMob backup.',
-    importZipTooLarge: 'This ZIP file is too large to import.',
+    importZipTooLarge: 'ZIP files can be up to 512MB. If yours is larger, please split it and upload separately.',
     importPhotoPackNone: 'No thoughts match the photos in this pack. Import the thoughts backup first.',
     /* about */
     aboutMeaning: 'Map of my other brain.',
-    aboutLead: "MapMob is a space to save your thoughts without folders or tags. Related thoughts group together so you won't have to search for them everywhere.",
+    aboutLead: "MapMob is a space to keep your thoughts without folders or complicated organizing. Related thoughts group together automatically so you don't have to search everywhere.",
     aboutLine1: 'It is made for anyone whose notes get messy and hard to find later.',
     aboutLine2: 'Just write one line anytime, as they add up your thoughts will become a meaningful idea.',
     aboutVersionLabel: 'Version',
@@ -10468,7 +10473,7 @@ var I18N = {
     /* privacy */
     privacyPolicy: 'Privacy Policy',
     /* trash */
-    trashNote: 'Deleted thoughts stay here for 30 days, then are erased for good.',
+    trashNote: 'Deleted thoughts are erased for good after 30 days.',
     emptyTrash: 'Empty Trash',
     trashEmptySubOne: 'Permanently delete 1 thought',
     trashEmptySubAll: function(n){ return 'Permanently delete all ' + n + ' thoughts'; },
@@ -10490,7 +10495,7 @@ var I18N = {
     captureLinksConnected: 'connected',
     captureLinksSelected: 'selected',
     captureLinksEmptyStart: 'Start typing — MapMob will look for related thoughts.',
-    captureLinksEmptyNone: 'No related thoughts yet — this one starts its own cluster.',
+    captureLinksEmptyNone: 'No related thoughts yet.',
     captureManualEmptyStart: 'Type a word to find a thought to connect.',
     captureManualNoMatch: 'No other thought matches.',
     removeConnectionAria: 'Remove this connection',
@@ -10503,8 +10508,8 @@ var I18N = {
     kwSuggestAria: 'Recent and frequent keywords',
     kwRemoveAria: function(k){ return 'Remove keyword ' + k; },
     /* sensitive-info guard: the quiet reminder and the warm warning */
-    sensitiveNote: "Please don't save passwords or card numbers here",
-    sensitiveWarn: 'This looks like a password or private number. Notes are saved as plain text, not in a vault!',
+    sensitiveNote: "Please don't save sensitive info like passwords here",
+    sensitiveWarn: 'This looks like a private number. Just like any memo app, these thoughts are saved as plain text.',
     /* share a thought */
     shareThoughtAria: 'Share thought',
     shareCopied: 'Copied thought to share!',
@@ -10514,7 +10519,7 @@ var I18N = {
     cancel: 'Cancel',
     toastSavedLinked: function(n){ return n === 1 ? 'Saved · connected to 1 thought' : 'Saved · connected to ' + n + ' thoughts'; },
     toastSavedNoLinks: 'Added without connecting any thoughts',
-    toastSavedNewCluster: 'Added to a new cluster · no connected thoughts yet',
+    toastSavedNewCluster: 'Added to a new group',
     toastEdited: 'Changes saved',
     toastDeleted: 'Moved to Trash',
     toastRestored: 'Thought restored',
@@ -10522,6 +10527,9 @@ var I18N = {
     toastAllMoved: 'All thoughts moved to Trash',
     toastBackupEmpty: 'No thoughts to back up yet',
     toastBackupFailed: 'Could not create the backup file',
+    toastBackupFailData: 'Could not prepare the backup data. (Serialization error)',
+    toastBackupFailZip: 'Could not create the ZIP backup. (Low memory or storage)',
+    toastBackupFailSave: 'Could not save the backup file. Please check your browser download settings.',
     toastBackupDone: function(n){ return 'Exported ' + n + ' thought' + (n === 1 ? '' : 's') + ' to a backup file'; },
     toastBackupDonePhotos: function(n, m){ return 'Backed up ' + n + ' thought' + (n === 1 ? '' : 's') + ' and ' + m + ' photo' + (m === 1 ? '' : 's'); },
     toastBackupRestored: function(n, m){ return m > 0 ? 'Restored ' + n + ' thought' + (n === 1 ? '' : 's') + ' and ' + m + ' photo' + (m === 1 ? '' : 's') : 'Restored ' + n + ' thought' + (n === 1 ? '' : 's'); },
@@ -10642,28 +10650,28 @@ var I18N = {
     language: '언어',
     languageSub: '직접 쓴 생각 외에 모두 바뀌어요',
     autoConnect: '생각 자동 연결',
-    autoConnectSub: '키워드가 관련된 생각을 이어 줘요',
+    autoConnectSub: '관련된 키워드를 가진 생각들을 이어 줘요',
     exportBackup: '생각 내보내기',
-    exportBackupSub: '모든 생각을 파일 하나로 저장해요',
+    exportBackupSub: '모든 생각과 이미지를 파일 하나로 저장해요',
     deleteAll: '모든 생각 삭제',
     sampleFill: '샘플 데이터로 채우기',
     sampleFillSub: '인사이트가 바로 만들어지는 예시 생각을 추가해요',
     sampleConfirmKicker: '예시 데이터',
     sampleConfirmTitle: '샘플 데이터로 채울까요?',
-    sampleConfirmDesc: '집중과 휴식, 독서와 글쓰기, 일상 관찰 — 세 갈래 예시 생각 12개를 추가해요. 바로 연결되고 인사이트가 만들어지며, 언제든 지울 수 있어요. 이미 가진 생각은 그대로 남아요.',
+    sampleConfirmDesc: '생각 예시 12개를 추가해요. 언제든 지울 수 있어요. 이미 가진 생각은 그대로 남아 있어요.',
     sampleConfirmAdd: '예시 생각 추가',
     /* 홈 화면 백업 안내 (PWA standalone, 2026-12-26) */
     pwaBackupKicker: '백업 안내',
     pwaBackupOk: '확인',
-    pwaBackupExport: '백업(내보내기)으로 이동',
+    pwaBackupExport: '지금 백업하기',
     /* 2026-12-26 (user request): one short copy for iOS, Android and other alike. */
-    pwaBackupTitleIos: '홈 화면 바로가기 지우기 전에 백업해 주세요',
+    pwaBackupTitleIos: '앱을 지우기 전에 백업해 주세요',
     pwaBackupP1Ios: '홈 화면의 바로가기를 지우면 안에 있는 생각과 사진도 함께 삭제되니 미리 백업해 주세요. 백업한 파일은 설정 → 생각 가져오기에 넣으면 바로 그대로 다시 쓸 수 있어요.',
     pwaBackupP2Ios: '',
-    pwaBackupTitleAndroid: '홈 화면 바로가기 지우기 전에 백업해 주세요',
+    pwaBackupTitleAndroid: '앱을 지우기 전에 백업해 주세요',
     pwaBackupP1Android: '홈 화면의 바로가기를 지우면 안에 있는 생각과 사진도 함께 삭제되니 미리 백업해 주세요. 백업한 파일은 설정 → 생각 가져오기에 넣으면 바로 그대로 다시 쓸 수 있어요.',
     pwaBackupP2Android: '',
-    pwaBackupTitleOther: '홈 화면 바로가기 지우기 전에 백업해 주세요',
+    pwaBackupTitleOther: '앱을 지우기 전에 백업해 주세요',
     pwaBackupP1Other: '홈 화면의 바로가기를 지우면 안에 있는 생각과 사진도 함께 삭제되니 미리 백업해 주세요. 백업한 파일은 설정 → 생각 가져오기에 넣으면 바로 그대로 다시 쓸 수 있어요.',
     toastSamplesAdded: function(n){ return '예시 생각 ' + n + '개를 추가했어요. 언제든 지울 수 있어요.'; },
     toastSamplesAllThere: '예시 생각이 이미 다 있어요.',
@@ -10671,13 +10679,18 @@ var I18N = {
     settingsDeleteSub: function(n){ return '생각 ' + n + '개를 모두 휴지통으로 옮겨요'; },
     /* 클라우드 동기화 (선택 로그인, 2026-12-27) */
     syncTitle: '클라우드 동기화',
-    syncSubOut: '선택 · 로그인 없이도 그대로 동작해요',
+    syncSubOut: '로그아웃 상태에서 작성된 생각은 자동 연동되지 않아요.',
     syncSubIn: '계정과 자동으로 동기화돼요',
-    syncLead: '로그인하지 않아도 지금처럼 기기에 저장돼요. 로그인하면 폰을 바꿔도 글과 사진이 자동 복원돼요.',
+    syncLead: '로그인하면 앱을 지워도 글과 사진이 자동 복원돼요. 로그인하지 않으면 연동되진 않지만 지금처럼 기기에 저장해서 쓸 수 있어요.',
     syncGoogle: 'Google로 계속하기',
     syncKakao: '카카오로 계속하기',
-    syncMsgOffline: '오프라인 상태예요. 로그인하려면 인터넷에 연결해 주세요.',
+    syncMsgOffline: '오프라인 상태예요. 로그인하려면 인터넷을 연결해 주세요.',
     syncMsgFail: '로그인을 마치지 못했어요. 다시 시도해 주세요.',
+    syncMsgCancel: '로그인이 취소됐어요. 다시 시도해 주세요.',
+    syncMsgNetwork: '네트워크 오류로 로그인하지 못했어요. 인터넷 연결을 확인해 주세요.',
+    syncMsgExpired: '로그인 요청이 만료됐어요. 다시 시도해 주세요.',
+    syncMsgFailReason: function(reason){ return '로그인을 마치지 못했어요. (사유: ' + reason + ') 다시 시도해 주세요.'; },
+    syncMsgReasonAuth: '인증 오류',
     syncStatusOk: '동기화 완료',
     syncStatusSyncing: '동기화 중…',
     syncStatusWaiting: '오프라인 대기',
@@ -10688,9 +10701,9 @@ var I18N = {
     syncSignOut: '로그아웃',
     syncAccountKakao: '카카오 계정',
     syncAccountGeneric: '연결된 계정',
-    syncSignedInToast: '로그인했어요. 이제 글과 사진이 자동으로 동기화돼요.',
+    syncSignedInToast: '이제 모든 생각과 사진이 계정에 연동되었어요. 사라질 걱정 없이 로그인하면 볼 수 있어요.',
     syncSignedOutToast: '로그아웃했어요. 이 기기의 글과 사진은 그대로 남아 있어요.',
-    syncExpiredToast: '로그인이 만료됐어요. 다시 로그인하면 이어서 동기화돼요. 이 기기의 글과 사진은 그대로예요.',
+    syncExpiredToast: '로그인이 만료됐어요. 다시 로그인하면 동기화되지 않은 모든 생각들이 동기화돼요.',
     syncPulledToast: function(n){ return n > 0 ? '계정에서 생각 ' + n + '개를 불러왔어요.' : ''; },
     syncBackupNoticeLine: '클라우드 동기화가 켜져 있어요. 이 바로가기를 지워도 다시 로그인하면 글과 사진이 돌아와요.',
     /* 사이드 메뉴 백업 CTA (PWA v16, 2026-12-27) */
@@ -10700,7 +10713,7 @@ var I18N = {
     /* import thoughts */
     importThoughts: '생각 가져오기',
     importSub: '메모나 .txt, .csv, .xlsx, .json, .zip 파일로 불러와요',
-    importLead: '텍스트를 붙여넣거나 파일을 고르세요. 아래 항목 하나가 생각 하나가 돼요. 추가하기 전에 고치거나 뺄 수 있어요.',
+    importLead: '텍스트를 붙여넣거나 파일을 고르세요. 추가하기 전에 고치거나 뺄 수 있어요.',
     importPasteLabel: '텍스트나 메모 붙여넣기',
     importPlaceholder: '메모나 목록, 아무 텍스트나 붙여넣어 보세요!',
     importChooseFile: '파일 선택',
@@ -10712,7 +10725,7 @@ var I18N = {
     importSplitParagraph: '문단별',
     importCount: function(n){ return n + '개의 생각 미리보기'; },
     importListAria: '가져올 생각 미리보기',
-    importEmptyHint: '텍스트를 붙여넣거나 파일을 고르면 생각 미리보기가 여기에 보여요.',
+    importEmptyHint: '텍스트를 붙여넣거나 파일을 고르면 여기에서 미리 볼 수 있어요.',
     importReading: '파일을 읽는 중이에요',
     importEmpty: '가져올 생각이 없어요.',
     importUnsupported: '.txt, .md, .csv, .tsv, .xlsx, .json, .zip 파일만 지원해요.',
@@ -10726,12 +10739,12 @@ var I18N = {
     importBackupCount: function(n, m){ return n + '개의 생각' + (m > 0 ? ' · 사진 ' + m + '장' : '') + ' 미리보기'; },
     importSubmitBackup: function(n){ return n > 0 ? n + '개 생각 복원하기' : '생각 복원하기'; },
     importZipDamaged: '압축(ZIP) 파일이 손상됐거나 MapMob 백업이 아니에요. 파일을 다시 확인해 주세요.',
-    importZipTooLarge: '이 ZIP 파일은 너무 커서 가져올 수 없어요.',
+    importZipTooLarge: 'ZIP 파일은 최대 512MB까지 가져올 수 있어요. 더 크면 ZIP 파일을 분할해서 업로드해 주세요.',
     importPhotoPackNone: '이 사진들과 연결할 생각이 없어요. 생각 백업을 먼저 가져와 주세요.',
     /* about */
     /* Keep the brand meaning in English in both languages. */
     aboutMeaning: 'Map of my other brain.',
-    aboutLead: 'MapMob은 폴더나 태그 없이 생각을 담아 두는 공간이에요. 관련 있는 생각끼리 스스로 모여서, 여기저기 찾아다니지 않아도 돼요.',
+    aboutLead: 'MapMob은 폴더나 복잡한 정리 없이 생각을 담아 두는 공간이에요. 관련 있는 생각끼리 스스로 묶여서, 여기저기 찾아다니지 않아도 돼요.',
     aboutLine1: '메모가 어질러져 찾기 힘든 분을 위해 만들었어요.',
     aboutLine2: '언제든 한 줄만 적어 보세요. 쌓일수록 생각이 의미 있는 아이디어가 돼요.',
     aboutVersionLabel: '버전',
@@ -10743,7 +10756,7 @@ var I18N = {
     /* privacy */
     privacyPolicy: '개인정보 처리방침',
     /* trash */
-    trashNote: '삭제한 생각은 30일 동안 여기 보관된 뒤 완전히 지워져요.',
+    trashNote: '삭제한 생각은 30일 뒤에 완전히 지워져요.',
     emptyTrash: '휴지통 비우기',
     trashEmptySubOne: '생각 1개를 완전히 삭제해요',
     trashEmptySubAll: function(n){ return '생각 ' + n + '개를 모두 완전히 삭제해요'; },
@@ -10765,7 +10778,7 @@ var I18N = {
     captureLinksConnected: '연결됨',
     captureLinksSelected: '선택됨',
     captureLinksEmptyStart: '입력하면 MapMob이 관련된 생각을 찾아요.',
-    captureLinksEmptyNone: '관련된 생각이 없어요 — 새 클러스터가 돼요.',
+    captureLinksEmptyNone: '연결된 생각이 없어요.',
     captureManualEmptyStart: '단어를 입력하면 연결할 생각을 찾아요.',
     captureManualNoMatch: '맞는 다른 생각이 없어요.',
     removeConnectionAria: '이 연결 빼기',
@@ -10778,8 +10791,8 @@ var I18N = {
     kwSuggestAria: '최근 및 자주 쓴 키워드',
     kwRemoveAria: function(k){ return '키워드 삭제 ' + k; },
     /* sensitive-info guard: the quiet reminder and the warm warning */
-    sensitiveNote: '비밀번호나 카드번호 같은 민감한 정보는 적지 마세요',
-    sensitiveWarn: '비밀번호나 번호처럼 보이는 내용이 있어요. 보안 금고가 아니라 그대로 저장돼요!',
+    sensitiveNote: '비밀번호 같은 민감한 정보는 적지 마세요',
+    sensitiveWarn: '비밀번호처럼 보이는 내용이 있어요. 보안 금고가 아니라 메모 앱처럼 그대로 저장돼요.',
     /* share a thought */
     shareThoughtAria: '생각 공유',
     shareCopied: '공유 문구를 복사했어요!',
@@ -10789,7 +10802,7 @@ var I18N = {
     cancel: '취소',
     toastSavedLinked: function(n){ return n + '개의 생각과 연결되었어요'; },
     toastSavedNoLinks: '연결한 생각 없이 추가했어요',
-    toastSavedNewCluster: '새 클러스터에 추가했어요 · 아직 연결된 생각이 없어요',
+    toastSavedNewCluster: '새 그룹에 추가했어요',
     toastEdited: '수정했어요',
     toastDeleted: '생각을 삭제했어요',
     toastRestored: '생각을 복원했어요',
@@ -10797,6 +10810,9 @@ var I18N = {
     toastAllMoved: '모든 생각을 휴지통으로 옮겼어요',
     toastBackupEmpty: '백업할 생각이 아직 없어요',
     toastBackupFailed: '백업 파일을 만들지 못했어요',
+    toastBackupFailData: '백업 데이터를 만드는 데 실패했어요. (데이터 변환 오류)',
+    toastBackupFailZip: '백업 압축 파일을 만들지 못했어요. (메모리·용량 부족 가능)',
+    toastBackupFailSave: '백업 파일을 기기에 저장하지 못했어요. 브라우저 다운로드 설정을 확인해 주세요.',
     toastBackupDone: function(n){ return '생각 ' + n + '개를 백업 파일로 내보냈어요'; },
     toastBackupDonePhotos: function(n, m){ return '생각 ' + n + '개와 사진 ' + m + '장을 백업했어요'; },
     toastBackupRestored: function(n, m){ return m > 0 ? '생각 ' + n + '개와 사진 ' + m + '장을 가져왔어요.' : '생각 ' + n + '개를 가져왔어요.'; },
@@ -17297,13 +17313,13 @@ var DELETE_COPY = {
     thought: {
       kicker: 'Delete thought',
       title: 'Delete this thought?',
-      desc: 'It moves to Trash and is erased for good after 30 days. You can restore it from Trash until then.',
+      desc: 'Thoughts deleted will be erased for good after 30 days. You can restore it from Trash until then.',
       confirm: 'Delete'
     },
     all: {
       kicker: 'Delete all thoughts',
       title: 'Delete all thoughts?',
-      desc: 'All {n} thoughts move to Trash and are erased for good after 30 days. You can restore them from Trash until then.',
+      desc: 'All {n} thoughts deleted will be erased for good after 30 days. You can restore them from Trash until then.',
       confirm: 'Move to Trash'
     },
     emptyTrash: {
@@ -17317,13 +17333,13 @@ var DELETE_COPY = {
     thought: {
       kicker: '생각 삭제',
       title: '이 생각을 삭제할까요?',
-      desc: '휴지통으로 옮겨지고 30일 뒤 완전히 지워져요. 그때까지 휴지통에서 복원할 수 있어요.',
+      desc: '휴지통으로 옮겨지고 30일 뒤에 완전히 지워져요. 그때까지 휴지통에서 복원할 수 있어요.',
       confirm: '삭제'
     },
     all: {
       kicker: '모든 생각 삭제',
       title: '모든 생각을 삭제할까요?',
-      desc: '생각 {n}개가 모두 휴지통으로 옮겨지고 30일 뒤 완전히 지워져요. 그때까지는 복원할 수 있어요.',
+      desc: '생각 {n}개가 모두 휴지통으로 옮겨지고 30일 뒤에 완전히 지워져요. 그때까지는 복원할 수 있어요.',
       confirm: '휴지통으로 옮기기'
     },
     emptyTrash: {
@@ -20767,14 +20783,14 @@ function saveBackupFile(name, text){
    the toast never claims a backup that is not there. */
 function exportBackupFile(text, n, photoCount){
   if (!text){
-    showToast(t('toastBackupFailed'));
+    showToast(t('toastBackupFailData'));
     return 'none';
   }
   if (saveBackupFile(backupFileName(), text)){
     showToast(photoCount > 0 ? t('toastBackupDonePhotos', n, photoCount) : t('toastBackupDone', n));
     return 'file';
   }
-  showToast(t('toastBackupFailed'));
+  showToast(t('toastBackupFailSave'));
   return 'none';
 }
 
@@ -20834,7 +20850,7 @@ function buildThoughtsZipBlob(rows, list, now){
 function exportBackupSplit(thoughtCount, rows, list, now){
   var json = '';
   try { json = thoughtsBackupJson(rows, {}); } catch (e) { json = ''; }
-  if (!json){ showToast(t('toastBackupFailed')); return 'none'; }
+  if (!json){ showToast(t('toastBackupFailData')); return 'none'; }
   var partLimit = BACKUP_PHOTO_PART_MAX_BYTES > 0 ? BACKUP_PHOTO_PART_MAX_BYTES : BACKUP_SPLIT_MAX_BYTES;
   var groups = [], cur = [], curBytes = 0;
   for (var i = 0; i < list.length; i++){
@@ -20867,13 +20883,13 @@ function exportBackupSplit(thoughtCount, rows, list, now){
     }
     var blob = null;
     try { blob = w.blob(); } catch (e2) { blob = null; }
-    if (!blob){ showToast(t('toastBackupFailed')); return 'none'; }
+    if (!blob){ showToast(t('toastBackupFailZip')); return 'none'; }
     files.push({ name: 'mapmob-photos-' + stamp + (groups.length > 1 ? '-' + (gi + 1) : '') + '.zip', blob: blob });
   }
   var idx = 0, savedCount = 0;
   function finish(){
     if (savedCount > 0) showToast(t('toastBackupDoneSplit', thoughtCount, list.length, groups.length));
-    else showToast(t('toastBackupFailed'));
+    else showToast(t('toastBackupFailSave'));
   }
   function next(){
     if (idx >= files.length){ finish(); return; }
@@ -20924,14 +20940,14 @@ function exportBackupWithPhotos(thoughtCount, rows, photos){
   if (totalBytes > BACKUP_SPLIT_MAX_BYTES){
     return exportBackupSplit(thoughtCount, rows, list, now);
   }
-  try {
-    var blob = buildThoughtsZipBlob(rows, list, now);
-    if (blob && saveBackupBlob(backupZipName(now), blob, 60000)){
-      showToast(t('toastBackupDoneZip', thoughtCount, photoCount));
-      return 'file';
-    }
-  } catch (e3) {}
-  showToast(t('toastBackupFailed'));
+  var zipBlob = null;
+  try { zipBlob = buildThoughtsZipBlob(rows, list, now); } catch (e3) { zipBlob = null; }
+  if (!zipBlob){ showToast(t('toastBackupFailZip')); return 'none'; }
+  if (saveBackupBlob(backupZipName(now), zipBlob, 60000)){
+    showToast(t('toastBackupDoneZip', thoughtCount, photoCount));
+    return 'file';
+  }
+  showToast(t('toastBackupFailSave'));
   return 'none';
 }
 
@@ -22260,9 +22276,21 @@ function pwaHomeScreenShowing(){
    closing, a page sliding away, the drawer leaving). One timer at a time; at
    fire time the home screen must really be in front, or nothing opens and the
    next home entry asks again. */
+/* v24 (2026-12-29): while Cloud Sync is signed in, the thoughts and photos
+   already live with the account, so the "back up before deleting" notice never
+   shows. sync.js is parsed after this script, so the state is read at call
+   time through its public isSignedIn() (getSession() as a fallback). */
+function pwaCloudSignedIn(){
+  try {
+    if (window.MapMobSync && typeof window.MapMobSync.isSignedIn === 'function') return !!window.MapMobSync.isSignedIn();
+    if (window.MapMobSync && typeof window.MapMobSync.getSession === 'function') return !!window.MapMobSync.getSession();
+  } catch (e) {}
+  return false;
+}
 function pwaBackupNoticeSchedule(delay){
   try {
     if (PWA_NOTICE.shown || PWA_NOTICE.open) return false;
+    if (pwaCloudSignedIn()){ pwaBackupNoticeCancel(); return false; }
     if (!pwaIsStandalone() || pwaBackupNoticeSeen()) return false;
     if (ONB.open || ONB.autoPending || ONB.closing) return false;
     if (PWA_NOTICE.timer) return true;
@@ -22297,6 +22325,7 @@ function renderPwaBackupNotice(){
 }
 function openPwaBackupNotice(){
   if (!el.pwaBackupLayer || PWA_NOTICE.open) return false;
+  if (pwaCloudSignedIn()){ pwaBackupNoticeCancel(); return false; }
   var layer = el.pwaBackupLayer;
   pwaBackupNoticeCancel();
   PWA_NOTICE.platform = pwaDetectOS();
