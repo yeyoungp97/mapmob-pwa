@@ -5650,7 +5650,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   .ob-kpill{
     position: absolute;
     /* v33: above the insight card (z 3) so the one pill that rests on the
-       card's top-right border (습관 / Habit) sits on top of it. */
+       card's top-right border (일정 / Plans) sits on top of it. */
     z-index: 4;
     display: inline-flex;
     align-items: center;
@@ -5681,22 +5681,26 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     border-radius: 50%;
     background: var(--dc);
   }
-  /* v33 scatter (IMG_6872): the five pills sit evenly across the free stage
-     above the insight card instead of bunching left of centre —
-       자율신경계 / Autonomic  top-left, lowered (top 6 -> 18)
-       수면 / Sleep            top-right (unchanged)
-       컨디션 / Condition      centre, between 자율신경계 and 습관 (left 130, top 62)
-       건강 / Health           bottom-left, just above the card's top-left (left 28, top 96)
-       습관 / Habit            bottom-right, resting on the card's top-right
-                               border (left 246, top 110; ~11px over the card
-                               edge, clears the pencil / title / body text).
+  /* v35 scatter (IMG_6873): slide 2's example is now a trip theme (여행 /
+     Travel) and the five pills sit where the five red ovals were drawn —
+       소품샵 / Shops   top-left, lowered between the old 자율신경계 / 컨디션
+                        spots (left 26, top 38, -4.5deg)
+       카페 / Cafés     top-centre, in the empty middle (left 134, top 30, 2.8deg)
+       여행 / Travel    bottom-left, just above the card's ◉ icon
+                        (left 62, top 94, -2.2deg)
+       산책 / Walks     right-middle, between 카페 and 일정 (left 178, top 71,
+                        3.5deg) — lifted 7px from the oval centre so its tilted
+                        bottom edge stays clear of the 일정 pill on KO and EN
+       일정 / Plans     bottom-right, resting on the card's top-right border
+                        (left 230, top 111, -3deg; ~10px over the card edge,
+                        clears the pencil / title / thought / meta).
      Every pill keeps #FFFFFF, opacity 1, its own angle, no pill-pill overlap
      and stays inside the 338x270 stage on KO and EN. */
-  .ob-kp-auto{ left: 8px; top: 12px; --rot: -5deg; }
-  .ob-kp-sleep{ left: 248px; top: 10px; --rot: 3.5deg; }
-  .ob-kp-cond{ left: 52px; top: 54px; --rot: -2.5deg; }
-  .ob-kp-habit{ left: 228px; top: 110px; --rot: -3deg; }
-  .ob-kp-health{ left: 132px; top: 94px; --rot: 2.5deg; }
+  .ob-kp-shops{ left: 26px; top: 38px; --rot: -4.5deg; }
+  .ob-kp-cafe{ left: 134px; top: 30px; --rot: 2.8deg; }
+  .ob-kp-travel{ left: 62px; top: 94px; --rot: -2.2deg; }
+  .ob-kp-walks{ left: 178px; top: 71px; --rot: 3.5deg; }
+  .ob-kp-plans{ left: 230px; top: 111px; --rot: -3deg; }
   .ob-ins-card{
     position: absolute;
     left: 50%;
@@ -5766,16 +5770,24 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+  /* v35: the insight sentence is a real wrap-up line set as two explicit
+     lines (pre-line) in the full card content width (margin-left 31 -> 0)
+     so both lines fit and the card keeps its v34 height (133.56px, top
+     136.44 in the stage). line-height is pinned to the v34 21.7px
+     (14px x 1.55); the English sentence is one size down (12px) because
+     first line is 46 characters long (KO stays 14px: 6px slack). */
   .ob-ins-thought{
-    margin: 9px 0 0 31px;
+    margin: 9px 0 0 0;
     font-size: 14px;
     font-weight: 500;
-    line-height: 1.55;
+    line-height: 21.7px;
     letter-spacing: -.01em;
+    white-space: pre-line;
     color: var(--ink);
   }
+  html[lang="en"] .ob-ins-thought{ font-size: 13px; letter-spacing: -.015em; }
   .ob-ins-meta{
-    margin: 8px 0 0 31px;
+    margin: 8px 0 0 0;
     font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 500;
@@ -7014,7 +7026,13 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
        v34 (2026-12-30): slide 1's example photo thumbnail is a real
        sunny green park path photo (232x232 JPEG data URI, object-fit:
        cover) in place of the dusk-running SVG; slide 3's cloud icon +
-       title header row is centred (justify-content: center). -->
+       title header row is centred (justify-content: center).
+       v35 (2026-12-30): slide 2's example is a trip theme (IMG_6873) —
+       pills 소품샵·카페·여행·산책·일정 / Shops·Cafés·Travel·Walks·Plans at
+       the five red ovals, insight title 여행 / Travel, meta
+       생각 5개 · 연결 8개 / 5 thoughts · 8 links, body a real wrap-up
+       insight sentence on two explicit lines (white-space: pre-line) in
+       the full card content width so the card keeps its v34 height. -->
   <div id="onboardingOverlay" role="dialog" aria-modal="true" aria-label="How MapMob works" aria-hidden="true" hidden>
     <div class="ob-top">
       <button class="ob-skip" id="obSkip" type="button">Skip</button>
@@ -7056,19 +7074,20 @@ group it easily with tags or #.</p>
           <div class="ob-body">
             <div class="ob-art" id="obArt2" aria-hidden="true">
               <div class="ob-fit">
-                <span class="ob-kpill ob-kp-sleep" style="--dc: var(--c1)"><span class="ob-kdot"></span><span id="obPillSleep">Sleep</span></span>
-                <span class="ob-kpill ob-kp-auto" style="--dc: var(--c0)"><span class="ob-kdot"></span><span id="obPillAuto">Autonomic</span></span>
-                <span class="ob-kpill ob-kp-habit" style="--dc: var(--c2)"><span class="ob-kdot"></span><span id="obPillHabit">Habit</span></span>
-                <span class="ob-kpill ob-kp-cond" style="--dc: var(--c6)"><span class="ob-kdot"></span><span id="obPillCond">Condition</span></span>
-                <span class="ob-kpill ob-kp-health" style="--dc: var(--c3)"><span class="ob-kdot"></span><span id="obPillHealth">Health</span></span>
+                <span class="ob-kpill ob-kp-shops" style="--dc: var(--c0)"><span class="ob-kdot"></span><span id="obPillShops">Shops</span></span>
+                <span class="ob-kpill ob-kp-cafe" style="--dc: var(--c5)"><span class="ob-kdot"></span><span id="obPillCafe">Cafés</span></span>
+                <span class="ob-kpill ob-kp-travel" style="--dc: var(--c3)"><span class="ob-kdot"></span><span id="obPillTravel">Travel</span></span>
+                <span class="ob-kpill ob-kp-walks" style="--dc: var(--c4)"><span class="ob-kdot"></span><span id="obPillWalks">Walks</span></span>
+                <span class="ob-kpill ob-kp-plans" style="--dc: var(--c2)"><span class="ob-kdot"></span><span id="obPillPlans">Plans</span></span>
                 <div class="ob-ins-card">
                   <div class="ob-ins-head">
                     <span class="ob-ins-ico" style="--cc: var(--c3)"><i></i></span>
-                    <span class="ob-ins-title" id="obInsTitle">Health</span>
+                    <span class="ob-ins-title" id="obInsTitle">Travel</span>
                     <span class="ob-ins-edit" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></span>
                   </div>
-                  <div class="ob-ins-thought" id="obInsThought">Thoughts on your autonomic nervous system and sleep habits.</div>
-                  <div class="ob-ins-meta" id="obInsMeta">4 thoughts · 6 links</div>
+                  <div class="ob-ins-thought" id="obInsThought">The best cafés linger when found by chance —
+leave room for an unhurried trip.</div>
+                  <div class="ob-ins-meta" id="obInsMeta">5 thoughts · 8 links</div>
                 </div>
               </div>
             </div>
@@ -11404,14 +11423,14 @@ var I18N = {
     obArtKw2: 'Running',
     obArtMemo: '20-min run after work, done',
     obArtHash: '#health',
-    obPillHealth: 'Health',
-    obPillAuto: 'Autonomic',
-    obPillSleep: 'Sleep',
-    obPillHabit: 'Habit',
-    obPillCond: 'Condition',
-    obInsTitle: 'Health',
-    obInsThought: 'Thoughts on your autonomic nervous system and sleep habits.',
-    obInsMeta: '4 thoughts · 6 links',
+    obPillShops: 'Shops',
+    obPillCafe: 'Cafés',
+    obPillTravel: 'Travel',
+    obPillWalks: 'Walks',
+    obPillPlans: 'Plans',
+    obInsTitle: 'Travel',
+    obInsThought: 'The best cafés linger when found by chance —\nleave room for an unhurried trip.',
+    obInsMeta: '5 thoughts · 8 links',
     obSyncTitle: 'Auto cloud sync',
     obDotsAria: 'Guide pages',
     obPage1: 'Page 1',
@@ -11703,6 +11722,7 @@ var I18N = {
     /* v32: 온보딩 3장 — 제목 끝 온점 없음 (KO + EN). */
     obTitle1: '생각도 키워드도 가볍게',
     /* v33: 1장 줄바꿈(IMG_6871) · 2장 문구·줄바꿈(IMG_6872) · 3장 문구(IMG_6870). */
+    /* v35: 2장 예시를 여행 주제로 교체(IMG_6873) — 제목·본문·메타·알약 5개. */
     obDesc1: '생각을 바로 입력하고,\n태그나 #으로 쉽게 그룹을 만들어요.',
     obTitle2: '자동 분류와 인사이트',
     obDesc2: '본문 속 단어를 키워드로 묶어요.\n내용들을 종합해서 인사이트로 정리해 줘요.',
@@ -11714,14 +11734,14 @@ var I18N = {
     obArtKw2: '러닝',
     obArtMemo: '퇴근 후 러닝 20분, 오늘도 완주',
     obArtHash: '#건강',
-    obPillHealth: '건강',
-    obPillAuto: '자율신경계',
-    obPillSleep: '수면',
-    obPillHabit: '습관',
-    obPillCond: '컨디션',
-    obInsTitle: '건강',
-    obInsThought: '자율신경계와 수면 습관에 대한 생각들이에요.',
-    obInsMeta: '생각 4개 · 연결 6개',
+    obPillShops: '소품샵',
+    obPillCafe: '카페',
+    obPillTravel: '여행',
+    obPillWalks: '산책',
+    obPillPlans: '일정',
+    obInsTitle: '여행',
+    obInsThought: '좋은 카페는 우연히 만날 때 더 오래 남으니\n여유로운 여행을 추천해요.',
+    obInsMeta: '생각 5개 · 연결 8개',
     obSyncTitle: '클라우드 자동 동기화',
     obDotsAria: '온보딩 페이지',
     obPage1: '1번 페이지',
@@ -12192,11 +12212,11 @@ var STATIC_I18N = [
   { sel: '#obArtKw2', key: 'obArtKw2' },
   { sel: '#obArtMemo', key: 'obArtMemo' },
   { sel: '#obArtHash', key: 'obArtHash' },
-  { sel: '#obPillSleep', key: 'obPillSleep' },
-  { sel: '#obPillAuto', key: 'obPillAuto' },
-  { sel: '#obPillHabit', key: 'obPillHabit' },
-  { sel: '#obPillCond', key: 'obPillCond' },
-  { sel: '#obPillHealth', key: 'obPillHealth' },
+  { sel: '#obPillShops', key: 'obPillShops' },
+  { sel: '#obPillCafe', key: 'obPillCafe' },
+  { sel: '#obPillTravel', key: 'obPillTravel' },
+  { sel: '#obPillWalks', key: 'obPillWalks' },
+  { sel: '#obPillPlans', key: 'obPillPlans' },
   { sel: '#obInsTitle', key: 'obInsTitle' },
   { sel: '#obInsThought', key: 'obInsThought' },
   { sel: '#obInsMeta', key: 'obInsMeta' },
