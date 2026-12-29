@@ -1438,17 +1438,20 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     flex: 1 1 auto;
     min-width: 0;
     width: 100%;
-    height: 28px;
-    padding: 0 8px;
+    /* v30: taller field with roomier side padding — 36px high, 0 11px, 10px
+       radius, 17px type (still above the iOS 16px zoom floor below). */
+    height: 36px;
+    padding: 0 11px;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: 10px;
     background: var(--surface-2);
     color: var(--ink);
     font: inherit;
     /* v27: 16px is the floor for a focused field on iOS — anything smaller
        makes Safari/WKWebView zoom the whole page in when the keyboard comes
-       up (the "background zooms and the card flies off" report). */
-    font-size: 16px;
+       up (the "background zooms and the card flies off" report). v30 lifts it
+       to 17px, still at or above that floor. */
+    font-size: 17px;
     font-weight: 600;
     letter-spacing: -0.015em;
     outline: none;
@@ -1460,12 +1463,14 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   .cc-rename-input:focus{ border-color: var(--ink-3); background: var(--card-bg); }
   .cc-rename-btn{
     flex: none;
-    height: 28px;
-    padding: 0 8px;
+    /* v30: Save / Cancel match the 36px field height, with wider side padding
+       (0 13px), 10px radius and 13px type. */
+    height: 36px;
+    padding: 0 13px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 10px;
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 650;
     letter-spacing: -0.01em;
     white-space: nowrap;
@@ -7140,7 +7145,12 @@ var KO_PREDICATE_ENDINGS = ['아요','어요','여요','네요','세요','으세
   '갔다','왔다','됐다','봤다','줬다','냈다','랬다','셨다','썼다','샀다',
   '하지','되지','않지','없지','있지','같지','맞지','싶지','좋지','놓지','보지','알지','모르지','먹지','마시지','쓰지','읽지','듣지','만들지','찾지',
   '잃지','지키지','버리지','남기지','놓치지','바꾸지','채우지','비우지','돌아보지','잊지','지우지','살지','죽지','만나지','보이지','들리지','맛있지',
-  '재미있지','어렵지','쉽지','나타나지','생기지','져서','뻐요','빠요','워요','커요','써요','려요','져요','쳐요','켜요'];
+  '재미있지','어렵지','쉽지','나타나지','생기지','져서','뻐요','빠요','워요','커요','써요','려요','져요','쳐요','켜요',
+  /* v30: contracted -아서 / -어서 connectives whose vowel merged into the
+     stem's last syllable (나오다+아서 → 나와서, 가다+아서 → 가서, 주다+어서 →
+     줘서). Nouns that end the same way on purpose left out: 커서(cursor),
+     파서(parser), 사서(librarian), 안내서·소개서·보고서. */
+  '와서','봐서','줘서','둬서','쏴서','꿔서','눠서','워서','녀서','려서','셔서','쳐서','켜서','펴서','써서','서서','가서','나서','타서','빼서'];
 
 /* A few nouns that genuinely end in 다, kept out of the predicate filter. */
 var KO_NOUN_DA = makeSet(['바다','소다','사이다','캐나다']);
@@ -8117,7 +8127,9 @@ var KW_STOP_EXT = makeSet(["추후", "향후", "추후에", "이전", "이후", 
    Topic words (디자인·프로젝트·업무·직장·이직·프로토타입·아이디어·면접·일 …)
    stay. 해상도 is stopped here rather than in stripKo, so '해상도를' still
    reduces to 해상도 and '해상' never comes back. */
-var KW_STOP_V23 = makeSet(["구성", "이유", "팀원별", "이미지", "해상도", "디테일", "수정", "편집", "작동", "방법", "방식", "활용", "적용", "구현", "소스", "담당", "실제", "항목", "기준", "과정", "결과"]);
+/* v30: "마지막" added at the end of the v23 list (once-only position word); the
+   existing v23 entries are unchanged. */
+var KW_STOP_V23 = makeSet(["구성", "이유", "팀원별", "이미지", "해상도", "디테일", "수정", "편집", "작동", "방법", "방식", "활용", "적용", "구현", "소스", "담당", "실제", "항목", "기준", "과정", "결과", "마지막"]);
 /* v23: automatic keywords per thought (body auto-extraction, including a
    concept keyword added without a tap). Chosen black tags / #hashtags and
    already-saved keywords are not counted or cut. */
@@ -8215,6 +8227,11 @@ function kwEndsByeolCompound(w){
   return !KW_BYEOL_REAL[s];
 }
 
+/* v30: real nouns whose spelling matches a predicate ending — 라면 ends in the
+   conditional -라면. Only the new koIsPredicate call in kwAutoWordOk skips
+   them, so 라면 keeps its v29 behaviour in extraction and suggestions. */
+var KW_PREDICATE_NOUN_KEEP = makeSet(['라면']);
+
 function kwAutoWordOk(word){
   var w = String(word === null || word === undefined ? '' : word).toLowerCase().trim();
   if (w.length < 2) return false;
@@ -8228,6 +8245,10 @@ function kwAutoWordOk(word){
   if (KW_JAMO_RE.test(w)) return false;
   if (KW_REPEAT_RE.test(w) || KW_ALL_SAME_RE.test(w)) return false;
   if (KW_NOUN_WHITELIST[w]) return true;
+  /* v30: conjugated verb/adjective forms that slipped past the shape checks
+     (나와서, 들어서, 가서 …) are not keywords. Runs after the whitelist guard
+     and skips KW_PREDICATE_NOUN_KEEP (라면), so real nouns stay. */
+  if (!KW_PREDICATE_NOUN_KEEP[w] && koIsPredicate(w)) return false;
   if (KW_GI_RE.test(w)) return false;
   if (KW_DEO_RE.test(w)) return false;
   if (KW_FORMAL_RE.test(w)) return false;
