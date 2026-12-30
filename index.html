@@ -1902,7 +1902,13 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     justify-content: center;
     cursor: pointer;
   }
-  #listBack svg{ width: 17px; height: 17px; display: block; }
+  /* v46 (user: "검색하기 화면에서 뒤로가기 버튼 더 키우자", IMG_6906): the
+     arrow fills more of the 58px circle — 36px box on the 24 grid (×1.5)
+     with stroke-width 1.2 draws ~22.8 x 19.8px and a 1.8px line, the
+     same arrow the pushed pages' .mn-back (38px, 1.089 -> ~23.9 x 20.7px,
+     1.72px line) show. The circle, its height and its alignment with the
+     search field are unchanged. */
+  #listBack svg{ width: 36px; height: 36px; stroke-width: 1.2; display: block; }
   #listBack:active{ background: var(--surface-2); }
   /* The field has no icon inside any more: the text starts at the same 20px
      the home screen's capture capsule leaves, and both controls stay 58px, so
@@ -3537,6 +3543,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   }
   #deleteLayer.is-open #deleteDialog{ opacity: 1; transform: scale(1); }
   .del-kicker{ color: var(--danger); }
+  /* v46: Empty Trash shows no kicker line; the title takes its place at
+     the top of the card (the 8px lead belongs to the kicker row). */
+  #deleteKicker[hidden] + .del-title{ margin-top: 0; }
   .del-title{ margin: 8px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
   .del-desc{ margin: 8px 0 18px; font-size: 14px; line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; }
   .del-actions{ display: flex; gap: 8px; }
@@ -19433,7 +19442,8 @@ var DELETE_COPY = {
       confirm: 'Move to Trash'
     },
     emptyTrash: {
-      kicker: 'Empty Trash',
+      /* v46 (user: "휴지통 안내 최상단 빨간 안내 지우자"): no kicker line */
+      kicker: '',
       title: 'Empty Trash?',
       desc: 'All {n} thoughts in Trash will be permanently deleted and cannot be recovered.',
       confirm: 'Empty Trash'
@@ -19453,7 +19463,8 @@ var DELETE_COPY = {
       confirm: '휴지통으로 옮기기'
     },
     emptyTrash: {
-      kicker: '휴지통 비우기',
+      /* v46 (user: "휴지통 안내 최상단 빨간 안내 지우자"): no kicker line */
+      kicker: '',
       title: '휴지통을 비울까요?',
       desc: '휴지통에 있는 생각 {n}개가 모두 완전히 삭제되고 되돌릴 수 없어요.',
       confirm: '휴지통 비우기'
@@ -19479,7 +19490,12 @@ function applyDeleteCopy(mode){
      thoughts on the map. */
   var n = (mode === 'emptyTrash') ? loadTrash().length : (state.thoughts || []).length;
   var c = deleteCopyFor(mode, n);
-  if (el.deleteKicker) el.deleteKicker.textContent = c.kicker;
+  /* v46: a dialog without a kicker (Empty Trash) hides the row so no
+     blank red line, and takes the 8px title lead away with it. */
+  if (el.deleteKicker){
+    el.deleteKicker.textContent = c.kicker;
+    el.deleteKicker.hidden = !c.kicker;
+  }
   if (el.deleteTitle) el.deleteTitle.textContent = c.title;
   if (el.deleteDesc) el.deleteDesc.textContent = c.desc;
   if (el.deleteConfirm) el.deleteConfirm.textContent = c.confirm;
