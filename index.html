@@ -1140,8 +1140,13 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   }
   .is-list-wrap::-webkit-scrollbar{ display: none; }
   .is-list{
+    /* v39: with the "인사이트 속 생각 N개" label gone, 12px of air sits between
+       the header hairline and the first thought row (the first row's own top
+       padding folds into this so the text keeps the same 12px). */
+    padding-top: 12px;
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
   }
+  .is-list > .is-item:first-child{ padding-top: 0; }
   #insightSheet.expanded .is-list-wrap{
     /* Between the two pulls the list shows a little over a third of the screen,
        never more than 300px, and scrolls inside that. The box around it is as
@@ -1165,11 +1170,11 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   }
   /* The list hangs from the summary's own text, not from the sheet edge. The
      summary text starts 31px inside #insightGrab's 16px padding (22px icon +
-     9px gap), so the label and every row take that same 31px left inset and
-     their dots sit on the summary's left line. On the right the row runs out
-     to the wrapper's 16px padding and .is-chev carries the toggle's full 26px
-     box, so the arrow's centre meets the circle's centre line. */
-  .is-list-lab{ padding: 14px 0 4px 31px; }
+     9px gap), so every row — and, since v39, the ghost add row under them —
+     takes that same 31px left inset and their dots sit on the summary's left
+     line. On the right the row runs out to the wrapper's 16px padding and
+     .is-chev carries the toggle's full 26px box, so the arrow's centre meets
+     the circle's centre line. */
   .is-item{
     display: flex;
     align-items: flex-start;
@@ -1216,39 +1221,49 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   .is-item:active{ background: var(--surface-2); }
   /* v28: the group's own add button closes the expanded list — right under
      the last thought row, in the same 31px text column as the dots above.
-     A quiet full-width pill: 44px tall for a comfortable touch, --surface-2
-     fill with a hairline border, --ink-2 label and --ink while pressed, on
-     the paper and the dark card alike. Only reachable while the list is
-     open (it lives inside the list wrapper). */
+     v39 (안 A, left aligned; user steering "플러스 아이콘이랑 글자 간격을
+     조금만 더 가깝게" -> gap 8px): a transparent ghost row instead of the
+     grey pill — no fill, no border, 44px touch height, padding 0. Its 21px
+     plus-in-a-rounded-square (--ink-3) starts on the dots' 64px line and the
+     label follows in 14px / 500 / -0.01em / 1.2. Only reachable while the
+     list is open (it lives inside the list wrapper). */
   .is-add{
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 7px;
+    justify-content: flex-start;
+    gap: 8px;
     width: auto;
     min-height: 44px;
     margin: 0 0 calc(env(safe-area-inset-bottom, 0px) + 12px) 31px;
-    padding: 0 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--ink-2);
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-3);
     font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: -.005em;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -.01em;
     line-height: 1.2;
-    text-align: center;
+    text-align: left;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
-    transition: background .15s ease, color .15s ease;
+    transition: opacity .15s ease;
   }
-  .is-add svg{ flex: none; width: 14px; height: 14px; display: block; }
-  .is-add:active{ background: var(--surface-3); color: var(--ink); }
-  @media (hover: hover){
-    .is-add:hover{ background: var(--surface-3); }
+  .is-add .ic-add{
+    flex: none;
+    width: 21px;
+    height: 21px;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
+  .is-add .is-add-label{ display: block; }
+  .is-add:active{ opacity: .6; }
   .is-add[hidden]{ display: none !important; }
 
   /* ---------- All Thoughts sheet (the ring centre's list) ---------- */
@@ -4984,7 +4999,6 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   html[lang="ko"] .del-desc,
   html[lang="ko"] .is-text,
   html[lang="ko"] .is-meta,
-  html[lang="ko"] .is-list-lab,
   html[lang="ko"] .t-text,
   html[lang="ko"] .t-meta,
   html[lang="ko"] .list-empty,
@@ -6107,13 +6121,20 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
             <div class="cc-meta" id="insightMeta"></div>
           </div>
           <div class="is-list-wrap" id="insightListWrap">
-            <div class="micro is-list-lab" id="insightListLab"></div>
+            <!-- v39: the "인사이트 속 생각 N개" label above the list is gone;
+                 the list itself holds the 12px air under the header hairline. -->
             <div class="is-list" id="insightList"></div>
             <!-- v28: "+ Add thought to this group" — the last thing under the
                  last thought of the expanded list. It opens the capture sheet
-                 aimed at this group (Ring and Map cards share this markup). -->
+                 aimed at this group (Ring and Map cards share this markup).
+                 v39: a transparent ghost row (안 A, left aligned) — the 21px
+                 plus-in-a-rounded-square starts on the dots' 64px line and
+                 the label sits 8px after it, --ink-3 on both. -->
             <button class="is-add" id="insightAddThought" type="button">
-              <svg class="ic" viewBox="0 0 24 24" stroke-width="2.2" aria-hidden="true"><use href="#i-pl"/></svg>
+              <svg class="ic-add" viewBox="0 0 21 21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="0.75" y="0.75" width="19.5" height="19.5" rx="7"/>
+                <path d="M10.5 5.6v9.8M5.6 10.5h9.8"/>
+              </svg>
               <span class="is-add-label">Add thought to this group</span>
             </button>
           </div>
@@ -9061,6 +9082,57 @@ function formingPoolMember(t){
   return t.category === DEFAULT_CATEGORY || !!t.autoGroup;
 }
 
+/* ---------- v39: one shared year is one thread ----------
+   A keyword that carries a year — '2027', '2027년', '27년', or a compound
+   such as '2027년 비전보드' / '2027년 버킷리스트' — also counts as its
+   standard '2027년' key beside its ordinary keyword. Thoughts keyworded 2027 /
+   2027년 비전보드 / 2027년 버킷리스트 therefore meet through the same year
+   thread and leave Sorting as one '2027년' group. Only a 2- or 4-digit year
+   counts (1-, 3- and 5+-digit numbers never do; a 2-digit year must be
+   written with 년, as in 27년, so ages and counts stay out), and a 2-digit
+   year folds into its 20xx/19xx form (27년 -> 2027년). The stored keyword
+   strings and userKeywords are only read here, never changed. */
+function keywordYearKey(s){
+  var raw = String(s === null || s === undefined ? '' : s).replace(/^#+/, '');
+  if (!raw) return '';
+  var re = /(?:^|[^0-9])([0-9]+)(?![0-9])/g;
+  var m;
+  while ((m = re.exec(raw)) !== null){
+    var digits = m[1];
+    var tail = raw.slice(m.index + m[0].length);
+    if (digits.length === 4){
+      var y4 = parseInt(digits, 10);
+      if (y4 >= 1900 && y4 <= 2099) return digits + '년';
+    } else if (digits.length === 2){
+      if (/^\s*년/.test(tail)){
+        var y2 = parseInt(digits, 10);
+        return String(y2 <= 69 ? 2000 + y2 : 1900 + y2) + '년';
+      }
+    }
+  }
+  return '';
+}
+function thoughtYearKeys(t){
+  var out = [], seen = {};
+  var kws = (t && Array.isArray(t.keywords)) ? t.keywords : [];
+  for (var k = 0; k < kws.length; k++){
+    var y = keywordYearKey(kws[k]);
+    if (!y || seen[y]) continue;
+    seen[y] = true;
+    out.push(y);
+  }
+  return out;
+}
+function sharedYearKeys(a, b){
+  var ya = thoughtYearKeys(a);
+  if (!ya.length) return [];
+  var yb = {};
+  thoughtYearKeys(b).forEach(function(y){ yb[y] = true; });
+  var out = [];
+  for (var i = 0; i < ya.length; i++){ if (yb[ya[i]]) out.push(ya[i]); }
+  return out;
+}
+
 function formingKeywordStats(comp){
   var stats = {};
   var i, j, k;
@@ -9069,19 +9141,36 @@ function formingKeywordStats(comp){
     var kws = comp[i].keywords || [];
     for (k = 0; k < kws.length; k++){
       var key = keywordKey(kws[k]);
-      if (!key || seen[key]) continue;
-      seen[key] = true;
-      if (!stats[key]) stats[key] = { key: key, label: String(kws[k]), members: 0, pairs: 0, first: i * 1000 + k };
-      stats[key].members++;
+      if (key && !seen[key]){
+        seen[key] = true;
+        if (!stats[key]) stats[key] = { key: key, label: String(kws[k]), members: 0, pairs: 0, first: i * 1000 + k };
+        stats[key].members++;
+      }
+      /* v39: the year a keyword carries enters the stats as the standard
+         '<year>년' candidate (once per thought; a keyword that already is
+         '2027년' was counted above and is not counted twice). */
+      var ykey = keywordKey(keywordYearKey(kws[k]));
+      if (ykey && !seen[ykey]){
+        seen[ykey] = true;
+        if (!stats[ykey]) stats[ykey] = { key: ykey, label: ykey, members: 0, pairs: 0, first: i * 1000 + k, year: true };
+        stats[ykey].members++;
+      }
     }
   }
   for (i = 0; i < comp.length; i++){
     for (j = i + 1; j < comp.length; j++){
       if (linksExcluded(comp[i], comp[j])) continue;
+      var counted = {};
       var shared = sharedKeywords(comp[i], comp[j]);
       for (k = 0; k < shared.length; k++){
         var sk = keywordKey(shared[k]);
+        counted[sk] = true;
         if (stats[sk]) stats[sk].pairs++;
+      }
+      var sharedY = sharedYearKeys(comp[i], comp[j]);
+      for (k = 0; k < sharedY.length; k++){
+        var yk = keywordKey(sharedY[k]);
+        if (!counted[yk] && stats[yk]) stats[yk].pairs++;
       }
     }
   }
@@ -9151,7 +9240,10 @@ function formingComponents(pool){
   for (i = 0; i < n; i++){
     for (j = i + 1; j < n; j++){
       if (linksExcluded(pool[i], pool[j])) continue;
-      if (sharedKeywords(pool[i], pool[j]).length === 0) continue;
+      /* v39: a shared year ('2027' / '2027년 비전보드' / '27년') is a shared
+         keyword thread too, so those thoughts enter one component. */
+      if (sharedKeywords(pool[i], pool[j]).length === 0
+          && sharedYearKeys(pool[i], pool[j]).length === 0) continue;
       adj[i].push(j);
       adj[j].push(i);
     }
@@ -11178,6 +11270,56 @@ function groupNameTaken(key, candidate){
   return false;
 }
 
+/* v39: renaming the Sorting basket gives its thoughts a real group instead
+   of relabelling the basket. Sorting (DEFAULT_CATEGORY) is where undecided
+   thoughts wait; a groupNames alias on it would also rename every later
+   unclassified thought. So a non-empty new name is written onto the thoughts
+   sitting in Sorting right now — into each one's userKeywords (deduped,
+   kwClean/kwKey) and, while there is room under the 12-keyword cap, into its
+   keywords too — and the next load's regroup turns them into a user keyword
+   group named val (userGroup: true). Sorting keeps its own name (any old
+   Sorting alias is dropped), so thoughts added later open a clean Sorting
+   again. Blank, unchanged and duplicate names are refused before this runs. */
+function splitSortingGroup(val){
+  var clean = kwClean(val);
+  var kkey = kwKey(clean);
+  if (!clean || !kkey) return { ok: false, reason: 'missing' };
+  var gnames = {};
+  var cur = currentGroupNames();
+  for (var ck in cur){ if (has(cur, ck)) gnames[ck] = cur[ck]; }
+  if (has(gnames, DEFAULT_CATEGORY)){ delete gnames[DEFAULT_CATEGORY]; saveGroupNames(gnames); }
+  var list = loadThoughts();
+  var now = Date.now();
+  var moved = [];
+  list.forEach(function(t){
+    if (!t || t.category !== DEFAULT_CATEGORY) return;
+    var uk = Array.isArray(t.userKeywords) ? t.userKeywords.slice() : [];
+    var hasUk = false;
+    for (var i = 0; i < uk.length; i++){ if (kwKey(uk[i]) === kkey){ hasUk = true; break; } }
+    if (!hasUk) uk.push(kkey);
+    var kws = Array.isArray(t.keywords) ? t.keywords.slice() : [];
+    var hasKw = false;
+    for (var j = 0; j < kws.length; j++){ if (kwKey(kws[j]) === kkey){ hasKw = true; break; } }
+    if (!hasKw && kws.length < 12) kws.unshift(kkey);
+    t.userKeywords = uk;
+    t.keywords = kws;
+    t.updatedAt = now;
+    saveThought(t);
+    moved.push(t.id);
+  });
+  var next = loadThoughts();
+  state.thoughts = next;
+  /* The category the regroup actually gave the moved thoughts (titleCaseTag
+     of the name), so the caller can keep its card on the group just named. */
+  var counts = {}, bestCat = '';
+  next.forEach(function(t){
+    if (moved.indexOf(t.id) < 0 || t.category === DEFAULT_CATEGORY) return;
+    counts[t.category] = (counts[t.category] || 0) + 1;
+    if (!bestCat || counts[t.category] > counts[bestCat]) bestCat = t.category;
+  });
+  return { ok: true, reset: false, unchanged: false, split: true, moved: moved.length, label: bestCat || clean, category: bestCat };
+}
+
 /* Save one group's display name. Returns { ok, reset, unchanged, reason }.
    - blank, the raw group key, or the group's own built-in label -> reset
      (drop the override; the original name shows again)
@@ -11204,6 +11346,10 @@ function setGroupName(key, rawValue){
     return { ok: true, reset: true, unchanged: !had, label: catLabel(key) };
   }
   if (groupNameTaken(key, val)) return { ok: false, reason: 'dup' };
+  /* v39: Sorting is the undecided basket, not a group to relabel — a new name
+     splits the thoughts sitting there now into their own group and leaves
+     Sorting itself empty and original. Other groups keep the alias below. */
+  if (key === DEFAULT_CATEGORY) return splitSortingGroup(val);
   names[key] = val;
   saveGroupNames(names);
   return { ok: true, reset: false, unchanged: false, label: val };
@@ -11333,9 +11479,7 @@ var I18N = {
       if (parent) m += ' · IN ' + String(parent).toUpperCase();
       return m;
     },
-    insightListLab: function(count, subName){
-      return count + ' THOUGHT' + (count === 1 ? '' : 'S') + ' IN ' + (subName ? String(subName).toUpperCase() : 'THIS INSIGHT');
-    },
+    /* v39: insightListLab removed — the label above the expanded list is gone. */
     /* all thoughts & drawer */
     allThoughtsTitle: 'All Thoughts',
     allThoughtsMeta: function(total, insights){
@@ -11645,9 +11789,7 @@ var I18N = {
       if (parent) m += ' · ' + String(parent) + ' 안';
       return m;
     },
-    insightListLab: function(count, subName){
-      return subName ? String(subName) + ' 속 생각 ' + count + '개' : '인사이트 속 생각 ' + count + '개';
-    },
+    /* v39: insightListLab removed — the label above the expanded list is gone. */
     /* all thoughts & drawer */
     allThoughtsTitle: '전체 생각',
     allThoughtsMeta: function(total, insights){ return '생각 ' + total + '개 · 인사이트 ' + insights + '개'; },
@@ -12872,7 +13014,6 @@ function cacheEls(){
   el.insightRenameHint = $('insightRenameHint');
   el.insightListWrap = $('insightListWrap');
   el.insightList = $('insightList');
-  el.insightListLab = $('insightListLab');
   el.insightAddThought = $('insightAddThought');
   el.graphWrap = $('graphWrap');
   el.graphHost = $('graphHost');
@@ -14070,7 +14211,7 @@ function showInsightCard(c, idx, sub, src){
       '<span class="is-chev">' + ARROW_RIGHT + '</span></button>';
   });
   if (el.insightList) el.insightList.innerHTML = html;
-  if (el.insightListLab) el.insightListLab.textContent = t('insightListLab', count, sub ? title : '');
+  /* v39: the "인사이트 속 생각 N개" label above the list is removed. */
   /* v26: keep the rename field / hint in step with this card (an edit left
      open on the same group survives a language switch or a redraw). */
   applyInsightRenameUI();
@@ -14291,6 +14432,13 @@ function commitInsightRename(){
   var didReset = !!res.reset;
   endInsightRename();
   if (wasUnchanged) return true;
+  /* v39: a Sorting rename moved its thoughts into a new user keyword group
+     named val; follow them so the card stays on the group just named instead
+     of closing on the now-empty Sorting basket. */
+  if (res.split && res.category){
+    if (state.ringSel === DEFAULT_CATEGORY) state.ringSel = res.category;
+    if (state.graphSel === DEFAULT_CATEGORY) state.graphSel = res.category;
+  }
   /* Every surface draws category names through catLabel(): redrawing the
      views (and the open card through renderInsight) is the whole update. */
   renderAll();
