@@ -9723,6 +9723,13 @@ function keywordNameKeys(s){
     var tg = kwGroupKey(tc);
     if (tg) out[tg] = true;
   }
+  /* v45: a keyword that carries a year also answers to its standard
+     '<year>년' key ('2027_버킷리스트' / '27년' / '2027' → '2027년'),
+     the same thread keywordYearKey() gives the Sorting rule. A group
+     named after a year ('2027년') therefore meets every thought
+     keyworded with that year. Only read here; keywords never change. */
+  var yr = keywordYearKey(raw);
+  if (yr) out[String(yr).toLowerCase()] = true;
   return out;
 }
 
@@ -9754,11 +9761,26 @@ function activeUserKeywordGroups(thoughts){
 function userKeywordGroupFor(t, groups){
   var keywords = (t && Array.isArray(t.keywords)) ? t.keywords : [];
   var keysets = keywords.map(keywordNameKeys);
+  /* v45: a thought still waiting in the forming pool (Sorting or an auto
+     group) also joins a settled user group when it shares an ordinary
+     keyword or a year thread with one of that group's members it is
+     still connected to — the same overlap pass 2 uses between pool
+     thoughts. A pinned group leaves the pool, so without this a thought
+     carrying the identical keyword '2027_버킷리스트' stayed in Sorting.
+     A pair switched off (linksExcluded) never counts as the match. */
+  var poolThought = formingPoolMember(t);
   var best = null, bestConnect = -1;
   groups.forEach(function(g){
     var hit = false;
     for (var i = 0; i < keysets.length && !hit; i++){
       for (var key in keysets[i]){ if (g.keys[key]){ hit = true; break; } }
+    }
+    if (!hit && poolThought){
+      for (var m0 = 0; m0 < g.members.length && !hit; m0++){
+        var mem = g.members[m0];
+        if (linksExcluded(t, mem)) continue;
+        if (sharedKeywords(t, mem).length || sharedYearKeys(t, mem).length) hit = true;
+      }
     }
     if (!hit) return;
     var connect = 0;
@@ -9986,6 +10008,21 @@ function previewFormingCategory(draft, thoughts){
     if (ukCarrier.length) return ukCarrier[0].name;
   }
   if (cat !== DEFAULT_CATEGORY) return cat;
+  /* v45: a Sorting draft may also be pulled into a settled user group
+     (pinned or year-named) by the same keyword / year thread 1c now
+     follows, so the badge names that group before the pool is asked. */
+  var preSim = {
+    id: '__forming_preview__',
+    text: String(draft.text || ''),
+    category: DEFAULT_CATEGORY,
+    keywords: (draft.keywords || []).map(function(k){ return String(k).toLowerCase(); }),
+    excludedLinks: ex,
+    autoGroup: false,
+    userGroup: false,
+    createdAt: Number(draft.createdAt) || Number.MAX_SAFE_INTEGER
+  };
+  var preGroup = userKeywordGroupFor(preSim, activeUserKeywordGroups(thoughts));
+  if (preGroup) return preGroup.name;
   var sim = {
     id: '__forming_preview__',
     text: String(draft.text || ''),
