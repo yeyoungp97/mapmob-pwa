@@ -1615,17 +1615,22 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     .clabel{ filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
   }
   .clabel .c-dot{ pointer-events: none; }
+  /* v37: the card header is the group's display name (not "점 N개"), set as a
+     quiet Korean label instead of a spaced-out count: same 11px / 500 /
+     --ink-3 with letter-spacing back to -.01em, and the body one step
+     tighter (11px SemiBold). The header row sits 2px lower (dot cy 14.3,
+     title y 17.5, first body line y 33.6) inside a 2px taller card. */
   .clabel .c-count{
     font-family: var(--font-sans);
     font-size: 11px;
     font-weight: 500;
-    letter-spacing: .085em;
+    letter-spacing: -.01em;
     fill: var(--ink-3);
   }
   .clabel .c-text{
     font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 11px;
+    font-weight: 600;
     letter-spacing: -.01em;
     fill: var(--ink);
   }
@@ -9885,7 +9890,52 @@ function wrapText(text, maxW, maxLines){
 }
 
 var LABEL_W = 168;
-function labelHeight(lines){ return 42.5 + (lines.length - 1) * 13.6; }
+/* v37: the header row sits 2px lower (dot cy 14.3, title baseline 17.5) and
+   the body starts at 33.6, so every card is 2px taller: 1 line 46.5,
+   2 lines 60.1, 4 lines 87.3. The bottom padding stays 12.9px. */
+function labelHeight(lines){ return 46.5 + (lines.length - 1) * 13.6; }
+
+/* v37: the map card header shows the group's display name (catLabel), which
+   can be a user-chosen name up to 24 characters (GROUP_NAME_MAX). The title
+   text starts at x=21.5; the card is 168 wide and keeps a 10px right margin,
+   so the widest title is 136px. Anything wider is cut by its measured width
+   with an ellipsis so it never leaves the card. */
+var LABEL_TITLE_MAX_W = 136;
+var _labelTitleCtx = null;
+function _labelTitleWidth(str){
+  if (_labelTitleCtx === null){
+    try {
+      var cv = document.createElement('canvas');
+      var c2 = cv.getContext ? cv.getContext('2d') : null;
+      if (c2){
+        var fam = '';
+        try { fam = String(getComputedStyle(document.documentElement).getPropertyValue('--font-sans') || '').trim(); } catch (e) {}
+        c2.font = '500 11px ' + (fam || 'sans-serif');
+        _labelTitleCtx = c2;
+      } else {
+        _labelTitleCtx = false;
+      }
+    } catch (e) { _labelTitleCtx = false; }
+  }
+  if (_labelTitleCtx){
+    try {
+      /* measureText skips letter-spacing (-.01em); measuring without it reads
+         a hair wide, which keeps the 10px right margin safe. */
+      return _labelTitleCtx.measureText(str).width;
+    } catch (e) {}
+  }
+  /* Canvas unavailable: same unit model as wrapText (1 unit ≈ 6.35px at 11px). */
+  return textWeight(str) * 6.35;
+}
+function fitLabelTitle(text, maxW){
+  var s = String(text === null || text === undefined ? '' : text).replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  var limit = maxW || LABEL_TITLE_MAX_W;
+  if (_labelTitleWidth(s) <= limit) return s;
+  var cut = s;
+  while (cut.length > 1 && _labelTitleWidth(cut + '…') > limit) cut = cut.slice(0, -1).replace(/\s+$/, '');
+  return cut.replace(/\s+$/, '') + '…';
+}
 
 function pointInRect(px, py, r, pad){
   return px >= r.x - pad && px <= r.x + r.w + pad && py >= r.y - pad && py <= r.y + r.h + pad;
@@ -15444,7 +15494,7 @@ function labelAnchor(c){
 function clusterLabelHtml(c, ci){
   var tspans = '';
   for (var i = 0; i < c.lines.length; i++){
-    tspans += '<tspan x="11" y="' + (29.6 + i * 13.6).toFixed(1) + '">' + esc(c.lines[i]) + '</tspan>';
+    tspans += '<tspan x="11" y="' + (33.6 + i * 13.6).toFixed(1) + '">' + esc(c.lines[i]) + '</tspan>';
   }
   var lx = c.lx.toFixed(1), ly = c.ly.toFixed(1);
   var lh = c.labelH.toFixed(1);
@@ -15456,8 +15506,8 @@ function clusterLabelHtml(c, ci){
     ' data-ax="' + anchor.ax.toFixed(1) + '" data-ay="' + anchor.ay.toFixed(1) + '"' +
     ' transform="translate(' + lx + ' ' + ly + ')">' +
     '<rect width="' + LABEL_W + '" height="' + lh + '" rx="10"/>' +
-    '<circle class="c-dot" cx="14.5" cy="12.3" r="3.1" style="fill:' + colorVar(ci) + '"/>' +
-    '<text class="c-count" x="21.5" y="15.5">' + esc(t('dotCount', c.count)) + '</text>' +
+    '<circle class="c-dot" cx="14.5" cy="14.3" r="3.1" style="fill:' + colorVar(ci) + '"/>' +
+    '<text class="c-count" x="21.5" y="17.5">' + esc(fitLabelTitle(catLabel(c.category))) + '</text>' +
     '<text class="c-text">' + tspans + '</text>' +
     '</g>';
 }
