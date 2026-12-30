@@ -1825,6 +1825,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     left: 0;
     right: 0;
     height: var(--vv-h, var(--app-h));
+    /* v48: vertical scrolling stays the browser's; a horizontal drag from the
+       28px edge strip is the swipe-back gesture (see bindSwipeBack). */
+    touch-action: pan-y;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -2444,6 +2447,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     margin: 0 auto;
     height: var(--app-h, 100svh);
     z-index: 21;
+    /* v48: vertical scrolling stays the browser's; a horizontal drag from the
+       28px edge strip is the swipe-back gesture (see bindSwipeBack). */
+    touch-action: pan-y;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -4601,6 +4607,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     left: 0;
     right: 0;
     z-index: 20;
+    /* v48: vertical scrolling stays the browser's; a horizontal drag from the
+       28px edge strip is the swipe-back gesture (see bindSwipeBack). */
+    touch-action: pan-y;
     background: var(--bg);
     display: flex;
     flex-direction: column;
@@ -20126,7 +20135,9 @@ function unpushDetail(){
   var wasOpen = !!(el.detailView && el.detailView.classList && el.detailView.classList.contains('open'));
   var fromDetail = waapiNowTransform('detailView', el.detailView, 'translate3d(0, 0, 0)');
   var fromDim = waapiNowOpacity('pushDim', el.pushDim, 1);
-  var anim = wasOpen && waapiPrep(el.detailView, 'detailView');
+  /* v48: a swipe-back has already carried the card off screen — just put the
+     class state away instead of playing a second close animation. */
+  var anim = wasOpen && !SWIPE_BACK.finalizing && waapiPrep(el.detailView, 'detailView');
   if (anim){
     waapiPrep(el.pushDim, 'pushDim');
     /* .open is going away now, so its visibility cannot keep the card on
@@ -22454,7 +22465,9 @@ function closeMenuView(ctl){
   var wasOpen = !!(ctl.view.classList && ctl.view.classList.contains('open'));
   var fromT = waapiNowTransform(key, ctl.view, 'translate3d(0, 0, 0)');
   var fromDim = waapiNowOpacity('pushDim', el.pushDim, 1);
-  var anim = wasOpen && waapiPrep(ctl.view, key);
+  /* v48: a swipe-back has already carried the page off screen — just put the
+     class state away instead of playing a second close animation. */
+  var anim = wasOpen && !SWIPE_BACK.finalizing && waapiPrep(ctl.view, key);
   if (anim){
     waapiPrep(el.pushDim, 'pushDim');
     /* .open is going away now, so its visibility cannot keep the page on
@@ -22487,6 +22500,367 @@ function bindMenuView(ctl){
     if (e && e.preventDefault) e.preventDefault();
     closeMenuView(ctl);
   });
+}
+
+/* ---------- v48: edge-swipe back from both screen edges ---------- */
+/* The pages that own a back arrow — the thought screen #detailView (reading and
+   edit mode), the drawer's pages #settingsView / #aboutView / #privacyView /
+   #trashView / #importView, and the search screen #listView — can be taken back
+   by dragging in from either screen edge: the LEFT edge to the right (the
+   iPhone way) or the RIGHT edge to the left (the Android way). The page follows
+   the finger on a GPU-only translate3d and, released past the threshold, leaves
+   on a 220ms settle and then runs the very same action its own back arrow runs
+   (edit mode's arrow is Cancel, Privacy's uncovers About, Import's uncovers
+   Settings). A short pull eases back to rest instead.
+
+   Only a touch that starts inside the 28px edge strip becomes a gesture, and
+   only once it travels clearly sideways (|dx| > 10px and |dx| > |dy| * 1.4); a
+   finger that heads down first belongs to the page's vertical scroll until it
+   lifts. Nothing here reads prefers-reduced-motion: like every other MapMob
+   motion the drag and its settle stay on with Reduce Motion enabled.
+
+   Bottom sheets (capture, all thoughts), the drawer itself, the dialogs, the
+   photo lightbox and the onboarding guide keep their own gestures and are never
+   swipe-back targets — swipeBackTarget() returns null while any of them is up. */
+var SWIPE_BACK = {
+  active: false, locked: false, settling: false, id: null,
+  x0: 0, y0: 0, dx: 0, edge: null, dir: 0, w: 0,
+  target: null, node: null, key: null, dim: false, back: null, dimFrom: 1,
+  samples: [], token: null,
+  finalizing: false, swallowClick: false, swallowUntil: 0
+};
+var SWIPE_BACK_EDGE = 28;        /* px strip at each screen edge where a gesture may start */
+var SWIPE_BACK_SLOP = 10;        /* px of travel before the direction is decided */
+var SWIPE_BACK_RATIO = 1.4;      /* |dx| has to beat |dy| by this much to lock horizontal */
+var SWIPE_BACK_DIST_SHARE = 0.30;
+var SWIPE_BACK_DIST_MAX = 120;   /* finish: |dx| >= min(width * 0.30, 120px) */
+var SWIPE_BACK_FLICK_V = 0.45;   /* or a flick: >= 0.45 px/ms ... */
+var SWIPE_BACK_FLICK_MIN = 48;   /* ... with at least 48px travelled */
+var SWIPE_BACK_MS = 220;         /* settle out / snap back */
+var SWIPE_BACK_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+var SWIPE_BACK_RETURN_MS = 300;  /* edit -> reading: the page comes back in on the push curve */
+
+/* Which screen is in front right now, and what its own back arrow does. Null
+   means "no back to swipe": the home ring/map, or an overlay that owns the
+   screen with its own gesture or modal. */
+function swipeBackTarget(){
+  if (SPLASH.active) return null;
+  if (ONB.open || ONB.closing || ONB.autoPending) return null;
+  if (PHOTO_LIGHT.open) return null;
+  if (SAMPLE_UI.open) return null;
+  if (PWA_NOTICE.open) return null;
+  if (el.deleteLayer && !el.deleteLayer.hidden) return null;
+  if (el.sampleLayer && !el.sampleLayer.hidden) return null;
+  if (el.pwaBackupLayer && !el.pwaBackupLayer.hidden) return null;
+  if (el.photoLightbox && !el.photoLightbox.hidden) return null;
+  if (state.sheetOpen || (el.sheetLayer && !el.sheetLayer.hidden)) return null;
+  if (ALLT.open) return null;
+  if (DRAW.open) return null;
+  /* Privacy rides on About and Import rides on Settings: the child page is the
+     one in front, so it is asked first. */
+  if (PRIVACY.open && el.privacyView && el.privacyView.classList.contains('open')){
+    return { node: el.privacyView, key: 'privacyView', dim: true, back: function(){ closeMenuView(PRIVACY); } };
+  }
+  if (IMPORT.open && el.importView && el.importView.classList.contains('open')){
+    return { node: el.importView, key: 'importView', dim: true, back: function(){ closeMenuView(IMPORT); } };
+  }
+  if (TRASH.open && el.trashView && el.trashView.classList.contains('open')){
+    return { node: el.trashView, key: 'trashView', dim: true, back: function(){ closeMenuView(TRASH); } };
+  }
+  if (SETTINGS.open && el.settingsView && el.settingsView.classList.contains('open')){
+    return { node: el.settingsView, key: 'settingsView', dim: true, back: function(){ closeMenuView(SETTINGS); } };
+  }
+  if (ABOUT.open && el.aboutView && el.aboutView.classList.contains('open')){
+    return { node: el.aboutView, key: 'aboutView', dim: true, back: function(){ closeMenuView(ABOUT); } };
+  }
+  if (el.detailView && el.detailView.classList.contains('open')){
+    return { node: el.detailView, key: 'detailView', dim: true,
+             edit: function(){ return !!state.editing; },
+             /* the same branch #detailBack takes: Cancel while editing, else close */
+             back: function(){ if (state.editing) cancelEdit(); else closeDetail(); } };
+  }
+  if (state.view === 'list' && el.listView && !el.listView.hidden){
+    /* the same pair #listBack runs: empty the field, back to the main screen */
+    return { node: el.listView, key: null, dim: false,
+             back: function(){ clearSearchField(); setView(state.mainView || 'ring'); } };
+  }
+  return null;
+}
+
+function swipeBackClearInline(node){
+  if (!node || !node.style) return;
+  /* Drop the transform while the inline transition is still 'none' and commit
+     that frame (offsetWidth) before the stylesheet's own transition is allowed
+     back in: otherwise the class change made a moment ago and this style change
+     would land in one recalc and the page would start a second, unwanted
+     slide from where the swipe left it. */
+  node.style.transform = '';
+  void node.offsetWidth;
+  node.style.transition = '';
+}
+
+function swipeBackClearDim(){
+  if (el.pushDim && el.pushDim.style){
+    el.pushDim.style.opacity = '';
+    el.pushDim.style.transition = '';
+  }
+}
+
+function swipeBackClearState(){
+  var s = SWIPE_BACK;
+  s.active = false; s.locked = false; s.id = null;
+  s.dx = 0; s.edge = null; s.dir = 0; s.w = 0;
+  s.target = null; s.node = null; s.key = null; s.dim = false; s.back = null; s.dimFrom = 1;
+  s.samples = [];
+}
+
+/* A finger goes down: only the 28px strip at either edge can start a back gesture. */
+function swipeBackDown(e){
+  var s = SWIPE_BACK;
+  if (!e || s.active || s.locked || s.settling) return;
+  if (e.pointerType === 'mouse' && e.button) return;
+  if (e.isPrimary === false) return;
+  var vw = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 0;
+  if (!vw) return;
+  var x = Number(e.clientX), y = Number(e.clientY);
+  if (!isFinite(x) || !isFinite(y)) return;
+  var edge = null, dir = 0;
+  if (x <= SWIPE_BACK_EDGE){ edge = 'left'; dir = 1; }
+  else if (x >= vw - SWIPE_BACK_EDGE){ edge = 'right'; dir = -1; }
+  else return;
+  /* A touch that starts on a text field belongs to that field (caret, selection). */
+  var tgt = e.target;
+  if (tgt && tgt.closest && tgt.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+  var t = swipeBackTarget();
+  if (!t || !t.node) return;
+  s.active = true;
+  s.locked = false;
+  s.id = (e.pointerId === undefined) ? null : e.pointerId;
+  s.x0 = x; s.y0 = y; s.dx = 0;
+  s.edge = edge; s.dir = dir;
+  s.target = t;
+  s.node = t.node; s.key = t.key || null; s.dim = !!t.dim; s.back = t.back;
+  s.w = Math.max(vw, t.node.offsetWidth || 0);
+  s.samples = [{ t: Date.now(), dx: 0 }];
+  s.swallowClick = false;
+}
+
+/* The direction is locked horizontal: take the page over from any running
+   animation, hold its CSS transition back and switch the dim to direct control. */
+function swipeBackLock(){
+  var s = SWIPE_BACK;
+  s.locked = true;
+  if (s.key) waapiStop(s.key);
+  if (s.dim) waapiStop('pushDim');
+  if (s.node && s.node.style) s.node.style.transition = 'none';
+  s.dimFrom = 1;
+  if (s.dim && el.pushDim && el.pushDim.style){
+    var cur = 1;
+    try { var co = parseFloat(getComputedStyle(el.pushDim).opacity); if (!isNaN(co)) cur = co; } catch (err) {}
+    s.dimFrom = cur;
+    el.pushDim.style.transition = 'none';
+    el.pushDim.style.opacity = String(cur);
+  }
+  if (s.node && s.node.style) s.node.style.transform = 'translate3d(0px, 0, 0)';
+  if (s.dim && el.pushDim && el.pushDim.style) el.pushDim.style.opacity = String(s.dimFrom);
+  s.samples = [{ t: Date.now(), dx: 0 }];
+}
+
+function swipeBackMove(e){
+  var s = SWIPE_BACK;
+  if (!s.active) return;
+  if (s.id !== null && e && e.pointerId !== undefined && e.pointerId !== s.id) return;
+  var x = Number(e.clientX), y = Number(e.clientY);
+  if (!isFinite(x) || !isFinite(y)) return;
+  var dx = x - s.x0, dy = y - s.y0;
+  if (!s.locked){
+    var ax = Math.abs(dx), ay = Math.abs(dy);
+    /* a finger that heads down first belongs to the vertical scroll, to the end */
+    if (ay > SWIPE_BACK_SLOP && ay >= ax){ swipeBackClearState(); return; }
+    if (ax > SWIPE_BACK_SLOP && ax > ay * SWIPE_BACK_RATIO){
+      if (dx * s.dir <= 0){ swipeBackClearState(); return; }   /* the wrong way for this edge */
+      swipeBackLock();
+    } else {
+      return;
+    }
+  }
+  var ndx = (dx * s.dir > 0) ? dx : 0;
+  var lim = s.w || 0;
+  if (ndx > lim) ndx = lim;
+  if (ndx < -lim) ndx = -lim;
+  s.dx = ndx;
+  if (s.node && s.node.style) s.node.style.transform = 'translate3d(' + ndx.toFixed(1) + 'px, 0, 0)';
+  /* the dim behind the page lightens a little as the page comes away */
+  if (s.dim && el.pushDim && el.pushDim.style){
+    var p = Math.min(1, Math.abs(ndx) / ((s.w * 0.6) || 1));
+    var op = s.dimFrom * (1 - 0.62 * p);
+    el.pushDim.style.opacity = String(Math.max(0, op).toFixed(3));
+  }
+  var now = Date.now();
+  s.samples.push({ t: now, dx: ndx });
+  while (s.samples.length > 2 && now - s.samples[0].t > 150) s.samples.shift();
+  if (e.cancelable && e.preventDefault) e.preventDefault();
+}
+
+function swipeBackVelocity(){
+  var sm = SWIPE_BACK.samples || [];
+  if (sm.length < 2) return 0;
+  var a = sm[0], b = sm[sm.length - 1];
+  var dt = b.t - a.t;
+  if (dt <= 0) return 0;
+  return Math.abs(b.dx - a.dx) / dt;
+}
+
+function swipeBackUp(e){
+  var s = SWIPE_BACK;
+  if (!s.active) return;
+  if (s.id !== null && e && e.pointerId !== undefined && e.pointerId !== s.id) return;
+  if (!s.locked){ swipeBackClearState(); return; }
+  var cancelled = !!(e && e.type === 'pointercancel');
+  var dist = Math.abs(s.dx);
+  var thr = Math.min(s.w * SWIPE_BACK_DIST_SHARE, SWIPE_BACK_DIST_MAX);
+  var vel = swipeBackVelocity();
+  var complete = !cancelled && (dist >= thr || (vel >= SWIPE_BACK_FLICK_V && dist >= SWIPE_BACK_FLICK_MIN));
+  /* the click a browser may still fire after this drag belongs to nobody */
+  s.swallowClick = true;
+  s.swallowUntil = Date.now() + 350;
+  swipeBackSettle(complete);
+}
+
+/* Release: either finish the way the page was going (+/- the screen width) or
+   ease back to rest, both 220ms on cubic-bezier(0.22, 1, 0.36, 1). */
+function swipeBackSettle(complete){
+  var s = SWIPE_BACK;
+  var node = s.node, dir = s.dir, w = s.w, back = s.back, dimFrom = s.dimFrom;
+  var editMode = !!(complete && s.target && s.target.edit && s.target.edit());
+  s.active = false;
+  s.locked = false;
+  s.id = null;
+  s.settling = true;
+  var token = {};
+  s.token = token;
+  var targetX = complete ? dir * w : 0;
+  var timer = 0;
+
+  function onEnd(ev){
+    if (ev && ev.target !== node) return;                       /* a child's own transition */
+    if (ev && ev.propertyName && ev.propertyName !== 'transform') return;
+    finish();
+  }
+  function finish(){
+    if (s.token !== token) return;
+    if (timer){ clearTimeout(timer); timer = 0; }
+    try { node.removeEventListener('transitionend', onEnd); } catch (err) {}
+    s.token = null;
+    s.settling = false;
+    if (!complete){
+      /* rest again: the inline styles go, the page sits on its own class state */
+      swipeBackClearInline(node);
+      swipeBackClearDim();
+      swipeBackClearState();
+      return;
+    }
+    if (editMode){
+      /* Edit -> back is Cancel: the editor closes onto the same thought's reading
+         screen. The edit page finishes leaving, Cancel runs (the very handler of
+         the back arrow / CANCEL), then the reading page comes back in from the
+         side the editor left toward. */
+      if (node && node.style){
+        node.style.transition = 'none';
+        node.style.transform = 'translate3d(' + (dir * w).toFixed(1) + 'px, 0, 0)';
+      }
+      try { if (back) back(); } catch (err) {}
+      swipeBackClearState();
+      swipeBackReturnEdit(node, dir, w, dimFrom, s.dim);
+      return;
+    }
+    /* the page has left: keep it parked off screen with no transition, run the
+       screen's own back action while the swipe is finalizing (so its close
+       animation is skipped — the page already moved), then drop the inline
+       styles so nothing is left on the element */
+    if (node && node.style){
+      node.style.transition = 'none';
+      node.style.transform = 'translate3d(' + (dir * w).toFixed(1) + 'px, 0, 0)';
+    }
+    s.finalizing = true;
+    try { if (back) back(); } catch (err) {}
+    s.finalizing = false;
+    swipeBackClearInline(node);
+    swipeBackClearDim();
+    swipeBackClearState();
+  }
+
+  if (node && node.addEventListener) node.addEventListener('transitionend', onEnd);
+  timer = setTimeout(finish, SWIPE_BACK_MS + 90);
+  if (node && node.style){
+    node.style.transition = 'transform ' + SWIPE_BACK_MS + 'ms ' + SWIPE_BACK_EASE;
+    node.style.transform = 'translate3d(' + targetX.toFixed(1) + 'px, 0, 0)';
+  }
+  if (s.dim && el.pushDim && el.pushDim.style){
+    el.pushDim.style.transition = 'opacity ' + SWIPE_BACK_MS + 'ms ' + SWIPE_BACK_EASE;
+    el.pushDim.style.opacity = complete ? (editMode ? String((dimFrom * 0.35).toFixed(3)) : '0') : String(dimFrom.toFixed(3));
+  }
+}
+
+/* After a swipe-cancel in edit mode: bring the reading screen (now rendered by
+   cancelEdit) back in from the side the editor left toward, on the push curve. */
+function swipeBackReturnEdit(node, dir, w, dimFrom, hadDim){
+  var s = SWIPE_BACK;
+  var token = {};
+  s.settling = true;
+  s.token = token;
+  var timer = 0;
+
+  function onEnd(ev){
+    if (ev && ev.target !== node) return;
+    if (ev && ev.propertyName && ev.propertyName !== 'transform') return;
+    finish();
+  }
+  function finish(){
+    if (s.token !== token) return;
+    if (timer){ clearTimeout(timer); timer = 0; }
+    try { node.removeEventListener('transitionend', onEnd); } catch (err) {}
+    s.token = null;
+    s.settling = false;
+    swipeBackClearInline(node);
+    swipeBackClearDim();
+  }
+
+  if (!node || !node.style){ s.settling = false; s.token = null; return; }
+  if (node.addEventListener) node.addEventListener('transitionend', onEnd);
+  timer = setTimeout(finish, SWIPE_BACK_RETURN_MS + 90);
+  void node.offsetWidth;
+  node.style.transition = 'transform ' + SWIPE_BACK_RETURN_MS + 'ms ' + WAAPI_EASE;
+  node.style.transform = 'translate3d(0px, 0, 0)';
+  if (hadDim && el.pushDim && el.pushDim.style){
+    el.pushDim.style.transition = 'opacity ' + SWIPE_BACK_RETURN_MS + 'ms ' + WAAPI_EASE;
+    el.pushDim.style.opacity = String((dimFrom || 1).toFixed(3));
+  }
+}
+
+/* A finger held down that has locked sideways must not drag text or scroll. */
+function swipeBackTouchMove(e){
+  if (!SWIPE_BACK.locked) return;
+  if (e && e.cancelable && e.preventDefault) e.preventDefault();
+}
+
+/* The click the browser fires right after a drag is swallowed, once. */
+function swipeBackClick(e){
+  if (!SWIPE_BACK.swallowClick) return;
+  SWIPE_BACK.swallowClick = false;
+  if (Date.now() > SWIPE_BACK.swallowUntil) return;
+  if (e && e.stopPropagation) e.stopPropagation();
+  if (e && e.preventDefault) e.preventDefault();
+}
+
+function bindSwipeBack(){
+  if (typeof document === 'undefined' || !document.addEventListener) return;
+  document.addEventListener('pointerdown', swipeBackDown, true);
+  document.addEventListener('pointermove', swipeBackMove, { capture: true, passive: false });
+  document.addEventListener('pointerup', swipeBackUp, true);
+  document.addEventListener('pointercancel', swipeBackUp, true);
+  document.addEventListener('touchmove', swipeBackTouchMove, { passive: false });
+  document.addEventListener('click', swipeBackClick, true);
 }
 
 /* ---------- backup: a file of every thought ---------- */
@@ -23214,6 +23588,7 @@ function bindEvents(){
   bindMenuView(PRIVACY);
   bindMenuView(TRASH);
   bindMenuView(IMPORT);
+  bindSwipeBack();   /* v48: edge-swipe back from both screen edges */
   if (el.importTextarea && el.importTextarea.addEventListener){
     el.importTextarea.addEventListener('input', importOnTextareaInput);
   }
