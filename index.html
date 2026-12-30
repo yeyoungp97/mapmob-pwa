@@ -1908,7 +1908,16 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     outline: none;
     background: transparent;
     color: var(--ink);
-    font-size: 14px;
+    /* v42 (user steering "맵 화면이든 링 화면이든 검색하기 아이콘 누르면 검색하기
+       화면으로 이동하면서 상단에 있는 검색 텍스트 인풋 필드 중심으로 화면이
+       확대되면서 이동하는데, 확대되지 않게 검색 인풋 텍스트 필드를 활성화하고
+       키보드를 활성화한 상태로 화면 이동하게 해 줘"): 16px is the floor for a
+       focused field on iOS — Safari/WKWebView zooms the whole page in toward a
+       focused <input> whenever its computed font-size is under 16px, which is
+       the auto-zoom the search screen showed on focus. Was 14px. Same 16px
+       floor as the insight rename field (.cc-rename-input, v27/v38); the
+       ::placeholder inherits this 16px from the field. */
+    font-size: 16px;
     height: 58px;
     padding: 0;
   }
@@ -15814,7 +15823,17 @@ function openSearch(){
   if (el.listScroll) el.listScroll.scrollTop = 0;
   if (el.listSearch && el.listSearch.focus){
     quietSearchCaret();
-    try { el.listSearch.focus(); } catch (e) {}
+    /* v42 (user steering "맵 화면이든 링 화면이든 검색하기 아이콘 누르면 검색하기
+       화면으로 이동하면서 … 확대되지 않게 검색 인풋 텍스트 필드를 활성화하고
+       키보드를 활성화한 상태로 화면 이동하게 해 줘"): the field is focused
+       right here, synchronously inside the click, because iOS only raises the
+       software keyboard for a focus made in the same user gesture (a focus in
+       a timer or rAF loses the gesture token and opens no keyboard).
+       preventScroll stops the browser from scrolling/panning the page toward
+       the field as it takes focus; the 16px .search-box input keeps iOS from
+       auto-zooming in on it. */
+    try { el.listSearch.focus({ preventScroll: true }); }
+    catch (e) { try { el.listSearch.focus(); } catch (e2) {} }
   }
 }
 
