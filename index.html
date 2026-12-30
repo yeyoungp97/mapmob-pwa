@@ -1226,7 +1226,12 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      grey pill — no fill, no border, 44px touch height, padding 0. Its 21px
      plus-in-a-rounded-square (--ink-3) starts on the dots' 64px line and the
      label follows in 14px / 500 / -0.01em / 1.2. Only reachable while the
-     list is open (it lives inside the list wrapper). */
+     list is open (it lives inside the list wrapper).
+     v40 (user steering "위에 글자들이 시작하는 라인에 맞춰서"): the plus icon
+     moved right off the dots' line onto the thought text's own left line —
+     47px = 31px item pad + 6px dot + 10px row gap — so the rounded square's
+     outer ink edge (rect stroke outer = x 0) meets the first line of the
+     thought text above it; the 8px icon -> label gap stays as it is. */
   .is-add{
     display: flex;
     align-items: center;
@@ -1234,7 +1239,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     gap: 8px;
     width: auto;
     min-height: 44px;
-    margin: 0 0 calc(env(safe-area-inset-bottom, 0px) + 12px) 31px;
+    margin: 0 0 calc(env(safe-area-inset-bottom, 0px) + 12px) 47px;
     padding: 0;
     border: 0;
     border-radius: 10px;
@@ -1251,6 +1256,10 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     touch-action: manipulation;
     transition: opacity .15s ease;
   }
+  /* v40: the 21x21 square keeps 1.5 for the inner + path; the rounded-square
+     outline (rect) is drawn thinner at stroke-width 1.1 and its geometry was
+     pulled in by half the difference (x/y 0.55, 19.9 x 19.9, rx 7.2) so the
+     OUTER ink edge still fills the whole 21px box and stays on the text line. */
   .is-add .ic-add{
     flex: none;
     width: 21px;
@@ -2709,6 +2718,31 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      the connected account, the sync state + last time, Sync now and Sign out.
      Everything else on the page is untouched. */
   .sync-card .sync-head{ padding-bottom: 12px; }
+  /* v40 (user steering "동기화 카드의 제목을 그냥 자동 동기화라고 해 주고,
+     동기화 시기를 제목과 같은 줄에 오른쪽 배열로 ... 아이콘과 제목과 최근
+     동기화 안내글의 중앙을 맞춰줘"): the head's main column is a wrapping
+     horizontal flex row — cloud icon, title and the recent-sync time share one
+     line, all three centred vertically (the row's align-items:center), the
+     time pushed to the right edge by margin-left:auto. Only the 'ok' state
+     (the recent time, or '동기화 완료' without a time) rides that line; every
+     other #syncSub state — syncing / waiting / error / never, and the
+     signed-out note (no data-state) — stays a full-width line under the title
+     exactly as before. */
+  .sync-card .sync-head .ms-main{
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 3px;
+  }
+  .sync-card .sync-head .ms-label{ flex: 0 0 auto; white-space: nowrap; }
+  .sync-card .sync-head #syncSub{ flex: 1 1 100%; min-width: 0; }
+  .sync-card .sync-head #syncSub[data-state="ok"]{
+    flex: 0 0 auto;
+    margin-left: auto;
+    text-align: right;
+    white-space: nowrap;
+  }
   .sync-body{ padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; }
   .sync-body[hidden]{ display: none; }
   .sync-lead{ margin: 0; font-size: 13px; font-weight: 500; letter-spacing: -.005em; line-height: 1.5; color: var(--ink-3); overflow-wrap: anywhere; }
@@ -6128,11 +6162,13 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
                  last thought of the expanded list. It opens the capture sheet
                  aimed at this group (Ring and Map cards share this markup).
                  v39: a transparent ghost row (안 A, left aligned) — the 21px
-                 plus-in-a-rounded-square starts on the dots' 64px line and
-                 the label sits 8px after it, --ink-3 on both. -->
+                 plus-in-a-rounded-square and the label sit 8px apart, --ink-3
+                 on both. v40: the plus icon's outer edge is on the thought
+                 text's left line (47px inset) and its square outline is a
+                 thinner 1.1 stroke. -->
             <button class="is-add" id="insightAddThought" type="button">
               <svg class="ic-add" viewBox="0 0 21 21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="0.75" y="0.75" width="19.5" height="19.5" rx="7"/>
+                <rect x="0.55" y="0.55" width="19.9" height="19.9" rx="7.2" stroke-width="1.1"/>
                 <path d="M10.5 5.6v9.8M5.6 10.5h9.8"/>
               </svg>
               <span class="is-add-label">Add thought to this group</span>
@@ -6241,7 +6277,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
               <svg class="ic icj" viewBox="0 0 24 24" stroke-width="1.7"><path d="M7.4 18.4a4.4 4.4 0 0 1-.6-8.76 6 6 0 0 1 11.6 1.46 3.8 3.8 0 0 1-.9 7.5"/><path d="M12 11.4v7"/><path d="M9.3 15.5l2.7 2.7 2.7-2.7"/></svg>
             </span>
             <span class="ms-main">
-              <span class="ms-label" id="syncTitle">Auto cloud sync</span>
+              <span class="ms-label" id="syncTitle">Auto sync</span>
               <span class="ms-sub" id="syncSub">Optional · works without signing in</span>
             </span>
           </div>
@@ -7703,6 +7739,12 @@ function normalizeThought(t){
   var created = Number(t.createdAt) || Date.now();
   var updated = Number(t.updatedAt);
   if (!isFinite(updated) || updated <= 0) updated = created;
+  /* v40: a thought the person pinned to a named group by renaming Sorting
+     (splitSortingGroup) keeps that group's category key here. It is the
+     person's own choice, not a shared keyword, so it holds even when the
+     thought is the only member of the group. */
+  var pinned = String(t.pinnedGroup === null || t.pinnedGroup === undefined ? '' : t.pinnedGroup).trim();
+  if (pinned === DEFAULT_CATEGORY) pinned = '';
   return {
     id: String(t.id),
     text: String(t.text),
@@ -7713,6 +7755,7 @@ function normalizeThought(t){
     photoIds: ph,
     userKeywords: uk,
     userGroup: !!t.userGroup,
+    pinnedGroup: pinned,
     fromOcr: fromOcr,
     summary: summary,
     autoGroup: !!t.autoGroup,
@@ -9517,10 +9560,23 @@ function regroupFormingThoughts(thoughts){
      keywords are never touched. */
   thoughts.forEach(function(t){
     if (t.userGroup){
+      var pin0 = (t.pinnedGroup && t.pinnedGroup !== DEFAULT_CATEGORY) ? String(t.pinnedGroup) : '';
       t.userGroup = false;
       t.autoGroup = false;
-      t.category = detectCategory(t.text, t.keywords, '');
+      t.category = pin0 || detectCategory(t.text, t.keywords, '');
     }
+  });
+  /* 1a2. v40: a pinned thought — one the person put in a named group by
+     renaming Sorting (splitSortingGroup) — belongs to that group by their own
+     choice, not by a shared keyword. It is held as a user keyword group from
+     here, before the keyword rules run, so 1b/1b2/1c never pull it into
+     another group: a one-thought group and a thought disconnected by
+     linksExcluded both stay where the person put them. */
+  thoughts.forEach(function(t){
+    if (!t.pinnedGroup || t.pinnedGroup === DEFAULT_CATEGORY) return;
+    t.category = String(t.pinnedGroup);
+    t.userGroup = true;
+    t.autoGroup = false;
   });
   /* 1b. User keyword groups: two or more thoughts sharing one user keyword
      become a cluster named after it, ahead of every other rule. */
@@ -9575,6 +9631,15 @@ function regroupFormingThoughts(thoughts){
       t.autoGroup = false;
     });
   }
+  /* 1d. v40: the name the person gave a pinned thought when renaming Sorting
+     always wins — 1b may have re-derived its group through a shared user
+     keyword in another spelling. */
+  thoughts.forEach(function(t){
+    if (!t.pinnedGroup || t.pinnedGroup === DEFAULT_CATEGORY) return;
+    t.category = String(t.pinnedGroup);
+    t.userGroup = true;
+    t.autoGroup = false;
+  });
   /* 2. The existing keyword-intersection pass over the forming pool. */
   var pool = [];
   for (var i = 0; i < thoughts.length; i++){
@@ -11276,10 +11341,17 @@ function groupNameTaken(key, candidate){
    unclassified thought. So a non-empty new name is written onto the thoughts
    sitting in Sorting right now — into each one's userKeywords (deduped,
    kwClean/kwKey) and, while there is room under the 12-keyword cap, into its
-   keywords too — and the next load's regroup turns them into a user keyword
-   group named val (userGroup: true). Sorting keeps its own name (any old
-   Sorting alias is dropped), so thoughts added later open a clean Sorting
-   again. Blank, unchanged and duplicate names are refused before this runs. */
+   keywords too — and they become a user keyword group named val
+   (userGroup: true). Sorting keeps its own name (any old Sorting alias is
+   dropped), so thoughts added later open a clean Sorting again. Blank,
+   unchanged and duplicate names are refused before this runs.
+
+   v40: every moved thought is also pinned (pinnedGroup) to that group's
+   key, titleCaseTag(kwKey(val)) — the same name the shared-keyword rule gave
+   a multi-thought split. The person classified those thoughts themselves
+   when they renamed Sorting, so even ONE thought, or thoughts disconnected by
+   linksExcluded, leave Sorting for that group right away instead of falling
+   back into the undecided basket while waiting for a second member. */
 function splitSortingGroup(val){
   var clean = kwClean(val);
   var kkey = kwKey(clean);
@@ -11288,6 +11360,7 @@ function splitSortingGroup(val){
   var cur = currentGroupNames();
   for (var ck in cur){ if (has(cur, ck)) gnames[ck] = cur[ck]; }
   if (has(gnames, DEFAULT_CATEGORY)){ delete gnames[DEFAULT_CATEGORY]; saveGroupNames(gnames); }
+  var pinName = titleCaseTag(kkey);
   var list = loadThoughts();
   var now = Date.now();
   var moved = [];
@@ -11303,21 +11376,23 @@ function splitSortingGroup(val){
     if (!hasKw && kws.length < 12) kws.unshift(kkey);
     t.userKeywords = uk;
     t.keywords = kws;
+    t.pinnedGroup = pinName;
     t.updatedAt = now;
     saveThought(t);
     moved.push(t.id);
   });
   var next = loadThoughts();
   state.thoughts = next;
-  /* The category the regroup actually gave the moved thoughts (titleCaseTag
-     of the name), so the caller can keep its card on the group just named. */
-  var counts = {}, bestCat = '';
+  /* The category the regroup actually gave the moved thoughts (the pinned
+     name), so the caller can keep its card on the group just named. */
+  var kept = 0;
   next.forEach(function(t){
-    if (moved.indexOf(t.id) < 0 || t.category === DEFAULT_CATEGORY) return;
-    counts[t.category] = (counts[t.category] || 0) + 1;
-    if (!bestCat || counts[t.category] > counts[bestCat]) bestCat = t.category;
+    if (moved.indexOf(t.id) < 0) return;
+    if (t.category === pinName && t.userGroup) kept++;
   });
-  return { ok: true, reset: false, unchanged: false, split: true, moved: moved.length, label: bestCat || clean, category: bestCat };
+  var hasGroup = moved.length > 0 && kept === moved.length;
+  return { ok: true, reset: false, unchanged: false, split: true, moved: moved.length,
+           label: hasGroup ? pinName : clean, category: hasGroup ? pinName : '' };
 }
 
 /* Save one group's display name. Returns { ok, reset, unchanged, reason }.
@@ -11523,7 +11598,7 @@ var I18N = {
     settingsDeleteSubEmpty: 'No thoughts to delete',
     settingsDeleteSub: function(n){ return 'Move all ' + n + ' thought' + (n === 1 ? '' : 's') + ' to Trash'; },
     /* cloud sync (optional Google / Kakao sign-in, 2026-12-27) */
-    syncTitle: 'Auto cloud sync',
+    syncTitle: 'Auto sync',
     syncSubOut: 'Thoughts written while logged out are not synced automatically.',
     syncLead: "Sign in and your thoughts and photos are restored automatically even if you delete the app. Without signing in, they won't sync, but stay saved on this device as before.",
     syncGoogle: 'Continue with Google',
@@ -11831,7 +11906,7 @@ var I18N = {
     settingsDeleteSubEmpty: '삭제할 생각이 없어요',
     settingsDeleteSub: function(n){ return '생각 ' + n + '개를 모두 휴지통으로 옮겨요'; },
     /* 클라우드 동기화 (선택 로그인, 2026-12-27) */
-    syncTitle: '클라우드 자동 동기화',
+    syncTitle: '자동 동기화',
     syncSubOut: '로그아웃 상태에서 작성된 생각은 자동 연동되지 않아요.',
     syncLead: '로그인하면 앱을 지워도 글과 사진이 자동 복원돼요. 로그인하지 않으면 연동되진 않지만 지금처럼 기기에 저장해서 쓸 수 있어요.',
     syncGoogle: 'Google로 계속하기',
@@ -19720,7 +19795,7 @@ function saveEdit(){
   /* A photo-text thought's summary follows its edited body: recalculated on
      every save (and left empty when the text is now one short sentence). */
   var fromOcr = !!t.fromOcr;
-  var updated = normalizeThought({ id: t.id, text: text, category: t.category, keywords: kw, userKeywords: userKeywords, userGroup: t.userGroup, excludedLinks: excluded, manualLinks: manual, photoIds: finalPhotoIds, fromOcr: fromOcr, summary: fromOcr ? extractSummary(text) : '', autoGroup: t.autoGroup, createdAt: t.createdAt, x: t.x, y: t.y });
+  var updated = normalizeThought({ id: t.id, text: text, category: t.category, keywords: kw, userKeywords: userKeywords, userGroup: t.userGroup, pinnedGroup: t.pinnedGroup, excludedLinks: excluded, manualLinks: manual, photoIds: finalPhotoIds, fromOcr: fromOcr, summary: fromOcr ? extractSummary(text) : '', autoGroup: t.autoGroup, createdAt: t.createdAt, x: t.x, y: t.y });
   saveThought(updated);
   state.thoughts = loadThoughts();
   if (removedPhotoIds.length) cleanupUnreferencedPhotos(removedPhotoIds);
@@ -21225,6 +21300,7 @@ function importRestoreBackup(){
         keywords: Array.isArray(row.keywords) ? row.keywords.slice() : [],
         userKeywords: Array.isArray(row.userKeywords) ? row.userKeywords.slice() : [],
         userGroup: !!row.userGroup,
+        pinnedGroup: row.pinnedGroup || '',
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
         excludedLinks: Array.isArray(row.excludedLinks) ? row.excludedLinks.slice() : [],
