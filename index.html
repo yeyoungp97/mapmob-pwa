@@ -1414,7 +1414,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   .cc-title{
     flex: 1;
     min-width: 0;
-    font-size: 15px;
+    /* v38: 16px (was 15px), weight 650 kept — same size and weight as the
+       edit field below, so the title does not jump when editing starts. */
+    font-size: 16px;
     font-weight: 650;
     letter-spacing: -0.015em;
     color: var(--ink);
@@ -1431,7 +1433,8 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 6px;
+    /* v38: gap 6px → 4px between field, 저장 and 취소. */
+    gap: 4px;
   }
   .cc-rename[hidden]{ display: none !important; }
   .cc-rename-input{
@@ -1439,7 +1442,8 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     min-width: 0;
     width: 100%;
     /* v30: taller field with roomier side padding — 36px high, 0 11px, 10px
-       radius, 17px type (still above the iOS 16px zoom floor below). */
+       radius. v38: type comes back down to 16px and weight 650 to match
+       .cc-title exactly, so the edit field reads as the same text in place. */
     height: 36px;
     padding: 0 11px;
     border: 1px solid var(--line);
@@ -1449,10 +1453,10 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     font: inherit;
     /* v27: 16px is the floor for a focused field on iOS — anything smaller
        makes Safari/WKWebView zoom the whole page in when the keyboard comes
-       up (the "background zooms and the card flies off" report). v30 lifts it
-       to 17px, still at or above that floor. */
-    font-size: 17px;
-    font-weight: 600;
+       up (the "background zooms and the card flies off" report). v38 sits
+       exactly on that 16px floor (v30–v37 had 17px). */
+    font-size: 16px;
+    font-weight: 650;
     letter-spacing: -0.015em;
     outline: none;
     cursor: text;
@@ -9359,6 +9363,59 @@ function userKeywordGroupFor(t, groups){
   return best;
 }
 
+/* v38: the relaxed user keyword rule — a single direct keyword (userKeywords
+   or a #tag) is enough to start its group when one or more other thoughts
+   still carry the same word (keywordNameKeys, meaning key included) among
+   their ordinary keywords. Only thoughts not yet in a user keyword group and
+   not switched off with linksExcluded are pulled in; built-in category names
+   and Sorting never become a group; keywords and userKeywords are only read,
+   never changed. One candidate per direct keyword: { name, members, created,
+   order }. */
+function userKeywordCarrierCandidates(t, thoughts){
+  var out = [];
+  if (!t || !thoughts || !thoughts.length) return out;
+  var entries = thoughtUserKeywordEntries(t);
+  if (!entries.length) return out;
+  var fixed = {};
+  CATEGORIES.forEach(function(c){ fixed[c.name] = true; });
+  var ti = thoughts.indexOf(t);
+  entries.forEach(function(e, ei){
+    var keys = keywordNameKeys(e.label);
+    if (!Object.keys(keys).length) return;
+    var members = [t], forms = [e.label];
+    for (var j = 0; j < thoughts.length; j++){
+      var u = thoughts[j];
+      if (!u || u === t || u.userGroup) continue;
+      if (linksExcluded(t, u)) continue;
+      var kws = Array.isArray(u.keywords) ? u.keywords : [];
+      for (var k = 0; k < kws.length; k++){
+        var ks = keywordNameKeys(kws[k]);
+        var hit = false;
+        for (var key in ks){ if (keys[key]){ hit = true; break; } }
+        if (hit){ members.push(u); forms.push(String(kws[k])); break; }
+      }
+    }
+    if (members.length < 2) return;
+    /* Korean spelling wins for the group name, then titleCaseTag. */
+    var label = forms[0];
+    for (var f = 0; f < forms.length; f++){
+      if (/[\uAC00-\uD7A3]/.test(forms[f])){ label = forms[f]; break; }
+    }
+    var name = titleCaseTag(label);
+    if (!name || name === DEFAULT_CATEGORY || fixed[name]) return;
+    var created = 0;
+    members.forEach(function(m){ var cr = Number(m.createdAt) || 0; if (cr && (!created || cr < created)) created = cr; });
+    out.push({ name: name, members: members, created: created, order: (ti < 0 ? 0 : ti) * 100 + ei });
+  });
+  return out;
+}
+
+/* Overlapping candidates: the group with more members first, then the one
+   made earlier — the priority 1c already uses between matching groups. */
+function userKeywordCandidateOrder(a, b){
+  return (b.members.length - a.members.length) || (a.created - b.created) || (a.order - b.order);
+}
+
 function regroupFormingThoughts(thoughts){
   if (!thoughts || !thoughts.length) return thoughts;
   var before = {};
@@ -9390,6 +9447,32 @@ function regroupFormingThoughts(thoughts){
      candidate list is frozen from 1b, so joining never grows the count a
      later thought compares against; keywords / userKeywords are untouched. */
   var ukGroups = activeUserKeywordGroups(thoughts);
+  /* 1b2. v38: the rule relaxes — a thought that entered a keyword itself
+     (userKeywords or a #tag) starts that group alone once another thought
+     still carries the same word among its ordinary keywords. A candidate
+     takes every connectable carrier not yet in a user keyword group; an
+     overlap goes to the bigger group, then the earlier one. keywords and
+     userKeywords are never changed. */
+  var carrierCands = [];
+  thoughts.forEach(function(t){
+    if (t.userGroup) return;
+    userKeywordCarrierCandidates(t, thoughts).forEach(function(c){ c.direct = t; carrierCands.push(c); });
+  });
+  if (carrierCands.length){
+    carrierCands.sort(userKeywordCandidateOrder);
+    var carrierNames = {};
+    carrierCands.forEach(function(c){
+      if (c.direct.userGroup || carrierNames[c.name]) return;
+      var free = c.members.filter(function(m){ return !m.userGroup; });
+      if (free.length < 2 || free.indexOf(c.direct) < 0) return;
+      carrierNames[c.name] = true;
+      free.forEach(function(m){
+        m.category = c.name;
+        m.userGroup = true;
+        m.autoGroup = false;
+      });
+    });
+  }
   if (ukGroups.length){
     thoughts.forEach(function(t){
       if (t.userGroup) return;
@@ -9460,6 +9543,13 @@ function previewFormingCategory(draft, thoughts){
       if (un) return un;
       break;
     }
+  }
+  if (uk.length){
+    /* v38: one direct keyword starts its group on save when an existing
+       thought carries the same word among its ordinary keywords, so the
+       badge names that group too (same candidate order as regroup). */
+    var ukCarrier = userKeywordCarrierCandidates(simU, all).sort(userKeywordCandidateOrder);
+    if (ukCarrier.length) return ukCarrier[0].name;
   }
   if (cat !== DEFAULT_CATEGORY) return cat;
   var sim = {
