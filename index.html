@@ -1142,11 +1142,21 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   .is-list{
     /* v39: with the "인사이트 속 생각 N개" label gone, 12px of air sits between
        the header hairline and the first thought row (the first row's own top
-       padding folds into this so the text keeps the same 12px). */
+       padding folds into this so the text keeps the same 12px).
+       v41: the list's own 10px bottom padding is gone; the gap above the
+       ghost add row is set on the last row (see below) so it lands on 20px.
+       The safe-area inset is already carried by .is-add's margin-bottom. */
     padding-top: 12px;
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+    padding-bottom: 0;
   }
   .is-list > .is-item:first-child{ padding-top: 0; }
+  /* v41 (user steering "이 그룹의 생각 추가하기 버튼이 가장 마지막에 있는 생각과
+     너무 멀리 떨어져 있어 … 10 아니고 20"): 20px from the last thought's content
+     bottom (the .is-meta line, there is no divider after the last row) to the
+     top ink edge of the add row's 21px plus icon — 8.5px here + the 11.5px
+     headroom above the centred 21px icon in the 44px-tall row = 20.0px
+     (was 13 + 10 + 11.5 = 34.5px). */
+  .is-list > .is-item:last-child{ padding-bottom: 8.5px; }
   #insightSheet.expanded .is-list-wrap{
     /* Between the two pulls the list shows a little over a third of the screen,
        never more than 300px, and scrolls inside that. The box around it is as
@@ -4015,19 +4025,30 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     font-weight: 600;
     cursor: pointer;
   }
-  .btn-danger-link{
+  /* v41: Delete thought lives at the foot of the Thought Detail reading screen
+     (moved out of the editor). A quiet danger-red outline pill in the same
+     999px / 48px shape as the other bottom buttons; #detailScroll's own
+     padding-bottom (safe-area + 48px) keeps it clear of the home indicator. */
+  .detail-delete{
     display: block;
     width: 100%;
-    margin: 0;
-    padding: 12px 4px 2px;
-    border: 0;
-    background: none;
+    height: 48px;
+    margin: 28px 0 0;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
     color: var(--danger);
     font-size: 14px;
     font-weight: 600;
+    letter-spacing: -.01em;
     text-align: center;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background .16s ease;
   }
+  .detail-delete:active{ background: var(--surface-2); }
 
   /* ---------- Photos: detail screen, editor, capture sheet ---------- */
   /* Photos live only on the thought's own screen (#detailView), never in the
@@ -4934,9 +4955,17 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      map to add one more. Nothing here is written until Save changes, so Cancel
      leaves the thought exactly as it was. */
   .edit-links{ display: flex; flex-direction: column; margin-top: 4px; }
-  .edit-ct{ cursor: default; align-items: center; }
-  .edit-ct .ct-dot{ margin-top: 0; }
+  /* v41 (user steering "생각 편집 화면에서 하단에 연결된 생각들에 글 가장 앞에 있는
+     동그라미들이 생각 상세 화면처럼 각 생각의 첫 줄에 중앙과 맞춰서 들어가게"):
+     the editor row follows the reading row's own dot rule instead of centring
+     the dot on the whole block — .ct-item stays align-items:flex-start and
+     .ct-dot keeps its 6px top margin (6 + 3 = 9px centre on the first
+     19.88px line of .ct-text at 14px / 1.42). A long linked thought now keeps
+     its dot on line 1 exactly where the Thought Detail screen puts it. The ×
+     unlink button keeps its vertical centre on the row with align-self. */
+  .edit-ct{ cursor: default; }
   .edit-ct .ct-text{ font-weight: 500; }
+  .edit-ct .edit-unlink{ align-self: center; }
   .edit-unlink{
     flex: none;
     display: flex;
@@ -6165,7 +6194,8 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
                  plus-in-a-rounded-square and the label sit 8px apart, --ink-3
                  on both. v40: the plus icon's outer edge is on the thought
                  text's left line (47px inset) and its square outline is a
-                 thinner 1.1 stroke. -->
+                 thinner 1.1 stroke. v41: the row sits 20px under the last
+                 thought's content (last row padding 8.5px + 11.5px headroom). -->
             <button class="is-add" id="insightAddThought" type="button">
               <svg class="ic-add" viewBox="0 0 21 21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="0.55" y="0.55" width="19.9" height="19.9" rx="7.2" stroke-width="1.1"/>
@@ -18992,6 +19022,11 @@ function detailReadHtml(t, nb){
     '<svg class="mini-map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 190" role="img" aria-label="' + esc(tr('miniMapAria')) + '">' + miniMapSvg(t, nb) + '</svg>' +
     '<div class="micro section-lab">' + esc(tr('secConnected')) + '</div>' +
     '<div class="ct-list">' + linksHtml + '</div>' +
+    /* v41 (user steering "생각 삭제하는 기능은 생각 상세 화면에 가장 하단에 넣자 …
+       그 기능을 생각 상세 화면 최하단으로 옮겨 줘"): Delete thought is the last
+       thing on the reading screen, under the linked thoughts — the editor
+       carries only Save / Cancel and the connection list now. */
+    '<button class="detail-delete" type="button" data-action="ask-delete">' + esc(tr('deleteThought')) + '</button>' +
     '</div>';
 }
 
@@ -19542,7 +19577,6 @@ function detailEditHtml(t){
       '<div class="edit-note">' + esc(tr('editNote', catLabel(t.category))) + '</div>' +
       '<button class="btn-primary" type="button" data-action="save-edit">' + esc(tr('saveChanges')) + '</button>' +
       '<button class="btn-ghost" type="button" data-action="cancel-edit">' + esc(tr('cancel')) + '</button>' +
-      '<button class="btn-danger-link" type="button" data-action="ask-delete">' + esc(tr('deleteThought')) + '</button>' +
     '</div>' +
     '<div class="micro section-lab">' + esc(tr('secConnected')) + '</div>' +
     '<div class="edit-links">' +
