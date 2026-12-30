@@ -1813,8 +1813,12 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      (IMG_6415). The screen is now a column as tall as the visible box
      (--vv-h, the same box #detailView uses), so with the keyboard up the
      field stays exactly where it is drawn and nothing above the results can
-     be scrolled. The outer padding is untouched: 18px + safe area on top,
-     20px at the sides, 28px + safe area at the bottom. */
+     be scrolled. The outer padding is 18px + safe area on top and 20px
+     at the sides. v47 (IMG_6912, user: "검색 화면 하단에 배경 색상으로
+     잘리는 건 왜 그럴까"): the bottom air (28px + safe area) moved off
+     this container and inside #listScroll, so the scroller's box reaches
+     the screen's bottom edge and the results are never cut on a flat
+     background band 62px above it. */
   #listView{
     position: absolute;
     top: 0;
@@ -1824,7 +1828,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding: calc(env(safe-area-inset-top, 0px) + 18px) 20px calc(env(safe-area-inset-bottom, 0px) + 28px);
+    padding: calc(env(safe-area-inset-top, 0px) + 18px) 20px 0;
     min-width: 0;
   }
   /* The results carry the screen's only scroller: it takes whatever height
@@ -1839,6 +1843,10 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
     scrollbar-width: none;
+    /* v47: the screen's bottom air (28px + bottom safe area) lives inside
+       the scroller now — the last result keeps that gap when scrolled to
+       the end, and the scroller's box itself runs to the bottom edge. */
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
   }
   #listScroll::-webkit-scrollbar{ display: none; }
   /* A submitted search whose results fit on the screen is anchored to the
@@ -1849,9 +1857,14 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      top and #listScroll scrolls under it. */
   #listView.is-bottom{
     justify-content: flex-end;
+    padding-bottom: 0;
+  }
+  /* v47: anchored column — the 18px + safe-area bottom air is the
+     scroller's own padding now, so the column ends on the same line. */
+  #listView.is-bottom #listScroll{
+    flex: 0 1 auto;
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
   }
-  #listView.is-bottom #listScroll{ flex: 0 1 auto; }
   /* v43 (IMG_6902): with the software keyboard up the visible box (--vv-h)
      ends at the keyboard's own top edge, so the home-indicator safe area
      (34px) is already covered by the keyboard. Keeping 28px + safe area here
@@ -1862,8 +1875,11 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      bottom padding collapses to 8px of air, for the plain top layout and the
      .is-bottom anchored layout alike; closing the keyboard restores the
      normal padding (28px + safe area, or 18px + safe area anchored). */
-  html.kb-open #listView,
-  html.kb-open #listView.is-bottom{
+  /* v47: the same 8px air now sits on the scroller, which is the element
+     that owns the bottom padding (the second selector outranks the
+     .is-bottom rule's 18px + safe area while the keyboard is up). */
+  html.kb-open #listScroll,
+  html.kb-open #listView.is-bottom #listScroll{
     padding-bottom: 8px;
   }
   .micro{
@@ -1874,11 +1890,20 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     color: var(--ink-3);
     text-transform: uppercase;
   }
-  /* The search screen owns its top row: the back button and the field share
+  /* The search screen owns its top row: the back arrow and the field share
      one line with the same --bar-gap (9px) that splits the home capture
-     capsule from the search button, and nothing else sits up here. The back
-     circle and the search field both stand 58px tall to match the home
-     screen's #captureBar, so the two screens share one control height. */
+     capsule from the search button, and nothing else sits up here. The
+     search field stands 58px tall to match the home screen's #captureBar.
+     v47 (user: "차라리 검색 화면에서는 뒤로가기 버튼의 배경을 없애자" →
+     "텍스트 인풋 필드랑 조금 더 가까워져야겠지"): the back control is a bare
+     arrow now, like the pushed pages' .mn-back / #detailBack — no circle
+     fill, no border, no shadow. Its tap target is 44×44 (the same 44px
+     round target .mn-back and #detailBack use; the quiet surface-2 disc
+     stays as the :active press feedback), and negative side margins tuck
+     that box into the row so the drawn arrow keeps .mn-back's optical
+     inset from the screen edge (ink starts ~24.6px in) and its right
+     edge lands ~9.6px before the field's left border (was 26.6px with
+     the 58px circle). The field's 20px right margin is unchanged. */
   .list-top{
     display: flex;
     flex: none;
@@ -1890,12 +1915,14 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   }
   #listBack{
     flex: none;
-    width: 58px;
-    height: 58px;
+    width: 44px;
+    height: 44px;
+    margin: 0 -10px 0 -6px;
     padding: 0;
     border-radius: 50%;
-    border: 1px solid var(--line);
-    background: var(--surface);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
     color: var(--ink);
     display: inline-flex;
     align-items: center;
@@ -1903,11 +1930,10 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     cursor: pointer;
   }
   /* v46 (user: "검색하기 화면에서 뒤로가기 버튼 더 키우자", IMG_6906): the
-     arrow fills more of the 58px circle — 36px box on the 24 grid (×1.5)
-     with stroke-width 1.2 draws ~22.8 x 19.8px and a 1.8px line, the
-     same arrow the pushed pages' .mn-back (38px, 1.089 -> ~23.9 x 20.7px,
-     1.72px line) show. The circle, its height and its alignment with the
-     search field are unchanged. */
+     arrow fills its box — 36px box on the 24 grid (×1.5) with stroke-width
+     1.2 draws ~22.8 x 19.8px and a 1.8px line, the same arrow the pushed
+     pages' .mn-back (38px, 1.089 -> ~23.9 x 20.7px, 1.72px line) show.
+     v47 keeps that 36px arrow centred in the new 44px bare-arrow button. */
   #listBack svg{ width: 36px; height: 36px; stroke-width: 1.2; display: block; }
   #listBack:active{ background: var(--surface-2); }
   /* The field has no icon inside any more: the text starts at the same 20px
@@ -7284,7 +7310,8 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   <div id="deleteLayer" role="dialog" aria-modal="true" aria-labelledby="deleteTitle" aria-describedby="deleteDesc" aria-hidden="true" hidden>
     <div id="deleteBackdrop"></div>
     <div id="deleteDialog" role="document">
-      <div class="micro del-kicker" id="deleteKicker">Delete thought</div>
+      <!-- v47: no red kicker line above the title in any delete dialog (copy is '' for every mode) -->
+      <div class="micro del-kicker" id="deleteKicker" hidden>Delete thought</div>
       <h2 class="del-title" id="deleteTitle">Delete this thought?</h2>
       <p class="del-desc" id="deleteDesc">Thoughts deleted will be erased for good after 30 days. You can restore it from Trash until then.</p>
       <div class="del-actions">
@@ -19430,13 +19457,15 @@ var DELETE_UI = { openToken: null, closeToken: null, closeTimer: 0, mode: 'thoug
 var DELETE_COPY = {
   en: {
     thought: {
-      kicker: 'Delete thought',
+      /* v47 (user: "큰 제목에 이미 있는 내용들이 위에 빨간 글씨로 있어 … 모든 빨간 상단 안내글들 다 지워줘"): no kicker line — the title already says it */
+      kicker: '',
       title: 'Delete this thought?',
       desc: 'Thoughts deleted will be erased for good after 30 days. You can restore it from Trash until then.',
       confirm: 'Delete'
     },
     all: {
-      kicker: 'Delete all thoughts',
+      /* v47: no kicker line — the title already says it */
+      kicker: '',
       title: 'Delete all thoughts?',
       desc: 'All {n} thoughts deleted will be erased for good after 30 days. You can restore them from Trash until then.',
       confirm: 'Move to Trash'
@@ -19451,13 +19480,15 @@ var DELETE_COPY = {
   },
   ko: {
     thought: {
-      kicker: '생각 삭제',
+      /* v47: no kicker line — the title already says it */
+      kicker: '',
       title: '이 생각을 삭제할까요?',
       desc: '휴지통으로 옮겨지고 30일 뒤에 완전히 지워져요. 그때까지 휴지통에서 복원할 수 있어요.',
       confirm: '삭제'
     },
     all: {
-      kicker: '모든 생각 삭제',
+      /* v47: no kicker line — the title already says it */
+      kicker: '',
       title: '모든 생각을 삭제할까요?',
       desc: '생각 {n}개가 모두 휴지통으로 옮겨지고 30일 뒤에 완전히 지워져요. 그때까지는 복원할 수 있어요.',
       confirm: '휴지통으로 옮기기'
@@ -19490,8 +19521,9 @@ function applyDeleteCopy(mode){
      thoughts on the map. */
   var n = (mode === 'emptyTrash') ? loadTrash().length : (state.thoughts || []).length;
   var c = deleteCopyFor(mode, n);
-  /* v46: a dialog without a kicker (Empty Trash) hides the row so no
-     blank red line, and takes the 8px title lead away with it. */
+  /* v46/v47: every mode now carries no kicker copy (v47 removed the red
+     top line from thought/all too), so the row stays hidden and the
+     title takes the top of the card with its 8px lead dropped. */
   if (el.deleteKicker){
     el.deleteKicker.textContent = c.kicker;
     el.deleteKicker.hidden = !c.kicker;
