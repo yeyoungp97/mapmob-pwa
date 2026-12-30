@@ -1848,6 +1848,20 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
   }
   #listView.is-bottom #listScroll{ flex: 0 1 auto; }
+  /* v43 (IMG_6902): with the software keyboard up the visible box (--vv-h)
+     ends at the keyboard's own top edge, so the home-indicator safe area
+     (34px) is already covered by the keyboard. Keeping 28px + safe area here
+     left a 62px blank cream band between the clipped results and the
+     keyboard's accessory bar (^ v ✓) — 71.5 CSS px on the device once the
+     system bar's own ~10px outer inset is counted. While the keyboard is open
+     (html.kb-open, written from syncViewportBox whenever --kb-offset > 0) the
+     bottom padding collapses to 8px of air, for the plain top layout and the
+     .is-bottom anchored layout alike; closing the keyboard restores the
+     normal padding (28px + safe area, or 18px + safe area anchored). */
+  html.kb-open #listView,
+  html.kb-open #listView.is-bottom{
+    padding-bottom: 8px;
+  }
   .micro{
     font-family: var(--font-sans);
     font-size: 12px;
@@ -16271,6 +16285,10 @@ function forgetSearch(term){
    untouched (top layout); emptying the field ends the settled state. */
 var LIST_LAYOUT = { settled: false, anchored: false };
 var LIST_ANCHOR_BOTTOM = 18;   /* px above the bottom safe area under the last result */
+/* v43: with the keyboard up the search screen's bottom padding is this much
+   air above the keyboard edge (html.kb-open rule in the stylesheet), not the
+   safe area + 18px the closed keyboard leaves. Kept in step with that rule. */
+var LIST_KB_BOTTOM = 8;
 
 function listViewPads(){
   var top = NaN;
@@ -16280,7 +16298,11 @@ function listViewPads(){
     }
   } catch (e) {}
   if (!(top >= 0)) top = safeTopPx() + 18;
-  return { top: top, bottom: safeBottomPx() + LIST_ANCHOR_BOTTOM };
+  /* v43: the anchored (.is-bottom) column's bottom padding is what .is-bottom
+     will have in the box the screen is in now — 8px while the keyboard is up,
+     otherwise 18px + the bottom safe area. */
+  var bottom = ((VIEW.kbOffset || 0) > 0) ? LIST_KB_BOTTOM : (safeBottomPx() + LIST_ANCHOR_BOTTOM);
+  return { top: top, bottom: bottom };
 }
 
 /* Does the settled column (top row + results + the screen's padding) fit in
@@ -23517,6 +23539,14 @@ function syncViewportBox(){
   var vvH = Math.round(h);
   var appH = VIEW.h || vvH;
   var kbOffset = Math.max(0, Math.round(appH - vvH));
+  /* v43: the keyboard is up exactly when the visible box ends above the app's
+     own bottom edge. The search screen reads this class to drop its bottom
+     safe-area padding (the keyboard covers the home indicator), so it is
+     written before the height change below re-measures the settled list. */
+  if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList){
+    if (kbOffset > 0) document.documentElement.classList.add('kb-open');
+    else document.documentElement.classList.remove('kb-open');
+  }
   var boxBefore = { vvH: VIEW.vvH, kb: VIEW.kbOffset, top: VIEW.vvTop || 0 };
   /* A capture sheet sitting open at rest follows the visible box through its
      resting rule; when the box really changes (the keyboard's own key, its
