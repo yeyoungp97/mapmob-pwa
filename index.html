@@ -9866,9 +9866,17 @@ function userKeywordGroupFor(t, groups){
      carrying the identical keyword '2027_버킷리스트' stayed in Sorting.
      A pair switched off (linksExcluded) never counts as the match. */
   var poolThought = formingPoolMember(t);
-  var best = null, bestConnect = -1;
+  var best = null, bestConnect = -1, bestName = false;
+  /* v51: a keyword that spells the group's own name ('2027_버킷리스트' →
+     '2027 버킷리스트') picks that group ahead of any bigger group reached
+     only through a year thread, so a thought restored to Trash comes back
+     to its own group (category key and display name are both matched). */
+  var nameKeys = [];
+  keywords.forEach(function(k){ var tc = titleCaseTag(k); if (tc) nameKeys.push(String(tc).toLowerCase()); });
   groups.forEach(function(g){
     var hit = false;
+    var gname = String(g.name || '').toLowerCase();
+    var nameHit = nameKeys.indexOf(gname) >= 0;
     for (var i = 0; i < keysets.length && !hit; i++){
       for (var key in keysets[i]){ if (g.keys[key]){ hit = true; break; } }
     }
@@ -9883,12 +9891,14 @@ function userKeywordGroupFor(t, groups){
     var connect = 0;
     g.members.forEach(function(m){ if (!linksExcluded(t, m)) connect++; });
     if (connect < 1) return;
-    if (!best || g.members.length > best.members.length
+    if (!best || (nameHit && !bestName)
+        || (nameHit === bestName && (g.members.length > best.members.length
         || (g.members.length === best.members.length && connect > bestConnect)
         || (g.members.length === best.members.length && connect === bestConnect
-            && (g.created < best.created || (g.created === best.created && g.order < best.order)))){
+            && (g.created < best.created || (g.created === best.created && g.order < best.order)))))){
       best = g;
       bestConnect = connect;
+      bestName = nameHit;
     }
   });
   return best;
@@ -20356,7 +20366,36 @@ function confirmDelete(){
   /* A single delete moves the thought into the Trash (30 days, restorable),
      so nothing leaves the device for good at this tap. */
   var doomed = findThought(id);
-  if (doomed) trashThought(doomed);
+  if (doomed){
+    /* v51: a user keyword group survives losing the thought that carried its
+       direct keyword (userKeywords / #tag). When that thought is the only
+       direct holder left, the remaining members are pinned to the group by
+       their own right before it moves to the Trash — so the group stays as
+       it was (one member or many) instead of being pulled into a bigger
+       year-thread group; restoring the thought joins it back by name. */
+    var gName = String(doomed.category || '');
+    if (gName && gName !== DEFAULT_CATEGORY && doomed.userGroup){
+      var gKeys = keywordNameKeys(gName);
+      var holdsDirect = function(t){
+        var ent = thoughtUserKeywordEntries(t);
+        for (var hi = 0; hi < ent.length; hi++){
+          var ek = keywordNameKeys(ent[hi].label);
+          for (var hk in ek){ if (gKeys[hk]) return true; }
+        }
+        return false;
+      };
+      var gMates = state.thoughts.filter(function(t){ return t && t.id !== doomed.id && t.category === gName; });
+      var anyHeld = gMates.some(holdsDirect);
+      if (gMates.length && holdsDirect(doomed) && !anyHeld){
+        gMates.forEach(function(m){
+          if (m.pinnedGroup === gName) return;
+          m.pinnedGroup = gName;
+          saveThought(normalizeThought(m));
+        });
+      }
+    }
+    trashThought(doomed);
+  }
   state.editing = false;
   resetEditLinks(null);
   resetEditKeywords(null);
