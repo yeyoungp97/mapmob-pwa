@@ -4426,6 +4426,38 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     100%{ box-shadow: 0 0 0 0 var(--accent-soft); }
   }
   .cap-kw-on.is-dup{ animation: capKwDup .5s ease; }
+  /* v50: long-press drag reorder of the chosen keyword pills (bindKwDrag).
+     The pill only ever moves on transform (GPU): while held it lifts to
+     scale(1.06) with a soft shadow above its neighbours, and the other pills
+     glide over 160ms into the slot it would drop into. While a pill is held
+     the row gains a little vertical padding — negative margins keep every
+     pill exactly where it was — so the row's own horizontal scroller never
+     clips the lift's shadow. Nothing here switches motion off: the lift, the
+     glide and the settle stay on with Reduce Motion enabled. */
+  .cap-kw-on{
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #captureKwRow.kw-row-lift, #editKwRow.kw-row-lift{
+    padding-top: 10px;
+    padding-bottom: 10px;
+    margin-top: -8px;
+    margin-bottom: 4px;
+  }
+  html.font-large #captureKwRow.kw-row-lift, html.font-large #editKwRow.kw-row-lift{ margin-bottom: 6px; }
+  .cap-kw-on.kw-lift{
+    position: relative;
+    z-index: 6;
+    will-change: transform;
+    box-shadow: 0 5px 12px rgba(17, 17, 17, .26), 0 1px 2px rgba(17, 17, 17, .22);
+    cursor: grabbing;
+  }
+  .cap-kw-on.kw-shift{
+    will-change: transform;
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
   /* The inline input pill: same pill, active ink rim while typing; its width
      is written on the input by sizeCaptureKwInput (hidden measuring span). */
   .cap-kw-input{
@@ -22522,6 +22554,371 @@ function bindMenuView(ctl){
   });
 }
 
+/* ---------- v50: long-press drag reorder of the chosen keyword pills ---------- */
+/* In both the capture sheet and the editor the chosen black keyword pills
+   (`.cap-kw-on` inside #captureKwPicked / #editKwPicked) can be rearranged by
+   pressing one and holding it for 250ms, then sliding it sideways. No handle,
+   no extra button, no popup: the pill itself is the grip.
+
+   - A press that travels more than 8px before the hold completes is a plain
+     horizontal scroll (or the v48 edge swipe) and never becomes a drag.
+   - The × inside the pill is never a grip; it stays a plain tap target.
+   - Held: the pill lifts (scale(1.06), soft shadow, above its neighbours, a
+     10ms haptic where the device offers navigator.vibrate) and follows the
+     finger on transform only. Siblings glide over 160ms into the exact slot
+     the pill would drop into; the new order commits into CAPTURE_KW.sel /
+     EDIT_KW.sel on release and is re-rendered in place (the row's scroll is
+     restored, the open keyword input and every other field are untouched).
+   - When the row overflows, holding a pill near either visible edge scrolls
+     the row gently so far-away slots can be reached; while held the pill is
+     clamped to the visible row.
+   - Like every other MapMob motion this stays on with Reduce Motion enabled;
+     nothing in this block ever switches it off.
+
+   The chosen order is the keyword order the thought keeps: saveNewThought /
+   saveEdit write the list as it stands, and normalizeThought, the backup
+   reader and sync.js all keep the array's order. */
+var KW_DRAG = {
+  pending: false, active: false, pointerId: null, kind: '', key: '',
+  chip: null, row: null, picked: null, x0: 0, y0: 0, lastX: 0, scroll0: 0,
+  timer: 0, raf: 0, chips: null, left: null, w: null, mid: null, gap: 6,
+  i0: -1, order: null, dx: 0,
+  swallow: false, swallowUntil: 0
+};
+var KW_DRAG_HOLD_MS = 250;       /* press and hold before the pill lifts */
+var KW_DRAG_SLOP = 8;            /* px of travel that cancels a pending hold */
+var KW_DRAG_SHIFT_MS = 160;      /* sibling glide into the drop slot */
+var KW_DRAG_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+var KW_DRAG_LIFT = 1.06;         /* scale of the held pill */
+var KW_DRAG_EDGE = 28;           /* px inside either visible row edge that auto-scrolls */
+var KW_DRAG_EDGE_SPEED = 9;      /* max px per frame at the very edge */
+
+function kwDragChipOf(t){
+  if (!t || !t.closest) return null;
+  /* The × is a plain tap target and never starts a drag. */
+  if (t.closest('.cap-kw-x')) return null;
+  var chip = t.closest('.cap-kw-on');
+  if (!chip) return null;
+  var picked = chip.parentNode;
+  if (!picked || (picked.id !== 'captureKwPicked' && picked.id !== 'editKwPicked')) return null;
+  return chip;
+}
+
+function kwDragChips(picked){
+  var out = [];
+  if (!picked || !picked.children) return out;
+  for (var i = 0; i < picked.children.length; i++){
+    var c = picked.children[i];
+    if (c && c.nodeType === 1 && c.classList && c.classList.contains('cap-kw-on')) out.push(c);
+  }
+  return out;
+}
+
+function kwDragSameOrder(a, b){
+  if (!a || !b || a.length !== b.length) return false;
+  for (var i = 0; i < a.length; i++){ if (a[i] !== b[i]) return false; }
+  return true;
+}
+
+function kwDragResetState(){
+  var d = KW_DRAG;
+  if (d.timer){ clearTimeout(d.timer); d.timer = 0; }
+  if (d.raf){ cancelAnimationFrame(d.raf); d.raf = 0; }
+  d.pending = false; d.active = false; d.pointerId = null;
+  d.kind = ''; d.key = ''; d.chip = null; d.row = null; d.picked = null;
+  d.chips = null; d.left = null; d.w = null; d.mid = null; d.order = null;
+  d.i0 = -1; d.dx = 0; d.gap = 6;
+}
+
+function kwDragCleanDom(chipNode, chipList, rowNode){
+  if (rowNode && rowNode.classList) rowNode.classList.remove('kw-row-lift');
+  if (chipNode){
+    if (chipNode.classList) chipNode.classList.remove('kw-lift');
+    if (chipNode.style){ chipNode.style.transition = ''; chipNode.style.transform = ''; }
+  }
+  if (chipList){
+    for (var i = 0; i < chipList.length; i++){
+      var c = chipList[i];
+      if (!c) continue;
+      if (c.classList) c.classList.remove('kw-shift');
+      if (c.style && c !== chipNode) c.style.transform = '';
+    }
+  }
+}
+
+/* A finger goes down on a chosen pill: arm the hold. Nothing moves yet — a
+   quick sideways swipe keeps scrolling the row exactly as before. */
+function kwDragDown(e){
+  var d = KW_DRAG;
+  if (!e || d.pending || d.active) return;
+  if (e.pointerType === 'mouse' && e.button) return;
+  if (e.isPrimary === false) return;
+  var chip = kwDragChipOf(e.target);
+  if (!chip) return;
+  var picked = chip.parentNode;
+  if (kwDragChips(picked).length < 2) return;      /* one pill: nothing to reorder */
+  d.pending = true; d.active = false;
+  d.pointerId = (e.pointerId === undefined) ? null : e.pointerId;
+  d.kind = (picked.id === 'editKwPicked') ? 'edit' : 'capture';
+  d.key = chip.getAttribute('data-kw-key') || '';
+  d.chip = chip; d.picked = picked;
+  d.row = (picked.closest ? picked.closest('.cap-kw-row') : null) || picked.parentNode;
+  d.x0 = Number(e.clientX) || 0; d.y0 = Number(e.clientY) || 0;
+  d.lastX = d.x0;
+  if (d.timer) clearTimeout(d.timer);
+  d.timer = setTimeout(kwDragPickup, KW_DRAG_HOLD_MS);
+}
+
+/* The hold completed with the finger still down: pick the pill up. */
+function kwDragPickup(){
+  var d = KW_DRAG;
+  d.timer = 0;
+  if (!d.pending) return;
+  var picked = d.picked, row = d.row;
+  if (!picked || !picked.isConnected || !row || !row.isConnected){ kwDragCancel(); return; }
+  /* Look the pill up again: pressing a pill while the keyword input is open
+     blurs the input, which commits the typed word and re-renders the list in
+     that same instant. */
+  var chips = kwDragChips(picked);
+  var i0 = -1;
+  for (var i = 0; i < chips.length; i++){ if (chips[i].getAttribute('data-kw-key') === d.key){ i0 = i; break; } }
+  if (i0 < 0 || chips.length < 2){ kwDragCancel(); return; }
+  var chip = chips[i0];
+  var base = picked.getBoundingClientRect().left;
+  var left = [], w = [], mid = [];
+  for (var j = 0; j < chips.length; j++){
+    var rc = chips[j].getBoundingClientRect();
+    left.push(rc.left - base);
+    w.push(rc.width);
+    mid.push(rc.left - base + rc.width / 2);
+  }
+  var gap = chips.length > 1 ? (left[1] - left[0] - w[0]) : 6;
+  if (!(gap >= 0)) gap = 6;
+  var order = [];
+  for (var k = 0; k < chips.length; k++) order.push(k);
+  d.pending = false; d.active = true;
+  d.chip = chip; d.chips = chips; d.left = left; d.w = w; d.mid = mid; d.gap = gap;
+  d.i0 = i0; d.order = order; d.dx = 0;
+  d.scroll0 = Number(row.scrollLeft) || 0;
+  row.classList.add('kw-row-lift');
+  chip.classList.add('kw-lift');
+  for (var m = 0; m < chips.length; m++){ if (m !== i0) chips[m].classList.add('kw-shift'); }
+  chip.style.transition = 'none';
+  chip.style.transform = 'translate3d(0px, 0, 0) scale(' + KW_DRAG_LIFT + ')';
+  try { if (navigator.vibrate) navigator.vibrate(10); } catch (err) {}
+  if (d.raf) cancelAnimationFrame(d.raf);
+  d.raf = requestAnimationFrame(kwDragFrame);
+}
+
+function kwDragMove(e){
+  var d = KW_DRAG;
+  if (!e) return;
+  if (d.pointerId !== null && e.pointerId !== undefined && e.pointerId !== d.pointerId) return;
+  if (!d.pending && !d.active) return;
+  var x = Number(e.clientX), y = Number(e.clientY);
+  if (!isFinite(x) || !isFinite(y)) return;
+  if (d.pending){
+    var mx = x - d.x0, my = y - d.y0;
+    /* moved past the slop before the hold completed: a scroll / swipe, not a drag */
+    if (mx * mx + my * my > KW_DRAG_SLOP * KW_DRAG_SLOP) kwDragCancel();
+    return;
+  }
+  d.lastX = x;
+  kwDragApply();
+}
+
+/* One frame of the drag: the held pill follows the finger, the siblings take
+   their exact slots for the prospective new order (FLIP on transform). */
+function kwDragApply(){
+  var d = KW_DRAG;
+  if (!d.active || !d.chip || !d.chip.isConnected){ if (d.active) kwDragCancel(); return; }
+  var row = d.row, picked = d.picked, chips = d.chips;
+  var scroll = Number(row.scrollLeft) || 0;
+  /* dx in the list's own coordinates: finger travel plus whatever the row
+     scrolled under the finger (edge auto-scroll). */
+  var dx = (d.lastX - d.x0) + (scroll - d.scroll0);
+  /* keep the held pill inside the visible row (the scroller clips whatever
+     leaves it); edge auto-scroll is what reaches the slots further along. */
+  var pr = picked.getBoundingClientRect(), rr = row.getBoundingClientRect();
+  var visL = rr.left - pr.left;
+  var visR = visL + (rr.width || row.clientWidth || 0);
+  /* the 1.06 lift spreads the pill this far past each side of its layout box */
+  var grow = d.w[d.i0] * (KW_DRAG_LIFT - 1) / 2;
+  var minDx = visL + grow - d.left[d.i0];
+  var maxDx = visR - grow - d.left[d.i0] - d.w[d.i0];
+  if (maxDx < minDx) maxDx = minDx;
+  if (dx < minDx) dx = minDx;
+  if (dx > maxDx) dx = maxDx;
+  d.dx = dx;
+  d.chip.style.transform = 'translate3d(' + dx.toFixed(1) + 'px, 0, 0) scale(' + KW_DRAG_LIFT + ')';
+  var centre = d.mid[d.i0] + dx;
+  var others = [], p = 0, i, k;
+  for (i = 0; i < chips.length; i++){ if (i !== d.i0) others.push(i); }
+  for (k = 0; k < others.length; k++){ if (d.mid[others[k]] < centre) p++; }
+  var order = [];
+  for (k = 0; k < others.length; k++){ if (k === p) order.push(d.i0); order.push(others[k]); }
+  if (p >= others.length) order.push(d.i0);
+  if (kwDragSameOrder(order, d.order)) return;
+  d.order = order;
+  /* exact slot positions for the new order: start where the first pill
+     always sat, then widths + the row's own gap */
+  var pos = [], acc = d.left[0];
+  for (k = 0; k < order.length; k++){ pos[order[k]] = acc; acc += d.w[order[k]] + d.gap; }
+  for (i = 0; i < chips.length; i++){
+    if (i === d.i0) continue;
+    var delta = pos[i] - d.left[i];
+    chips[i].style.transform = Math.abs(delta) < 0.05 ? '' : 'translate3d(' + delta.toFixed(1) + 'px, 0, 0)';
+  }
+}
+
+/* Gentle edge auto-scroll while the row overflows and the finger sits in the
+   band just inside either visible edge. */
+function kwDragFrame(){
+  var d = KW_DRAG;
+  if (!d.active || !d.row){ d.raf = 0; return; }
+  var row = d.row;
+  var max = (row.scrollWidth || 0) - (row.clientWidth || 0);
+  if (max > 1){
+    var vr = row.getBoundingClientRect();
+    var x = d.lastX, v = 0;
+    if (x < vr.left + KW_DRAG_EDGE) v = -Math.min(1, (vr.left + KW_DRAG_EDGE - x) / KW_DRAG_EDGE);
+    else if (x > vr.right - KW_DRAG_EDGE) v = Math.min(1, (x - (vr.right - KW_DRAG_EDGE)) / KW_DRAG_EDGE);
+    if (v !== 0){
+      var before = Number(row.scrollLeft) || 0;
+      var next = before + v * KW_DRAG_EDGE_SPEED;
+      if (next < 0) next = 0;
+      if (next > max) next = max;
+      if (Math.abs(next - before) > 0.01){
+        row.scrollLeft = next;
+        kwDragApply();
+      }
+    }
+  }
+  d.raf = requestAnimationFrame(kwDragFrame);
+}
+
+function kwDragUp(e){
+  var d = KW_DRAG;
+  if (!e) return;
+  if (d.pointerId !== null && e.pointerId !== undefined && e.pointerId !== d.pointerId) return;
+  if (!d.pending && !d.active) return;
+  if (d.pending){ kwDragCancel(); return; }          /* a plain tap / short press */
+  if (e.type === 'pointercancel'){ kwDragCancel(); return; }
+  kwDragDrop();
+}
+
+/* Release: commit the order the pills previewed, then re-render in place. */
+function kwDragDrop(){
+  var d = KW_DRAG;
+  var kind = d.kind, order = d.order ? d.order.slice() : null;
+  var chips = d.chips, chip = d.chip, row = d.row;
+  var scroll = Number(row && row.scrollLeft) || 0;
+  var changed = false;
+  if (order){ for (var i = 0; i < order.length; i++){ if (order[i] !== i){ changed = true; break; } } }
+  kwDragResetState();
+  d.swallow = true;
+  d.swallowUntil = Date.now() + 300;
+  kwDragCleanDom(chip, chips, row);
+  if (!changed || !order) return;
+  if (kind === 'edit') reorderEditKeywords(order);
+  else reorderCaptureKeywords(order);
+  /* put the row back where the finger left it: the list has the same width,
+     so this only guards against any scroll jump from the re-render */
+  try { if (row && row.isConnected) row.scrollLeft = scroll; } catch (err) {}
+}
+
+function kwDragCancel(){
+  var d = KW_DRAG;
+  var wasActive = d.active;
+  var chips = d.chips ? d.chips.slice() : null;
+  var chip = d.chip, row = d.row;
+  kwDragResetState();
+  if (!wasActive) return;               /* only the hold was pending: nothing moved */
+  d.swallow = true;
+  d.swallowUntil = Date.now() + 300;
+  /* glide back: the pill to its own slot, the siblings to where they were */
+  if (chip && chip.isConnected && chip.style){
+    chip.style.transition = 'transform ' + KW_DRAG_SHIFT_MS + 'ms ' + KW_DRAG_EASE + ', box-shadow ' + KW_DRAG_SHIFT_MS + 'ms ease';
+    chip.style.transform = '';
+  }
+  if (chips){
+    for (var i = 0; i < chips.length; i++){
+      if (chips[i] && chips[i] !== chip && chips[i].style) chips[i].style.transform = '';
+    }
+  }
+  setTimeout(function(){ kwDragCleanDom(chip, chips, row); }, KW_DRAG_SHIFT_MS + 70);
+}
+
+/* The new order, applied to the chosen list the sheet is editing. */
+function reorderCaptureKeywords(order){
+  var sel = (CAPTURE_KW && Array.isArray(CAPTURE_KW.sel)) ? CAPTURE_KW.sel : [];
+  if (!order || sel.length !== order.length) return false;
+  var next = [];
+  for (var i = 0; i < order.length; i++) next.push(sel[order[i]]);
+  CAPTURE_KW.sel = next;
+  renderCaptureKeywords();
+  if (typeof updateCapturePreview === 'function') updateCapturePreview();
+  return true;
+}
+function reorderEditKeywords(order){
+  var sel = (EDIT_KW && Array.isArray(EDIT_KW.sel)) ? EDIT_KW.sel : [];
+  if (!order || sel.length !== order.length) return false;
+  var next = [];
+  for (var i = 0; i < order.length; i++) next.push(sel[order[i]]);
+  EDIT_KW.sel = next;
+  renderEditKeywords();
+  return true;
+}
+
+/* While a pill is held the row must not scroll natively under the finger. */
+function kwDragTouchMove(e){
+  if (!KW_DRAG.active) return;
+  if (e && e.cancelable && e.preventDefault) e.preventDefault();
+}
+
+/* The click a browser may still fire after a drag belongs to nobody — only
+   inside the keyword row, so a quick tap on Cancel or anywhere else right
+   after a drop is never eaten. */
+function kwDragClick(e){
+  var d = KW_DRAG;
+  if (!d.swallow) return;
+  if (Date.now() > d.swallowUntil){ d.swallow = false; return; }
+  var t = e && e.target;
+  if (!t || !t.closest || !t.closest('.cap-kw-row')) return;
+  d.swallow = false;
+  if (e.preventDefault) e.preventDefault();
+  if (e.stopPropagation) e.stopPropagation();
+}
+
+function kwDragKey(e){
+  if (!e || !KW_DRAG.active) return;
+  if (e.key === 'Escape' || e.key === 'Esc' || e.keyCode === 27){
+    if (e.preventDefault) e.preventDefault();
+    if (e.stopPropagation) e.stopPropagation();
+    kwDragCancel();
+  }
+}
+
+/* A long press on the pill must not raise the browser's own text/context menu. */
+function kwDragContextMenu(e){
+  if (KW_DRAG.active || (KW_DRAG.pending && e && e.target && e.target.closest && e.target.closest('.cap-kw-on'))){
+    if (e.preventDefault) e.preventDefault();
+    if (e.stopPropagation) e.stopPropagation();
+  }
+}
+
+function bindKwDrag(){
+  if (typeof document === 'undefined' || !document.addEventListener) return;
+  document.addEventListener('pointerdown', kwDragDown, true);
+  document.addEventListener('pointermove', kwDragMove, true);
+  document.addEventListener('pointerup', kwDragUp, true);
+  document.addEventListener('pointercancel', kwDragUp, true);
+  document.addEventListener('touchmove', kwDragTouchMove, { passive: false });
+  document.addEventListener('click', kwDragClick, true);
+  document.addEventListener('keydown', kwDragKey, true);
+  document.addEventListener('contextmenu', kwDragContextMenu, true);
+}
+
 /* ---------- v48: edge-swipe back from both screen edges ---------- */
 /* The pages that own a back arrow — the thought screen #detailView (reading and
    edit mode), the drawer's pages #settingsView / #aboutView / #privacyView /
@@ -22651,6 +23048,10 @@ function swipeBackDown(e){
   /* A touch that starts on a text field belongs to that field (caret, selection). */
   var tgt = e.target;
   if (tgt && tgt.closest && tgt.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+  /* v50: a chosen keyword pill owns its long-press drag-reorder — a touch on
+     it never begins the edge swipe-back (even when the pill sits in the
+     28px strip), so dragging a pill can no longer slide the screen away. */
+  if (tgt && tgt.closest && tgt.closest('.cap-kw-on')) return;
   var t = swipeBackTarget();
   if (!t || !t.node) return;
   s.active = true;
@@ -23609,6 +24010,7 @@ function bindEvents(){
   bindMenuView(TRASH);
   bindMenuView(IMPORT);
   bindSwipeBack();   /* v48: edge-swipe back from both screen edges */
+  bindKwDrag();      /* v50: long-press drag reorder of the chosen keyword pills */
   if (el.importTextarea && el.importTextarea.addEventListener){
     el.importTextarea.addEventListener('input', importOnTextareaInput);
   }
