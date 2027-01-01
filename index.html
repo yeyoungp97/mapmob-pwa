@@ -4061,7 +4061,14 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     color: var(--ink);
     padding: 0 14px;
     font-family: var(--font-sans);
-    font-size: 13px;
+    /* v52 (user: "생각 추가하기 팝업에서 생각 검색하기 하면은 여기서도 확대가
+       발생한다"): 16px is the floor for a focused field on iOS — Safari and
+       the WKWebView zoom the whole page toward any focused <input> whose
+       computed font-size is under 16px. Was 13px. Same 16px floor as the
+       search box (.search-box input, v42) and the insight rename field
+       (.cc-rename-input, v27); the ::placeholder inherits this 16px. Height
+       stays 44px. */
+    font-size: 16px;
     outline: none;
   }
   .cap-manual-input:focus{ border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--surface); }
@@ -6289,7 +6296,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   html.font-large .cap-pick{ padding: 9px 8px 9px 14px; gap: 10px; }
   html.font-large .cap-pick-text{ font-size: 15.5px; }
   html.font-large .cap-pick .pv-item-top{ font-size: 14px; }
-  html.font-large .cap-manual-input{ font-size: 16px; height: 48px; }
+  /* v52: the normal field is now 16px (the iOS zoom floor), so 크게 mode keeps
+     its ≈×1.18 step above it (the same 18.5px as #captureText there). */
+  html.font-large .cap-manual-input{ font-size: 18.5px; height: 48px; }
   html.font-large .cap-res{ padding: 12px 8px; gap: 10px; }
   html.font-large .cap-res .pv-item-top{ font-size: 14px; }
   html.font-large .cap-res .pv-item-text{ font-size: 15.5px; }
@@ -18750,14 +18759,55 @@ function setCaptureManualOpen(on){
   renderCaptureManual();
 }
 
+/* v52 (user: "연결 할 생각 검색하기 아이콘을 누르면은 입력할 수 있는 텍스트
+   필드에 자동으로 활성화 되고 키보드가 활성화되게 해줘"): the manual search
+   field sits in a panel that is display:none until the + is tapped, and the iOS
+   WKWebView raises the keyboard only for a focus() that runs inside the tap
+   itself — a focus in a timer or a frame opens no keyboard. So the caret goes
+   in right here, synchronously: the panel is already shown, one synchronous
+   layout read gives the newly visible field its box (WebKit will not focus an
+   element it has never laid out), then focus() with preventScroll so iOS does
+   not pan the page toward the field; the 16px .cap-manual-input keeps it from
+   auto-zooming in. A browser without the options argument falls back to a
+   plain focus(). The field can sit under the sheet's fold with the keyboard
+   up, so the sheet scrolls just enough to bring it (and its results) above
+   the keyboard. */
+function revealCaptureManualField(){
+  var sheet = el.captureSheet, inp = el.captureManualSearch;
+  if (!sheet || !inp || typeof sheet.getBoundingClientRect !== 'function') return;
+  try {
+    var sb = sheet.getBoundingClientRect();
+    var ib = inp.getBoundingClientRect();
+    var pad = 12;
+    if (ib.bottom > sb.bottom - pad) sheet.scrollTop += Math.ceil(ib.bottom - (sb.bottom - pad));
+    else if (ib.top < sb.top + pad) sheet.scrollTop -= Math.ceil((sb.top + pad) - ib.top);
+  } catch (err) {}
+}
+
+function focusCaptureManualSearch(){
+  var inp = el.captureManualSearch;
+  if (!inp || typeof inp.focus !== 'function') return false;
+  if (el.captureManual && el.captureManual.hidden) return false;
+  try { if (el.captureManual) void el.captureManual.offsetHeight; } catch (err0) {}
+  try { inp.focus({ preventScroll: true }); }
+  catch (err){ try { inp.focus(); } catch (err2) { return false; } }
+  revealCaptureManualField();
+  return true;
+}
+
 function onCaptureAddTap(e){
   if (e && e.preventDefault) e.preventDefault();
-  setCaptureManualOpen(!CAPTURE_LINKS.searching);
   /* A tap on + is the person asking to search, so the field takes the caret
      (and the keyboard) right there; a tap on the now-× gives them back. */
-  if (CAPTURE_LINKS.searching && el.captureManualSearch && el.captureManualSearch.focus){
-    try { el.captureManualSearch.focus(); } catch (err) {}
+  if (CAPTURE_LINKS.searching){
+    if (el.captureManualSearch && typeof document !== 'undefined' && document.activeElement === el.captureManualSearch){
+      try { el.captureManualSearch.blur(); } catch (err) {}
+    }
+    setCaptureManualOpen(false);
+    return;
   }
+  setCaptureManualOpen(true);
+  focusCaptureManualSearch();
 }
 
 /* The ids this save would connect right now: the rows still switched on in the
@@ -18856,7 +18906,11 @@ function onCaptureManualClick(e){
   var target = e && e.target;
   if (!target || !target.closest) return;
   var add = target.closest('[data-pick-add]');
-  if (add) addCapturePick(add.getAttribute('data-pick-add'));
+  if (add && addCapturePick(add.getAttribute('data-pick-add'))){
+    /* v52: a picked row lands above the search field and pushes it down;
+       keep the field the person is typing in above the keyboard. */
+    revealCaptureManualField();
+  }
 }
 
 function onCapturePickedClick(e){
