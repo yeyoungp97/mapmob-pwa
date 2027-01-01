@@ -43,7 +43,8 @@
     autoConnect: 'mapmob:autoConnect:v1',
     recentSearches: 'mapmob:recentSearches:v1',
     onboarded: 'mapmob:onboarded:v1',
-    groupNames: 'mapmob:groupNames:v1'
+    groupNames: 'mapmob:groupNames:v1',
+    emptyGroups: 'mapmob:emptyGroups:v1'
   };
   var REFRESH_MARGIN_SEC = 60;
   var SYNC_DEBOUNCE_MS = 2000;
@@ -512,6 +513,45 @@
     return out;
   }
 
+  /* v53: empty keyword-bundle groups (mapmob:emptyGroups:v1) ride in the same
+     user_settings.data JSON as groupNames — no table change. Each record is
+     { id, name, keywords[], keys[], createdAt, updatedAt }; only well-formed
+     ones survive and the list is capped at 200. */
+  function canonEmptyGroups(d){
+    var out = [];
+    if (Object.prototype.toString.call(d) !== '[object Array]') return out;
+    var seen = {};
+    for (var i = 0; i < d.length && out.length < 200; i++){
+      var r = d[i];
+      if (!r || typeof r !== 'object') continue;
+      if (Object.prototype.toString.call(r.keywords) !== '[object Array]') continue;
+      var kws = [];
+      for (var j = 0; j < r.keywords.length && j < 20; j++){
+        var kw = String(r.keywords[j] === null || r.keywords[j] === undefined ? '' : r.keywords[j]).replace(/^#+/, '').replace(/\s+/g, ' ').trim();
+        if (kw && kw.length <= 60) kws.push(kw);
+      }
+      if (!kws.length) continue;
+      var keys = [];
+      for (var q = 0; q < kws.length; q++){
+        var fromKey = (Object.prototype.toString.call(r.keys) === '[object Array]' && r.keys[q] !== undefined) ? String(r.keys[q]) : '';
+        keys.push(fromKey || String(kws[q]).toLowerCase());
+      }
+      var bk = keys.join('\u0000');
+      if (!bk || seen[bk]) continue;
+      seen[bk] = true;
+      var created = Number(r.createdAt) || 0;
+      out.push({
+        id: String(r.id || ('eg-' + kws.join(' '))).slice(0, 80),
+        name: String(r.name || kws.join(' \u00b7 ')).slice(0, 120),
+        keywords: kws,
+        keys: keys,
+        createdAt: created,
+        updatedAt: Number(r.updatedAt) || created
+      });
+    }
+    return out;
+  }
+
   function canonSettings(d){
     var out = {};
     if (!d || typeof d !== 'object') return out;
@@ -528,6 +568,9 @@
     if (d.groupNames !== undefined && d.groupNames !== null && typeof d.groupNames === 'object' && Object.prototype.toString.call(d.groupNames) !== '[object Array]'){
       out.groupNames = canonGroupNames(d.groupNames);
     }
+    if (d.emptyGroups !== undefined && d.emptyGroups !== null){
+      out.emptyGroups = canonEmptyGroups(d.emptyGroups);
+    }
     return out;
   }
 
@@ -542,6 +585,8 @@
     if (ob === '1' || ob === 'true') raw.onboarded = true;
     var gn = getItem(SETTING_KEYS.groupNames);
     if (gn){ try { raw.groupNames = JSON.parse(gn); } catch (e) {} }
+    var eg = getItem(SETTING_KEYS.emptyGroups);
+    if (eg){ try { raw.emptyGroups = JSON.parse(eg); } catch (e) {} }
     return canonSettings(raw);
   }
 
@@ -555,6 +600,7 @@
     if (c.recentSearches !== undefined){ setItem(SETTING_KEYS.recentSearches, JSON.stringify(c.recentSearches)); wrote = true; }
     if (c.onboarded === true){ setItem(SETTING_KEYS.onboarded, '1'); wrote = true; }
     if (c.groupNames !== undefined){ setItem(SETTING_KEYS.groupNames, JSON.stringify(c.groupNames)); wrote = true; }
+    if (c.emptyGroups !== undefined){ setItem(SETTING_KEYS.emptyGroups, JSON.stringify(c.emptyGroups)); wrote = true; }
     return wrote;
   }
 
@@ -1690,7 +1736,7 @@
 
   function wrapAppHooks(){
     var simple = ['saveThought', 'deleteThought', 'trashThought', 'restoreTrashThought', 'saveTrash',
-      'saveLang', 'saveTone', 'saveAutoConnect', 'saveRecentSearches', 'markOnboarded', 'saveGroupNames'];
+      'saveLang', 'saveTone', 'saveAutoConnect', 'saveRecentSearches', 'markOnboarded', 'saveGroupNames', 'saveEmptyGroups'];
     simple.forEach(function(name){
       wrap(name, function(orig){
         return function(){

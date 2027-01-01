@@ -701,6 +701,18 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   }
   .ring-seg:focus{ outline: none; }
   .ring-seg:focus-visible{ opacity: .82; }
+  /* v53: an empty group (saved from keywords with no thought in it yet) is
+     drawn as a dashed capsule outline in the group's colour: same slot, same
+     icon, but hollow and dotted so it reads apart from a solid group at a
+     glance. The faint fill keeps the whole capsule tappable (pointer-events
+     default hits a painted fill). */
+  .ring-seg.is-empty{
+    fill-opacity: .07;
+    stroke-width: 1.8;
+    stroke-dasharray: 5 4;
+    stroke-linejoin: round;
+  }
+  .ring-seg.is-empty.sel{ stroke-width: 2.6; fill-opacity: .16; }
   /* A sub-group sat outside its parent: a capsule of the same colour at half
      the parent's weight, one step quieter, with a fat invisible stroke as its
      touch target. */
@@ -1697,6 +1709,16 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     fill: var(--ink);
   }
   .clabel:active rect{ fill: var(--surface-2); }
+  /* v53: an empty group's box on the map wears a dashed frame. */
+  .clabel.is-empty rect{ stroke-dasharray: 4 3; stroke-width: .9; }
+  /* v53: the empty group's own mark on the map — a dashed circle with a plus
+     in the group's colour. The fat transparent circle is the tap target. */
+  .eg-node{ cursor: pointer; }
+  .eg-node .eg-soft{ fill-opacity: .07; }
+  .eg-node .eg-ring{ fill: none; stroke-width: 1.8; stroke-dasharray: 4.5 4; stroke-linecap: round; }
+  .eg-node .eg-plus{ fill: none; stroke-width: 1.8; stroke-linecap: round; }
+  .eg-node.sel .eg-ring{ stroke-width: 2.4; }
+  .eg-node.sel .eg-soft{ fill-opacity: .15; }
   /* A tap on the empty canvas puts every group's white insight box away at
      once; the next tap on the empty canvas brings the whole set back. The
      class sits on #graphHost, which outlives the SVG that renderGraph()
@@ -3666,6 +3688,47 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   .sample-kicker{ color: var(--ink-3); }
   .sample-confirm{ background: var(--ink); color: var(--bg); }
 
+  /* ---------- v53: the same keyword bundle already exists ---------- */
+  /* A small card over the capture sheet: it says the group is already there
+     and offers one button, 열기, that closes both popups and marks that
+     group's insight box. z-index 38: above the capture sheet (30) and the
+     delete / sample dialogs (35 / 37), below the home-screen notice (39)
+     and the toast (40). */
+  #dupLayer{
+    position: absolute;
+    inset: 0;
+    z-index: 38;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    pointer-events: none;
+  }
+  #dupLayer.is-open{ pointer-events: auto; }
+  #dupBackdrop{
+    position: absolute;
+    inset: 0;
+    background: var(--backdrop);
+    opacity: 0;
+    transition: opacity .22s ease;
+  }
+  #dupLayer.is-open #dupBackdrop{ opacity: 1; }
+  #dupDialog{
+    position: relative;
+    z-index: 1;
+    width: min(300px, 100%);
+    padding: 22px 20px 16px;
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-float);
+    opacity: 0;
+    transform: scale(.92);
+    transition: opacity .2s ease, transform .26s cubic-bezier(.22, 1, .36, 1);
+  }
+  #dupLayer.is-open #dupDialog{ opacity: 1; transform: scale(1); }
+  .dup-open{ background: var(--ink); color: var(--bg); }
+
   /* ---------- Home-screen backup notice (PWA standalone, 2026-12-26) ---------- */
   /* Same dimmed scrim and warm card as the delete / sample dialogs, a touch
      smaller and calmer. z-index 39: above the capture sheet (30) and those
@@ -4073,6 +4136,9 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   }
   .cap-manual-input:focus{ border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--surface); }
   .cap-manual-results{ margin-top: 6px; }
+  /* v53: with no search term the results box holds nothing at all — the old
+     "type a word…" hint under the field is gone, and so is its blank row. */
+  .cap-manual-results:empty{ display: none; }
   .cap-res{
     display: flex;
     align-items: flex-start;
@@ -7408,6 +7474,22 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     </div>
   </div>
 
+  <!-- v53: the keyword bundle just entered as a group already exists (as an
+       empty group or as a solid one). One quiet card over the capture sheet:
+       "이미 있는 그룹이에요" and 열기 — which closes both popups and marks that
+       group's insight box in the ring / map. -->
+  <div id="dupLayer" role="dialog" aria-modal="true" aria-labelledby="dupTitle" aria-describedby="dupDesc" aria-hidden="true" hidden>
+    <div id="dupBackdrop"></div>
+    <div id="dupDialog" role="document">
+      <h2 class="del-title" id="dupTitle">This group already exists</h2>
+      <p class="del-desc" id="dupDesc"></p>
+      <div class="del-actions">
+        <button class="del-cancel" id="dupCancel" type="button">Close</button>
+        <button class="del-confirm dup-open" id="dupOpen" type="button">Open</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Home-screen backup notice (PWA standalone only, 2026-12-26): shown once
        when MapMob is opened from its home screen icon. iOS, Android and other
        devices all share one short line (2026-12-26); the app language (ko / en)
@@ -10036,6 +10118,25 @@ function regroupFormingThoughts(thoughts){
       });
     });
   }
+  /* 1b3. v53: keyword-bundle groups (made with 그룹 저장하기) match a thought
+     that is not in any user group yet by how many of the group's keywords
+     the thought's own keywords hold — the most overlap wins (뇌 + 생각 →
+     뇌 · 생각; 뇌 alone → 뇌). It runs before 1c so a one-keyword thought is
+     not pulled into a bigger bundle group merely because one of its members
+     shares that word. A thought pinned to a group (1a2) is already userGroup
+     and is never re-matched here. Deterministic from keywords alone, so the
+     same thought lands in the same group on every load. */
+  var bundleGroups = loadEmptyGroups();
+  if (bundleGroups.length){
+    thoughts.forEach(function(t){
+      if (t.userGroup) return;
+      var bg = keywordBundleGroupFor(t, bundleGroups, thoughts);
+      if (!bg) return;
+      t.category = bg.name;
+      t.userGroup = true;
+      t.autoGroup = false;
+    });
+  }
   if (ukGroups.length){
     thoughts.forEach(function(t){
       if (t.userGroup) return;
@@ -10123,6 +10224,11 @@ function previewFormingCategory(draft, thoughts){
     var ukCarrier = userKeywordCarrierCandidates(simU, all).sort(userKeywordCandidateOrder);
     if (ukCarrier.length) return ukCarrier[0].name;
   }
+  /* v53: a draft that word-matches a keyword-bundle group lands there even
+     when detectCategory named a built-in category (뇌와 생각에 대한 메모 →
+     뇌 · 생각, not Sleep & Memory). Same rule as regroupFormingThoughts 1b3. */
+  var preBundle = previewBundleGroup(draft, thoughts);
+  if (preBundle !== DEFAULT_CATEGORY) return preBundle;
   if (cat !== DEFAULT_CATEGORY) return cat;
   /* v45: a Sorting draft may also be pulled into a settled user group
      (pinned or year-named) by the same keyword / year thread 1c now
@@ -10155,11 +10261,18 @@ function previewFormingCategory(draft, thoughts){
   var comps = formingComponents(pool);
   for (var i = 0; i < comps.length; i++){
     if (comps[i].indexOf(sim) >= 0){
-      if (comps[i].length < 2) return DEFAULT_CATEGORY;
-      return formingGroupName(comps[i], thoughts) || DEFAULT_CATEGORY;
+      if (comps[i].length < 2) return previewBundleGroup(draft, thoughts);
+      return formingGroupName(comps[i], thoughts) || previewBundleGroup(draft, thoughts);
     }
   }
-  return DEFAULT_CATEGORY;
+  return previewBundleGroup(draft, thoughts);
+}
+
+/* v53: the badge for a draft that will land in a keyword-bundle group (or in
+   Sorting when none matches). Same rule regroupFormingThoughts 1b3 uses. */
+function previewBundleGroup(draft, thoughts){
+  var bg = keywordBundleGroupFor(draft, loadEmptyGroups(), thoughts || state.thoughts);
+  return bg ? bg.name : DEFAULT_CATEGORY;
 }
 
 /* ---------- the graph's links ----------
@@ -10732,6 +10845,13 @@ function placeClusterLabels(clusters, thoughts){
       var nr = (typeof nodeRadiusMap !== 'undefined' && nodeRadiusMap && nodeRadiusMap[th.id]) ? nodeRadiusMap[th.id] : 6;
       if (pointInRect(th.x, th.y, r, nr + 4)) score += 2500;
     }
+    /* v53: an empty group's dashed circle is a tap target of its own — a box
+       lying over it would hide it and swallow the tap. */
+    for (var ce = 0; ce < n; ce++){
+      var ec = clusters[ce];
+      if (!ec || !ec.empty) continue;
+      if (pointInRect(ec.cx, ec.cy, r, 16)) score += 5200;
+    }
     for (var j = 0; j < n; j++){
       if (j === i || j >= placed.length) continue;
       if (ignoreSelf && j === ignoreSelf) continue;
@@ -10817,6 +10937,57 @@ function placeClusterLabels(clusters, thoughts){
   for (i = 0; i < n; i++){
     clusters[i].lx = placed[i].x;
     clusters[i].ly = placed[i].y;
+  }
+  /* v53 post-pass: an empty group's dashed circle has to stay visible and
+     tap-able, so no box may lie over one (its own included). A box that
+     does is slid beside, above or below that circle — the first spot that
+     covers no empty circle and collides with the fewest other boxes. */
+  function rectCoversEmpty(r){
+    for (var q = 0; q < n; q++){
+      var e2 = clusters[q];
+      if (!e2 || !e2.empty) continue;
+      if (pointInRect(e2.cx, e2.cy, r, 16)) return e2;
+    }
+    return null;
+  }
+  function boxCollisions(c, r){
+    var sc = 0;
+    for (var j = 0; j < n; j++){
+      if (clusters[j] === c) continue;
+      if (rectsOverlap(r, { x: clusters[j].lx, y: clusters[j].ly, w: LABEL_W, h: clusters[j].labelH }, 6)) sc++;
+    }
+    for (var t = 0; t < thoughts.length; t++){
+      if (pointInRect(thoughts[t].x, thoughts[t].y, r, 10)) sc++;
+    }
+    return sc;
+  }
+  for (var fixPass = 0; fixPass < 12; fixPass++){
+    var anyFix = false;
+    for (i = 0; i < n; i++){
+      var cl = clusters[i];
+      var cov = rectCoversEmpty({ x: cl.lx, y: cl.ly, w: LABEL_W, h: cl.labelH });
+      if (!cov) continue;
+      anyFix = true;
+      var lh2 = cl.labelH;
+      var mX = Math.max(6, W - 6 - LABEL_W), mY = Math.max(6, H - 6 - lh2);
+      var midY = Math.max(6, Math.min(mY, cov.cy - lh2 / 2));
+      var midX = Math.max(6, Math.min(mX, cov.cx - LABEL_W / 2));
+      var tries = [
+        { x: cov.cx + 18, y: midY },
+        { x: cov.cx - 18 - LABEL_W, y: midY },
+        { x: midX, y: cov.cy - 18 - lh2 },
+        { x: midX, y: cov.cy + 18 }
+      ];
+      var pickR = null, pickSc = Infinity;
+      for (var ti = 0; ti < tries.length; ti++){
+        var rr = { x: Math.max(6, Math.min(mX, tries[ti].x)), y: Math.max(6, Math.min(mY, tries[ti].y)), w: LABEL_W, h: lh2 };
+        if (rectCoversEmpty(rr)) continue;
+        var sc2 = boxCollisions(cl, rr);
+        if (sc2 < pickSc){ pickSc = sc2; pickR = rr; }
+      }
+      if (pickR){ cl.lx = pickR.x; cl.ly = pickR.y; }
+    }
+    if (!anyFix) break;
   }
 }
 
@@ -11166,6 +11337,205 @@ function clusterInsightText(c, lang){
   return clusterSummaryText(members, lang);
 }
 
+/* =========================================================
+   v53: empty keyword-bundle groups (그룹 저장하기)
+   =========================================================
+   The capture sheet's 그룹 저장하기 keeps a set of chosen keywords as a group
+   of its own, with no thought in it yet. The group's identity is its keyword
+   bundle — order-free, duplicate-free, lower-cased through keywordKey — so
+   뇌 + 생각 is the group "뇌 · 생각" (sorted by key) and lives apart from a
+   "뇌" group. The registry under mapmob:emptyGroups:v1 is that identity for
+   good: while no thought carries its category it is drawn as an empty dashed
+   group (ring arc / map circle + box); the first thought saved to it is
+   pinned to the group (pinnedGroup = name) and from then on the ordinary
+   clusters built from thoughts are solid — the registry entry just keeps the
+   identity (duplicate check, keyword matching, and a return to dashed when
+   the last thought of the group is deleted). Also synced as a setting in
+   sync.js (user_settings.data.emptyGroups: no schema change). */
+var EMPTY_GROUPS_KEY = 'mapmob:emptyGroups:v1';
+var EMPTY_GROUP_SEP = ' \u00b7 ';
+var EMPTY_GROUPS_MAX = 200;
+
+/* Clean, de-duplicate by meaning key (keywordKey: #, case, spaces and the
+   bilingual twins 아이디어↔ideas) and sort by that key, so the same keywords
+   always give the same name and identity whatever order they were tapped. */
+function canonicalGroupKeywords(list){
+  var out = [], seen = {};
+  (list || []).forEach(function(raw){
+    var clean = kwClean(raw);
+    if (!clean) return;
+    var k = keywordKey(clean);
+    if (!k || seen[k]) return;
+    seen[k] = true;
+    out.push(clean);
+  });
+  out.sort(function(a, b){ var ka = keywordKey(a), kb = keywordKey(b); return ka < kb ? -1 : (ka > kb ? 1 : 0); });
+  return out;
+}
+
+function egBundleKey(keywords){
+  return canonicalGroupKeywords(keywords).map(keywordKey).join('\u0000');
+}
+
+function normalizeEmptyGroupRecord(rec){
+  if (!rec || typeof rec !== 'object') return null;
+  var kws = canonicalGroupKeywords(Array.isArray(rec.keywords) ? rec.keywords : []);
+  if (!kws.length) return null;
+  var name = kws.join(EMPTY_GROUP_SEP);
+  if (keywordKey(name) === keywordKey(DEFAULT_CATEGORY)) return null;
+  var created = Number(rec.createdAt) || 0;
+  return {
+    id: String(rec.id || ('eg-' + name)),
+    name: name,
+    keywords: kws,
+    keys: kws.map(keywordKey),
+    createdAt: created,
+    updatedAt: Number(rec.updatedAt) || created
+  };
+}
+
+function loadEmptyGroups(){
+  var out = [], seen = {};
+  try {
+    var raw = store.getItem(EMPTY_GROUPS_KEY);
+    if (!raw) return out;
+    var arr = JSON.parse(raw);
+    if (Object.prototype.toString.call(arr) !== '[object Array]') return out;
+    for (var i = 0; i < arr.length && out.length < EMPTY_GROUPS_MAX; i++){
+      var rec = normalizeEmptyGroupRecord(arr[i]);
+      if (!rec) continue;
+      var bk = rec.keys.join('\u0000');
+      if (!bk || seen[bk]) continue;
+      seen[bk] = true;
+      out.push(rec);
+    }
+  } catch (e) {}
+  return out;
+}
+
+/* Named top-level (window.saveEmptyGroups) so sync.js can wrap it and schedule
+   a sync, the same way it wraps saveGroupNames. */
+function saveEmptyGroups(list){
+  var clean = [];
+  (list || []).forEach(function(r){ var rec = normalizeEmptyGroupRecord(r); if (rec) clean.push(rec); });
+  try { store.setItem(EMPTY_GROUPS_KEY, JSON.stringify(clean)); } catch (e) {}
+  return clean;
+}
+
+function findEmptyGroupRecord(name){
+  var list = loadEmptyGroups();
+  for (var i = 0; i < list.length; i++){ if (list[i].name === name) return list[i]; }
+  return null;
+}
+
+/* A registry group with no thought in it right now: the dashed empty group.
+   As soon as one thought carries the category it is a solid group again. */
+function isEmptyKeywordGroupCategory(name){
+  var rec = findEmptyGroupRecord(name);
+  if (!rec) return false;
+  for (var i = 0; i < state.thoughts.length; i++){ if (state.thoughts[i].category === name) return false; }
+  return true;
+}
+
+/* An existing group that already answers to this keyword bundle: a registry
+   group with the same bundle, or a solid group whose category name splits
+   into the same keywords (뇌, 뇌 · 생각, or an ordinary user-keyword group
+   named 뇌). Empty clusters are skipped in the scan — they come from the
+   registry and were just checked. */
+function findExistingKeywordGroup(keywords){
+  var want = egBundleKey(keywords);
+  if (!want) return null;
+  var regs = loadEmptyGroups();
+  for (var i = 0; i < regs.length; i++){
+    if (regs[i].keys.join('\u0000') === want) return { name: regs[i].name, registry: true };
+  }
+  var clusters = getClusters(state.thoughts);
+  for (var c = 0; c < clusters.length; c++){
+    var cl = clusters[c];
+    if (cl.empty || !cl.count) continue;
+    if (cl.category === DEFAULT_CATEGORY) continue;
+    var parts = String(cl.category || '').split(/\s*\u00b7\s*/).filter(Boolean);
+    if (!parts.length) continue;
+    if (egBundleKey(parts) === want) return { name: cl.category, registry: false };
+  }
+  return null;
+}
+
+/* Every word a thought (or a draft) can be matched by: its own keywords and
+   user keywords, the words of its text (tokenised the same way keywords are,
+   particle stripped — which keeps one-syllable words like 뇌 that automatic
+   keyword extraction leaves out) and the everyday concept words the text
+   names. All through keywordKey so 아이디어 ↔ ideas and case/space variants
+   answer to one key. */
+function bundleMatchKeysFor(thing){
+  var set = {};
+  if (!thing) return set;
+  function add(raw){
+    var k = keywordKey(raw);
+    if (k) set[k] = true;
+  }
+  (Array.isArray(thing.keywords) ? thing.keywords : []).forEach(add);
+  (Array.isArray(thing.userKeywords) ? thing.userKeywords : []).forEach(add);
+  var text = String(thing.text === null || thing.text === undefined ? '' : thing.text);
+  if (text){
+    try {
+      keywordTokens(text).forEach(function(tok){
+        add(tok.tok);
+        add(tok.raw);
+        if (tok.raw) add(stripKo(tok.raw));
+      });
+    } catch (e) {}
+    /* The body's own words, stopwords included: a word that automatic
+       keyword extraction drops (생각, 오늘, …) still counts when it is one of
+       a group's keywords — 뇌와 생각에 대한 메모 holds both 뇌 and 생각. A
+       Korean word's particle ending is stripped the same way keywords are. */
+    try {
+      var rawWords = text.match(/[A-Za-z][A-Za-z']*|[\uAC00-\uD7A3]+/g) || [];
+      rawWords.forEach(function(w){
+        add(w);
+        add(stripKo(w));
+      });
+    } catch (e) {}
+    try { explicitTags(text, '').forEach(add); } catch (e) {}
+    try {
+      extractConceptIds(text).forEach(function(id){ add(conceptLabelOf(id)); });
+    } catch (e) {}
+  }
+  return set;
+}
+
+/* The bundle group whose keywords the thought's own words overlap most.
+   뇌 and 생각 both present → 뇌 · 생각; only 뇌 → 뇌 (1 of 1 beats 1 of 2).
+   A tie after overlap goes to the tighter bundle, then to the group holding
+   more thoughts, then to the group made first. */
+function keywordBundleGroupFor(thing, groups, thoughts){
+  if (!groups || !groups.length) return null;
+  var kset = bundleMatchKeysFor(thing);
+  if (!Object.keys(kset).length) return null;
+  var best = null;
+  groups.forEach(function(g){
+    var gkeys = g.keys || [];
+    var overlap = 0;
+    for (var i = 0; i < gkeys.length; i++){ if (kset[gkeys[i]]) overlap++; }
+    if (!overlap) return;
+    var members = 0;
+    (thoughts || []).forEach(function(t){ if (t && t.category === g.name) members++; });
+    var cur = { g: g, overlap: overlap, total: gkeys.length, members: members, created: Number(g.createdAt) || 0 };
+    if (!best){ best = cur; return; }
+    if (cur.overlap !== best.overlap){ if (cur.overlap > best.overlap) best = cur; return; }
+    if (cur.overlap * best.total !== best.overlap * cur.total){ if (cur.overlap * best.total > best.overlap * cur.total) best = cur; return; }
+    if (cur.members !== best.members){ if (cur.members > best.members) best = cur; return; }
+    if (cur.created !== best.created){ if (cur.created < best.created) best = cur; return; }
+    if (String(cur.g.name) < String(best.g.name)) best = cur;
+  });
+  return best ? best.g : null;
+}
+
+function hasEmptyCluster(clusters){
+  for (var i = 0; i < (clusters || []).length; i++){ if (clusters[i] && clusters[i].empty) return true; }
+  return false;
+}
+
 function getClusters(thoughts, lang){
   var map = {};
   var order = [];
@@ -11195,6 +11565,65 @@ function getClusters(thoughts, lang){
     return c;
   });
   clusters.sort(function(a, b){ return a.cy - b.cy || a.cx - b.cx; });
+  /* v53: empty keyword-bundle groups come after the thought groups (so the
+     colour and ring order of every real group stay exactly as they were). A
+     registry group that already holds thoughts is that solid cluster and is
+     not added twice. Their centres sit on a golden-angle ring just outside
+     the cloud (or around the middle when there are no thoughts yet) and the
+     same label placement runs over all of them. */
+  var egs = loadEmptyGroups();
+  if (egs.length){
+    var live = {};
+    clusters.forEach(function(c){ live[c.category] = true; });
+    var pending = [];
+    egs.forEach(function(rec){ if (!live[rec.name]) pending.push(rec); });
+    if (pending.length){
+      var Wg = (typeof svgW === 'number' && svgW > 0) ? svgW : 390;
+      var Hg = (typeof svgH === 'number' && svgH > 0) ? svgH : 640;
+      var bx = Wg / 2, by = Hg / 2, spread = Math.min(Wg, Hg) * 0.30;
+      if (clusters.length){
+        var sx0 = 0, sy0 = 0;
+        clusters.forEach(function(c){ sx0 += c.cx; sy0 += c.cy; });
+        bx = sx0 / clusters.length; by = sy0 / clusters.length;
+        var far = 0;
+        clusters.forEach(function(c){
+          var dx = c.cx - bx, dy = c.cy - by;
+          var d = Math.sqrt(dx * dx + dy * dy);
+          if (d > far) far = d;
+        });
+        spread = Math.max(120, far + 78);
+      }
+      /* Top, bottom, right, left, then the diagonals: in a portrait map the
+         first empty groups sit above, below and beside the cloud rather than
+         at the narrow edges, so their circles and boxes stay inside the fit. */
+      var EG_ANG = [-90, 90, 0, 180, -45, 45, 135, -135];
+      pending.forEach(function(rec, k){
+        var deg = EG_ANG[k % EG_ANG.length];
+        var rr = spread + Math.floor(k / EG_ANG.length) * 72;
+        var rad = deg * Math.PI / 180;
+        var ex = bx + Math.cos(rad) * rr;
+        var ey = by + Math.sin(rad) * rr * 1.08;
+        ex = Math.max(46, Math.min(Wg - 46, ex));
+        ey = Math.max(46, Math.min(Hg - 46, ey));
+        var ec = {
+          category: rec.name,
+          members: [],
+          count: 0,
+          rep: null,
+          empty: true,
+          cx: ex,
+          cy: ey,
+          insight: tr('emptyGroupInsight'),
+          lines: wrapText(tr('emptyGroupHint'), 23, 4),
+          labelH: 0,
+          lx: 0,
+          ly: 0
+        };
+        ec.labelH = labelHeight(ec.lines);
+        clusters.push(ec);
+      });
+    }
+  }
   placeClusterLabels(clusters, thoughts);
   return clusters;
 }
@@ -11867,6 +12296,34 @@ function setGroupName(key, rawValue){
    own names over them; any entry that would make two groups answer to one
    name is dropped instead of landing. Older backups carry no groupNames at
    all and leave everything as it is. */
+/* v53: bring empty keyword-bundle groups back from a backup — the ones
+   already on this device stay, and a newer copy of the same bundle (by
+   updatedAt) wins. Older backups without the field change nothing. */
+function importApplyEmptyGroups(payload){
+  if (!payload || typeof payload !== 'object' || !Array.isArray(payload.emptyGroups)) return false;
+  var cur = loadEmptyGroups();
+  var byKey = {};
+  cur.forEach(function(r){ byKey[r.keys.join('\u0000')] = r; });
+  var changed = false;
+  payload.emptyGroups.forEach(function(raw){
+    var rec = normalizeEmptyGroupRecord(raw);
+    if (!rec) return;
+    var k = rec.keys.join('\u0000');
+    if (byKey[k]){
+      if ((rec.updatedAt || 0) > (byKey[k].updatedAt || 0)){ byKey[k] = rec; changed = true; }
+      return;
+    }
+    byKey[k] = rec;
+    changed = true;
+  });
+  if (!changed) return false;
+  var out = [];
+  for (var key in byKey) if (has(byKey, key)) out.push(byKey[key]);
+  out.sort(function(a, b){ return (a.createdAt || 0) - (b.createdAt || 0); });
+  saveEmptyGroups(out);
+  return true;
+}
+
 function importApplyGroupNames(payload){
   if (!payload || typeof payload !== 'object') return false;
   if (!payload.groupNames || typeof payload.groupNames !== 'object') return false;
@@ -12130,6 +12587,19 @@ var I18N = {
     searchToConnectAria: 'Search thoughts to connect',
     searchResultsAria: 'Search results',
     saveThought: 'Save thought',
+    /* v53: the capture CTA has three states (nothing / keywords only / text), and the empty-group flow */
+    captureCtaEmpty: 'Save',
+    captureCtaGroup: 'Save Group',
+    captureCtaThought: 'Save Thought',
+    dupGroupTitle: 'This group already exists',
+    dupGroupDesc: function(name){ return name; },
+    dupGroupOpen: 'Open',
+    dupGroupClose: 'Close',
+    emptyGroupInsight: 'No thoughts in this group yet. Tap the group to add the first thought.',
+    emptyGroupHint: 'Tap to add a thought',
+    emptyGroupMeta: '0 thoughts · Empty group',
+    ringEmptySegAria: function(name){ return 'Empty group ' + name + ', tap to add a thought'; },
+    toastGroupCreated: 'Empty group created',
     captureLinksStart: 'Automatically links related thoughts',
     captureLinksNone: 'No links yet — this starts a new cluster',
     captureLinksConnected: 'connected',
@@ -12441,6 +12911,19 @@ var I18N = {
     searchToConnectAria: '연결할 생각 검색',
     searchResultsAria: '검색 결과',
     saveThought: '생각 저장',
+    /* v53: 기록하기 버튼 3단계(아무것도 없음 / 키워드만 / 생각 입력됨)와 빈 그룹 흐름 */
+    captureCtaEmpty: '저장하기',
+    captureCtaGroup: '그룹 저장하기',
+    captureCtaThought: '생각 저장하기',
+    dupGroupTitle: '이미 있는 그룹이에요',
+    dupGroupDesc: function(name){ return name; },
+    dupGroupOpen: '열기',
+    dupGroupClose: '닫기',
+    emptyGroupInsight: '아직 이 그룹에 생각이 없어요. 그룹을 눌러 첫 생각을 더해 보세요.',
+    emptyGroupHint: '눌러서 첫 생각 추가',
+    emptyGroupMeta: '생각 0개 · 빈 그룹',
+    ringEmptySegAria: function(name){ return '빈 그룹 ' + name + ', 눌러서 생각 추가'; },
+    toastGroupCreated: '빈 그룹을 만들었어요',
     captureLinksStart: '관련된 생각을 자동으로 연결해요',
     captureLinksNone: '아직 연결이 없어요 — 새 클러스터예요',
     captureLinksConnected: '연결됨',
@@ -13013,7 +13496,8 @@ var STATIC_I18N = [
   { sel: '#capturePhotoBtn', attr: 'aria-label', key: 'photoAddAria' },
   { sel: '#capturePhotoInput', attr: 'aria-label', key: 'photoAddAria' },
   { sel: '#capturePhotoStrip', attr: 'aria-label', key: 'photosAria' },
-  { sel: '#captureSave', key: 'saveThought' },
+  /* v53: #captureSave is no longer a fixed label — updateCaptureCTA() writes
+     저장하기 / 그룹 저장하기 / 생각 저장하기 from the sheet's own state. */
   { sel: '#deleteCancel', key: 'cancel' },
   { sel: '#detailBack', attr: 'aria-label', key: 'back' },
   { sel: '#photoLightbox', attr: 'aria-label', key: 'photoLightboxAria' },
@@ -13645,6 +14129,13 @@ function cacheEls(){
   el.sampleDesc = $('sampleDesc');
   el.sampleCancel = $('sampleCancel');
   el.sampleConfirm = $('sampleConfirm');
+  el.dupLayer = $('dupLayer');
+  el.dupBackdrop = $('dupBackdrop');
+  el.dupDialog = $('dupDialog');
+  el.dupTitle = $('dupTitle');
+  el.dupDesc = $('dupDesc');
+  el.dupCancel = $('dupCancel');
+  el.dupOpen = $('dupOpen');
   el.deleteLayer = $('deleteLayer');
   el.deleteBackdrop = $('deleteBackdrop');
   el.deleteDialog = $('deleteDialog');
@@ -14012,6 +14503,26 @@ function ringArcFlipStyle(wasSel, isSel, name){
   return ';animation:' + name + ' ' + spec;
 }
 
+/* v53: the outline of a capsule as a closed path — outer arc at r + t/2, a
+   round cap at each end, inner arc at r - t/2 — so an empty group can be
+   stroked as a dashed frame around the same slot a solid capsule fills. */
+function ringCapsuleOutlinePath(r, a0, a1, t){
+  var half = (a1 - a0) / 2;
+  var cap = Math.min(ringCapDeg(t, r), half - 0.15);
+  if (!(cap > 0)) return '';
+  var p0 = a0 + cap, p1 = a1 - cap;
+  if (p1 <= p0) return '';
+  var ro = r + t / 2, ri = r - t / 2, cr = t / 2;
+  var large = (p1 - p0) > 180 ? 1 : 0;
+  var o0 = ringPoint(p0, ro), o1 = ringPoint(p1, ro);
+  var i1 = ringPoint(p1, ri), i0 = ringPoint(p0, ri);
+  return 'M ' + o0.x.toFixed(2) + ' ' + o0.y.toFixed(2) +
+    ' A ' + ro + ' ' + ro + ' 0 ' + large + ' 1 ' + o1.x.toFixed(2) + ' ' + o1.y.toFixed(2) +
+    ' A ' + cr + ' ' + cr + ' 0 0 1 ' + i1.x.toFixed(2) + ' ' + i1.y.toFixed(2) +
+    ' A ' + ri + ' ' + ri + ' 0 ' + large + ' 0 ' + i0.x.toFixed(2) + ' ' + i0.y.toFixed(2) +
+    ' A ' + cr + ' ' + cr + ' 0 0 1 ' + o0.x.toFixed(2) + ' ' + o0.y.toFixed(2) + ' Z';
+}
+
 function renderRing(){
   if (!el.ringSvg) return;
   var clusters = getClusters(state.thoughts);
@@ -14019,7 +14530,9 @@ function renderRing(){
      sub-group drawn around them. */
   var subs = computeSubClusters(state.thoughts);
   var total = state.thoughts.length;
-  if (!total){
+  /* v53: empty keyword groups keep the ring on screen even before the first
+     thought is saved. */
+  if (!total && !hasEmptyCluster(clusters)){
     el.ringSvg.innerHTML = '';
     el.ringStage.hidden = true;
     el.ringEmpty.hidden = false;
@@ -14051,7 +14564,7 @@ function renderRing(){
     if (!m) continue;
     var counts = [];
     var ringTotal = 0;
-    for (var q = 0; q < m; q++){ counts.push(clusters[idxs[q]].count); ringTotal += clusters[idxs[q]].count; }
+    for (var q = 0; q < m; q++){ var cc = clusters[idxs[q]]; var cn = cc.count > 0 ? cc.count : 1; counts.push(cn); ringTotal += cn; }
     var ang = ringSpans(counts, ring, ringTotal, RING_MIN_SEG_DEG);
     var cur = -90 + ang.gap / 2;
     for (var j = 0; j < m; j++){
@@ -14062,6 +14575,18 @@ function renderRing(){
       cur = a1 + ang.gap;
       if (!(a1 > a0)) continue;
       var isSel = i === selIdx;
+      /* v53: an empty group is a dashed capsule outline (same slot, same
+         icon, the group's colour) and opens the capture sheet with its
+         keywords filled in when tapped (selectRingCluster routes it). */
+      if (c.empty){
+        var ePath = ringCapsuleOutlinePath(ring.r, a0, a1, ring.t);
+        if (!ePath) continue;
+        s += '<path class="ring-seg is-empty' + (isSel ? ' sel' : '') + '" data-cluster-index="' + i + '" data-empty="1" data-ring="' + ri + '" data-radius="' + ring.r + '" d="' + ePath + '" style="stroke:' + colorVar(i) + ';fill:' + colorVar(i) + '" role="button" tabindex="0" aria-label="' + esc(t('ringEmptySegAria', catLabel(c.category))) + '" aria-pressed="' + (isSel ? 'true' : 'false') + '"/>';
+        var eip = ringPoint((a0 + a1) / 2, ring.r);
+        s += ringIconSvg(iconForCategory(c.category), eip.x, eip.y, RING_ICON_SIZE);
+        slots.push({ i: i, a0: a0, a1: a1, ri: ri });
+        continue;
+      }
       var sw = isSel ? ring.t + 5 : ring.t;
       var half = (a1 - a0) / 2;
       /* Inset the path by its own round cap so the capsule's visible ends
@@ -14627,6 +15152,8 @@ function insightShrinkOpacity(h, baseH){
 }
 
 function insightStatsHtml(c){
+  /* v53: an empty group has no thoughts and no connections to count. */
+  if (!c || !c.members || !c.members.length) return t('emptyGroupMeta');
   var g = computeGraph(state.thoughts);
   var ids = {};
   c.members.forEach(function(m){ ids[m.id] = true; });
@@ -14822,6 +15349,11 @@ function showInsightCard(c, idx, sub, src){
 function insightAddTarget(){
   var cat = INSIGHT.cat;
   if (!cat) return null;
+  /* v53: a keyword-bundle group (empty or already holding thoughts) opens
+     the sheet with its own keywords as chips, and the thought saved there
+     is pinned to the group whatever it says. */
+  var bundle = findEmptyGroupRecord(cat);
+  if (bundle) return { cat: cat, userGroup: false, autoGroup: false, emptyGroup: true, keywords: bundle.keywords.slice() };
   var userGroup = false, autoGroup = false;
   var clusters = getClusters(state.thoughts);
   for (var i = 0; i < clusters.length; i++){
@@ -14842,6 +15374,167 @@ function openCaptureFromInsight(){
   if (!target) return;
   cancelInsightAutoClose();
   openSheet(target);
+}
+
+/* ---------- v53: empty keyword-bundle groups on the capture sheet ----------
+   그룹 저장하기 kept the chosen keywords as a group of its own (see the
+   registry block above getClusters). Tapping a dashed empty group opens the
+   capture sheet with those keywords already in the keyword row; saving from
+   there pins the thought to that group. When the same keyword bundle already
+   answers to a group, a small notice says so and its 열기 marks that group's
+   insight box (both popups close). */
+var DUP_UI = { open: false, name: '', token: null, closeTimer: 0 };
+
+function openCaptureForEmptyGroup(name){
+  var rec = findEmptyGroupRecord(name);
+  if (!rec) return;
+  cancelInsightAutoClose();
+  openSheet({ cat: rec.name, emptyGroup: true, keywords: rec.keywords.slice() });
+}
+
+/* Mark (ring) or open (graph) the insight box of a group by its raw category
+   name — works for an empty dashed group and for a solid one alike. */
+function selectKeywordGroupInsight(name){
+  if (!name) return false;
+  cancelInsightAutoClose();
+  if (state.view === 'graph'){
+    hideNodePop();
+    state.graphSel = name;
+    renderGraphInsight();
+    return true;
+  }
+  if (state.view === 'ring'){
+    state.ringSel = name;
+    state.subSel = null;
+    renderRing();
+    return true;
+  }
+  state.ringSel = name;
+  state.subSel = null;
+  setView('ring');
+  return true;
+}
+
+function openDupNotice(name){
+  if (!el.dupLayer) return false;
+  var layer = el.dupLayer;
+  DUP_UI.open = true;
+  DUP_UI.name = String(name || '');
+  if (DUP_UI.closeTimer){ clearTimeout(DUP_UI.closeTimer); DUP_UI.closeTimer = 0; }
+  if (el.dupTitle) el.dupTitle.textContent = t('dupGroupTitle');
+  if (el.dupDesc) el.dupDesc.textContent = t('dupGroupDesc', catLabel(DUP_UI.name));
+  if (el.dupCancel) el.dupCancel.textContent = t('dupGroupClose');
+  if (el.dupOpen) el.dupOpen.textContent = t('dupGroupOpen');
+  if (layer.classList) layer.classList.remove('is-open');
+  layer.hidden = false;
+  layer.setAttribute('aria-hidden', 'false');
+  void layer.offsetWidth;
+  var token = {};
+  DUP_UI.token = token;
+  nextFrame(function(){
+    if (DUP_UI.token !== token || !DUP_UI.open) return;
+    if (layer.classList) layer.classList.add('is-open');
+    try { if (el.dupOpen && el.dupOpen.focus) el.dupOpen.focus({ preventScroll: true }); } catch (e) {}
+  });
+  return true;
+}
+
+function hideDupLayerNow(){
+  DUP_UI.open = false;
+  DUP_UI.token = null;
+  if (DUP_UI.closeTimer){ clearTimeout(DUP_UI.closeTimer); DUP_UI.closeTimer = 0; }
+  if (el.dupLayer){
+    if (el.dupLayer.classList) el.dupLayer.classList.remove('is-open');
+    el.dupLayer.setAttribute('aria-hidden', 'true');
+    el.dupLayer.hidden = true;
+  }
+}
+
+function closeDupNotice(){
+  if (!DUP_UI.open && (!el.dupLayer || el.dupLayer.hidden)) return;
+  DUP_UI.open = false;
+  if (el.dupLayer){
+    if (el.dupLayer.classList) el.dupLayer.classList.remove('is-open');
+    el.dupLayer.setAttribute('aria-hidden', 'true');
+  }
+  if (DUP_UI.closeTimer){ clearTimeout(DUP_UI.closeTimer); DUP_UI.closeTimer = 0; }
+  var token = {};
+  DUP_UI.token = token;
+  DUP_UI.closeTimer = setTimeout(function(){
+    DUP_UI.closeTimer = 0;
+    if (DUP_UI.token !== token || DUP_UI.open) return;
+    if (el.dupLayer) el.dupLayer.hidden = true;
+  }, 240);
+}
+
+/* 열기: the notice and the capture sheet both close, and the group's insight
+   box is left selected (the ring's marked arc or the open graph card). */
+function onDupOpenTap(e){
+  if (e && e.preventDefault) e.preventDefault();
+  if (e && e.stopPropagation) e.stopPropagation();
+  var name = DUP_UI.name;
+  hideDupLayerNow();
+  if (!name) return;
+  if (state.sheetOpen){ SHEET_SAVING = true; closeSheet(); SHEET_SAVING = false; }
+  selectKeywordGroupInsight(name);
+}
+
+function createEmptyGroupRecord(keywords){
+  var kws = canonicalGroupKeywords(keywords);
+  if (!kws.length) return null;
+  var name = kws.join(EMPTY_GROUP_SEP);
+  if (keywordKey(name) === keywordKey(DEFAULT_CATEGORY)) return null;
+  var list = loadEmptyGroups();
+  for (var i = 0; i < list.length; i++){ if (list[i].name === name) return list[i]; }
+  var now = Date.now();
+  var rec = {
+    id: 'eg-' + now.toString(36) + '-' + Math.floor(Math.random() * 46656).toString(36),
+    name: name,
+    keywords: kws,
+    keys: kws.map(keywordKey),
+    createdAt: now,
+    updatedAt: now
+  };
+  list.push(rec);
+  saveEmptyGroups(list);
+  return rec;
+}
+
+/* 그룹 저장하기: the chosen chips become a group of their own (dashed until
+   its first thought arrives). A bundle that already answers to a group opens
+   the notice with 열기 instead of making a second group. */
+function submitCaptureGroup(){
+  if (!CAPTURE_KW.sel || !CAPTURE_KW.sel.length) return null;
+  var kws = canonicalGroupKeywords(CAPTURE_KW.sel);
+  if (!kws.length) return null;
+  var dup = findExistingKeywordGroup(kws);
+  if (dup){ openDupNotice(dup.name); return null; }
+  var rec = createEmptyGroupRecord(kws);
+  if (!rec) return null;
+  SHEET_PENDING.revealId = null;
+  SHEET_SAVING = true;
+  closeSheet();
+  SHEET_SAVING = false;
+  cancelInsightAutoClose();
+  if (state.view === 'graph'){
+    hideNodePop();
+    state.graphSel = rec.name;
+    renderAll();
+    renderGraphInsight();
+  } else {
+    state.ringSel = rec.name;
+    state.subSel = null;
+    renderAll();
+  }
+  showToast(t('toastGroupCreated'));
+  return rec;
+}
+
+function onCaptureSaveClick(){
+  var text = String(el.captureText ? el.captureText.value : '').trim();
+  if (text){ saveNewThought(); return; }
+  if (!CAPTURE_KW.sel || !CAPTURE_KW.sel.length) return;
+  submitCaptureGroup();
 }
 
 /* ---------- v26: rename a group right on its insight card ----------
@@ -15093,6 +15786,9 @@ function renderGraphInsight(){
    with the same three stops. The box tapped again puts it away. */
 function openGraphInsight(category){
   if (!category || state.view !== 'graph') return;
+  /* v53: a tap on an empty group (its dashed circle or box) opens the capture
+     sheet with that group's keywords, the same as its dashed arc on the ring. */
+  if (isEmptyKeywordGroupCategory(category)){ openCaptureForEmptyGroup(category); return; }
   if (INSIGHT.src === 'graph' && state.graphSel === category && insightCardUp()){
     dismissInsight();
     return;
@@ -15887,6 +16583,10 @@ function ringCardShownFor(category, subId){
 function selectRingCluster(idx){
   var clusters = getClusters(state.thoughts);
   if (isNaN(idx) || idx < 0 || idx >= clusters.length) return;
+  /* v53: a tap on an empty group's dashed arc opens the capture sheet with
+     that group's keywords already in the keyword row; a thought saved from
+     there is pinned to the group. */
+  if (clusters[idx].empty){ openCaptureForEmptyGroup(clusters[idx].category); return; }
   /* The same arc, tapped again, means "not this one after all": the card folds
      away the way a pull-down folds it, and the ring is left with no arc marked. */
   if (ringCardShownFor(clusters[idx].category, null)){ dismissInsight(); return; }
@@ -16330,7 +17030,10 @@ function clusterLabelHtml(c, ci){
   var lx = c.lx.toFixed(1), ly = c.ly.toFixed(1);
   var lh = c.labelH.toFixed(1);
   var anchor = labelAnchor(c);
-  return '<g class="clabel" data-thought-id="' + esc(c.rep.id) + '"' +
+  /* v53: an empty group has no thought to point at; its box wears the dashed
+     frame and its own tap opens the capture sheet with its keywords. */
+  return '<g class="clabel' + (c.empty ? ' is-empty' : '') + '" data-thought-id="' + esc(c.rep ? c.rep.id : '') + '"' +
+    (c.empty ? ' data-empty="1"' : '') +
     ' data-category="' + esc(c.category) + '"' +
     ' data-lx="' + lx + '" data-ly="' + ly + '"' +
     ' data-lw="' + LABEL_W + '" data-lh="' + lh + '"' +
@@ -16481,7 +17184,8 @@ function renderGraph(){
   }
   applyGraphLayout(state.thoughts);
   var clusters = getClusters(state.thoughts);
-  if (state.thoughts.length === 0){
+  /* v53: empty keyword groups keep the map on screen even before any thought. */
+  if (state.thoughts.length === 0 && !hasEmptyCluster(clusters)){
     el.graphHost.innerHTML = '';
     el.emptyState.hidden = false;
     nodeRadiusMap = {};
@@ -16552,6 +17256,20 @@ function renderGraph(){
       '<circle cx="' + t.x + '" cy="' + t.y + '" r="' + Math.max(r + 9, 13) + '" fill="transparent"/>' +
       '<circle class="node' + (deg === 0 ? ' dim' : (deg === 1 ? ' soft' : '')) + '" data-r="' + r.toFixed(2) + '" cx="' + t.x + '" cy="' + t.y + '" r="' + r.toFixed(2) + '" style="fill:' + cv + '"/>' +
       pulse +
+      '</g>';
+  });
+  /* v53: empty keyword groups — a dashed circle with a plus in the group's
+     colour at the group's own centre. Tapping it (or its dashed box) opens
+     the capture sheet with the group's keywords. */
+  clusters.forEach(function(c, i){
+    if (!c.empty) return;
+    var ecv = colorVar(i);
+    var ex = c.cx.toFixed(1), ey = c.cy.toFixed(1);
+    s += '<g class="eg-node' + (state.graphSel === c.category ? ' sel' : '') + '" data-empty-cat="' + esc(c.category) + '" data-cluster-index="' + i + '">' +
+      '<circle class="eg-soft" cx="' + ex + '" cy="' + ey + '" r="15" style="fill:' + ecv + '"/>' +
+      '<circle class="eg-ring" cx="' + ex + '" cy="' + ey + '" r="15" style="stroke:' + ecv + '"/>' +
+      '<path class="eg-plus" d="M ' + (c.cx - 5).toFixed(1) + ' ' + ey + ' H ' + (c.cx + 5).toFixed(1) + ' M ' + ex + ' ' + (c.cy - 5).toFixed(1) + ' V ' + (c.cy + 5).toFixed(1) + '" style="stroke:' + ecv + '"/>' +
+      '<circle class="eg-hit" cx="' + ex + '" cy="' + ey + '" r="30" fill="transparent"/>' +
       '</g>';
   });
   clusters.forEach(function(c, i){ s += clusterLabelHtml(c, i); });
@@ -17196,13 +17914,20 @@ function getBounds(clusters){
   clusters.forEach(function(c){
     minX = Math.min(minX, c.lx); minY = Math.min(minY, c.ly);
     maxX = Math.max(maxX, c.lx + LABEL_W); maxY = Math.max(maxY, c.ly + c.labelH);
+    /* v53: an empty group's dashed circle belongs to the bounds too, so the
+       fit never leaves it half outside the screen. */
+    if (c.empty){
+      minX = Math.min(minX, c.cx - 24); maxX = Math.max(maxX, c.cx + 24);
+      minY = Math.min(minY, c.cy - 24); maxY = Math.max(maxY, c.cy + 24);
+    }
   });
   if (!isFinite(minX)) return { minX: 0, minY: 0, maxX: 440, maxY: 820 };
   return { minX: minX, minY: minY, maxX: maxX, maxY: maxY };
 }
 
 function fitView(){
-  if (!state.thoughts.length){ applyTransform(); return; }
+  var fitPre = getClusters(state.thoughts);
+  if (!state.thoughts.length && !hasEmptyCluster(fitPre)){ applyTransform(); return; }
   var vw = svgW, vh = svgH;
   if (!vw || !vh) return;
   applyGraphLayout(state.thoughts);
@@ -17291,9 +18016,14 @@ function onPointerDown(e){
     try {
       var tn = e.target;
       var lbl = tn && tn.closest ? tn.closest('.clabel') : null;
+      /* v53: an empty group's dashed circle is its own tap target. */
+      if (!lbl && tn && tn.closest){
+        var egn = tn.closest('.eg-node');
+        if (egn){ lbl = egn; }
+      }
       var hit = lbl || (tn && tn.closest ? tn.closest('[data-thought-id]') : null);
       downIsLabel = !!lbl;
-      downLabelCat = lbl && lbl.getAttribute ? lbl.getAttribute('data-category') : null;
+      downLabelCat = lbl && lbl.getAttribute ? (lbl.getAttribute('data-empty-cat') || lbl.getAttribute('data-category')) : null;
       downTargetId = hit ? hit.getAttribute('data-thought-id') : null;
     } catch (err2) {}
   } else if (keys.length === 2){
@@ -17462,7 +18192,7 @@ var SHEET_KB_SETTLE_MS = 45;  /* quiet gap after a report so a second step lands
 var SHEET_KB_GLIDE_MS = 180;  /* at-rest keyboard change: the top glides, never snaps */
 
 var SHEET_UI = { openToken: null, closeToken: null, closeTimer: 0, closeFromY: null, raised: false, restH: 0, room: 0, full: 0,
-                 closing: false, phase: '', H: 0, topBefore: null, kbCapTimer: 0, kbSettleTimer: 0 };
+                 closing: false, phase: '', H: 0, topBefore: null, kbCapTimer: 0, kbSettleTimer: 0, openedAt: 0 };
 var SHEET_PENDING = { revealId: null, afterClose: null };
 var SHEET_SAVING = false;   /* true only around the closeSheet() a save triggers */
 var SHEET_DRAG_MIN_CLOSE = 65;   /* px pulled down before the handle lets the sheet go */
@@ -17831,6 +18561,7 @@ function openSheet(preset){
   hideAllThoughtsNow();   /* one sheet at a time */
   hideMenuViewsNow();
   state.sheetOpen = true;
+  SHEET_UI.openedAt = Date.now();
   mmTrack('add_sheet_open', { thought_count_bucket: mmCountBucket(state.thoughts.length) });
   mmFirstAction('add_sheet_open');
   mmFlowSync();
@@ -17979,6 +18710,16 @@ function sheetAfterViewport(){
   ], SHEET_KB_GLIDE_MS, null, sheetClearBox, WAAPI_EASE);
 }
 
+/* Backdrop tap closes the sheet — except the synthetic click that trails the
+   very tap which opened it: an empty group on the map opens the sheet on
+   pointerup, and the browser's follow-up click lands on the backdrop that
+   just appeared there (v53). A click within 400ms of the open is that
+   gesture, not a request to close. */
+function onSheetBackdropClick(){
+  if (SHEET_UI.openedAt && (Date.now() - SHEET_UI.openedAt) < 400) return;
+  closeSheet();
+}
+
 function closeSheet(){
   if (!state.sheetOpen && el.sheetLayer.hidden) return;
   /* Closed without saving (a save sets SHEET_SAVING around closeSheet): the
@@ -18100,6 +18841,11 @@ var KW_INPUT_MIN = 16;
    auto-formed group): { cat: rawGroupKey }. Null on every normal open, after
    the chip's ×, on close and after a save. */
 var CAPTURE_TARGET = null;
+/* v53: the keyword-bundle group the sheet was opened for (a dashed empty
+   group's arc/circle/box, or a bundle group's insight add button). While set,
+   the save pins the thought to that group (pinnedGroup) whatever it says.
+   Null on every normal open, after a save and on close. */
+var CAPTURE_GROUP = null;
 var KW_INPUT_MAX = 168;
 var KW_SUGGEST_MAX = 12;
 var KW_X_SVG = '<svg class="ic" viewBox="0 0 24 24" stroke-width="2.4" aria-hidden="true"><use href="#i-x"/></svg>';
@@ -18113,12 +18859,29 @@ function resetCaptureKeywords(){
   CAPTURE_KW.sel = [];
   CAPTURE_KW.composing = false;
   CAPTURE_TARGET = null;
+  CAPTURE_GROUP = null;
   if (el.captureKwInput) el.captureKwInput.value = '';
   if (CAPTURE_CONCEPT.timer){ clearTimeout(CAPTURE_CONCEPT.timer); CAPTURE_CONCEPT.timer = 0; }
   CAPTURE_CONCEPT.composing = false;
   CAPTURE_CONCEPT.ids = [];
   hideCaptureKeywordInput();
   renderCaptureKeywords();
+}
+
+/* v53: the capture button's three states. Nothing typed and no keyword →
+   저장하기 (disabled); keywords only → 그룹 저장하기 (enabled: makes the empty
+   group); any text → 생각 저장하기 (enabled, keywords or not). */
+function updateCaptureCTA(){
+  if (!el.captureSave) return;
+  var text = String(el.captureText ? el.captureText.value : '').trim();
+  var kw = (CAPTURE_KW.sel && CAPTURE_KW.sel.length) ? CAPTURE_KW.sel.length : 0;
+  var key, what;
+  if (text){ key = 'captureCtaThought'; what = 'thought'; }
+  else if (kw){ key = 'captureCtaGroup'; what = 'group'; }
+  else { key = 'captureCtaEmpty'; what = 'empty'; }
+  el.captureSave.textContent = t(key);
+  el.captureSave.disabled = (what === 'empty');
+  if (el.captureSave.setAttribute) el.captureSave.setAttribute('data-cta', what);
 }
 
 /* The label one suggestion pill shows for a group (one meaning = one pill):
@@ -18219,6 +18982,7 @@ function renderCaptureKeywords(){
     }).join('');
   }
   renderCaptureTarget();
+  updateCaptureCTA();
 }
 
 /* v28: the group preset helpers.
@@ -18232,8 +18996,16 @@ function renderCaptureKeywords(){
    autoGroup: true — see saveNewThought(). */
 function applyCapturePreset(preset){
   CAPTURE_TARGET = null;
+  CAPTURE_GROUP = null;
   if (preset && typeof preset.cat === 'string' && preset.cat){
-    if (preset.userGroup){
+    if (preset.emptyGroup){
+      /* v53: a keyword-bundle group — its own keywords become the black chips
+         (sorted the same way as the group name), and the save is pinned to
+         the group whatever the text says. */
+      CAPTURE_GROUP = preset.cat;
+      CAPTURE_KW.sel = canonicalGroupKeywords(Array.isArray(preset.keywords) ? preset.keywords : []);
+      renderCaptureKeywords();
+    } else if (preset.userGroup){
       CAPTURE_KW.sel = [preset.cat];
       renderCaptureKeywords();
     } else {
@@ -18241,6 +19013,7 @@ function applyCapturePreset(preset){
     }
   }
   renderCaptureTarget();
+  updateCaptureCTA();
 }
 
 function captureHasUserTags(){
@@ -18886,7 +19659,11 @@ function renderCaptureManual(){
   if (!el.captureManualResults) return;
   var q = String((el.captureManualSearch && el.captureManualSearch.value) || CAPTURE_LINKS.query || '');
   if (!q.trim()){
-    el.captureManualResults.innerHTML = '<div class="pv-empty">' + esc(t('captureManualEmptyStart')) + '</div>';
+    /* v53: no hint line under the field while nothing is typed; the box is
+       left empty (and hidden by .cap-manual-results:empty) so no blank band
+       sits between the field and the Save button. A real search with no hit
+       still shows captureManualNoMatch below. */
+    el.captureManualResults.innerHTML = '';
     return;
   }
   var found = searchThoughtsForLink(q, captureConnectedIds(), 8);
@@ -18921,7 +19698,7 @@ function onCapturePickedClick(e){
 }
 
 function onCaptureInput(){
-  el.captureSave.disabled = !String(el.captureText.value || '').trim();
+  updateCaptureCTA();
   updateCapturePreview();
   /* The caution only follows the text; it never touches the Save button. */
   checkCaptureSensitive();
@@ -18979,6 +19756,8 @@ function updateCapturePreview(){
        save will join — as long as the person has not added tags of their own. */
     var tg = captureTargetActive();
     if (tg) cat = tg.cat;
+    /* v53: a sheet opened from an empty keyword group names that group. */
+    if (CAPTURE_GROUP) cat = CAPTURE_GROUP;
     var draft = { text: text, keywords: kws, category: cat, userKeywords: uk };
     CAPTURE_LINKS.items = matchThoughts(draft, state.thoughts);
     /* A Sorting draft that overlaps an existing Sorting thought would be
@@ -19014,7 +19793,8 @@ function saveNewThought(){
      as the person added tags of their own (or dropped the chip), so their
      own choice is never overridden. */
   var tgSave = captureTargetActive();
-  if (tgSave) category = tgSave.cat;
+  if (CAPTURE_GROUP) category = CAPTURE_GROUP;
+  else if (tgSave) category = tgSave.cat;
   /* v28: an auto-formed group (category 만든 키워드 교집합, members autoGroup)
      is kept by formingGroupName only while the thought is a pool member
      (autoGroup true) AND still carries the group's shared keyword — a plain
@@ -19035,7 +19815,7 @@ function saveNewThought(){
      stay empty (thoughts saved earlier from a photo keep theirs untouched).
      v22: userKeywords keeps the tags the person entered themselves apart
      from the auto keywords for user-keyword-first grouping. */
-  var draft = { id: id, text: text, category: category, keywords: keywords, userKeywords: userKeywords, autoGroup: autoGroupSave, createdAt: now, x: 0, y: 0, photoIds: [], fromOcr: false, summary: '' };
+  var draft = { id: id, text: text, category: category, keywords: keywords, userKeywords: userKeywords, autoGroup: autoGroupSave, pinnedGroup: CAPTURE_GROUP ? CAPTURE_GROUP : '', createdAt: now, x: 0, y: 0, photoIds: [], fromOcr: false, summary: '' };
   var existing = state.thoughts.slice();
   var candidates = matchThoughts(draft, existing);
   /* Only the rows still switched on become links. The switched-off ids are
@@ -19088,12 +19868,12 @@ function saveNewThought(){
      reopened mid-exit. */
   SHEET_PENDING.afterClose = function(){
     el.captureText.value = '';
-    el.captureSave.disabled = true;
     resetCaptureLinks();
     resetCapturePhotos();
     resetCaptureKeywords();
     resetCaptureSensitive();
     updateCapturePreview();
+    updateCaptureCTA();
   };
   renderAll();
   if (state.view === 'graph'){
@@ -21960,6 +22740,8 @@ function importRestoreBackup(){
       /* v26: bring back the backup's group display names; an older backup
          without them leaves the names already here untouched. */
       importApplyGroupNames(payload);
+      /* v53: empty keyword-bundle groups come back with the backup too. */
+      importApplyEmptyGroups(payload);
       state.groupNames = loadGroupNames();
       state.ringSel = null;
       state.subSel = null;
@@ -23680,6 +24462,13 @@ function thoughtsBackupRows(list){
       fromOcr: !!t.fromOcr,
       summary: t.summary || '',
       autoGroup: t.autoGroup,
+      /* v53: the person's own keyword tags and the group a thought is pinned
+         to (pinnedGroup) travel too, so a restored empty-group member — and
+         every user keyword group — comes back into its own group. Older
+         files without them restore exactly as before. */
+      userKeywords: (t.userKeywords || []).slice(),
+      userGroup: !!t.userGroup,
+      pinnedGroup: t.pinnedGroup || '',
       x: t.x,
       y: t.y
     });
@@ -23781,6 +24570,8 @@ function thoughtsBackupJson(list, photos){
     photoCount: count,
     /* v26: group display names travel with the backup (absent in old files). */
     groupNames: loadGroupNames(),
+    /* v53: empty keyword-bundle groups travel with the backup too. */
+    emptyGroups: loadEmptyGroups(),
     photos: map,
     thoughts: rows
   }, null, 2);
@@ -23891,6 +24682,7 @@ function buildThoughtsZipBlob(rows, list, now){
     photoCount: ix.entries.length,
     photoIndex: ix.index,
     groupNames: loadGroupNames(),
+    emptyGroups: loadEmptyGroups(),
     thoughts: rows
   };
   w.add('thoughts.json', JSON.stringify(meta, null, 2));
@@ -24330,7 +25122,7 @@ function bindEvents(){
     el.sheetGrab.addEventListener('touchend', onSheetGrabTouchEnd);
     el.sheetGrab.addEventListener('touchcancel', onSheetGrabTouchCancel);
   }
-  el.sheetBackdrop.addEventListener('click', closeSheet);
+  el.sheetBackdrop.addEventListener('click', onSheetBackdropClick);
   el.sheetClose.addEventListener('click', closeSheet);
   el.captureText.addEventListener('input', onCaptureInput);
   el.captureText.addEventListener('compositionstart', onCaptureTextCompositionStart);
@@ -24375,7 +25167,8 @@ function bindEvents(){
   if (el.capturePhotoInput && el.capturePhotoInput.addEventListener){
     el.capturePhotoInput.addEventListener('change', onCapturePhotoPick);
   }
-  el.captureSave.addEventListener('click', saveNewThought);
+  /* v53: the capture button is three-state (저장하기 / 그룹 저장하기 / 생각 저장하기). */
+  el.captureSave.addEventListener('click', onCaptureSaveClick);
   if (el.settingsSample && el.settingsSample.addEventListener){
     el.settingsSample.addEventListener('click', function(e){
       if (e && e.preventDefault) e.preventDefault();
@@ -24390,6 +25183,15 @@ function bindEvents(){
   }
   if (el.sampleConfirm && el.sampleConfirm.addEventListener){
     el.sampleConfirm.addEventListener('click', confirmSampleFill);
+  }
+  if (el.dupBackdrop && el.dupBackdrop.addEventListener){
+    el.dupBackdrop.addEventListener('click', closeDupNotice);
+  }
+  if (el.dupCancel && el.dupCancel.addEventListener){
+    el.dupCancel.addEventListener('click', closeDupNotice);
+  }
+  if (el.dupOpen && el.dupOpen.addEventListener){
+    el.dupOpen.addEventListener('click', onDupOpenTap);
   }
   if (el.sampleDialog && el.sampleDialog.addEventListener){
     el.sampleDialog.addEventListener('transitionend', onSampleDialogTransitionEnd);
@@ -24516,6 +25318,7 @@ function bindEvents(){
     document.addEventListener('keydown', function(e){
       if (!e || e.key !== 'Escape') return;
       if (PWA_NOTICE.open){ closePwaBackupNotice(true); return; }
+      if (DUP_UI.open){ hideDupLayerNow(); return; }
       if (PHOTO_LIGHT.open){ closePhotoLightbox(); return; }
       if (SAMPLE_UI.open){ closeSampleConfirm(); return; }
       if (el.deleteLayer && !el.deleteLayer.hidden){ closeDeleteConfirm(); return; }
