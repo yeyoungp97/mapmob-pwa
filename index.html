@@ -1120,10 +1120,18 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
      10px + 1px border), which INSIGHT_HEAD_FOLD mirrors in script. */
   #insightSheet.expanded #insightGrab{ padding-bottom: 10px; border-bottom: 1px solid var(--line); }
   /* v27: the round button at the right end of the insight head is the pencil
-     that renames the group. It takes the old fold chevron's circle — same
-     26px size, --surface-2 fill, --ink-2 glyph, --surface-3 while pressed,
-     on both light and dark themes — so only the glyph inside changed. */
+     that renames the group.
+     v55 (user: "그룹명 수정하기 버튼에 배경 없애 주고, 그룹명이랑 가로선으로
+     중앙 배치 맞추자"): no circle behind it any more — the glyph alone sits on
+     the card, on the same horizontal centre line as the group name. The 26px
+     box is unchanged so the head's geometry (icon · title · pencil) does not
+     move; a transparent ::after pad widens the tappable area to 44×44 without
+     taking any layout space. No background on hover / active either: the
+     touch feedback is a light opacity dip (and the hover ink step). The svg
+     is nudged 0.5px up so the pencil's ink centre (its path sits 0.5 unit low
+     inside the 24 grid) lands on the title's ink centre. */
   .is-edit{
+    position: relative;
     flex: none;
     width: 26px;
     height: 26px;
@@ -1131,13 +1139,23 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--surface-2);
+    background: transparent;
     color: var(--ink-2);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background .15s ease, color .15s ease;
+    -webkit-tap-highlight-color: transparent;
+    transition: color .15s ease, opacity .15s ease;
+  }
+  .is-edit::after{
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
   }
   .is-edit svg{
     width: 15px;
@@ -1148,10 +1166,11 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
+    transform: translateY(-0.5px);
   }
-  .is-edit:active{ background: var(--surface-3); }
+  .is-edit:active{ background: transparent; opacity: .55; }
   @media (hover: hover){
-    .is-edit:hover{ background: var(--surface-3); }
+    .is-edit:hover{ background: transparent; color: var(--ink); }
   }
   .is-edit[hidden]{ display: none !important; }
   .is-list-wrap{
@@ -1719,6 +1738,17 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   .eg-node .eg-plus{ fill: none; stroke-width: 1.8; stroke-linecap: round; }
   .eg-node.sel .eg-ring{ stroke-width: 2.4; }
   .eg-node.sel .eg-soft{ fill-opacity: .15; }
+  /* v55: a ~0.5s press on an empty (dashed) group — the ring arc, the map's
+     dashed circle or its dashed box — opens the delete question
+     (bindEmptyGroupPress). No iOS callout, magnifier or text selection may
+     come up instead while the finger rests on the SVG. */
+  .ring-seg.is-empty,
+  .eg-node,
+  .clabel.is-empty{
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
   /* A tap on the empty canvas puts every group's white insight box away at
      once; the next tap on the empty canvas brings the whole set back. The
      class sits on #graphHost, which outlives the SVG that renderGraph()
@@ -11499,6 +11529,53 @@ function isEmptyKeywordGroupCategory(name){
   return true;
 }
 
+/* v55: the cluster of a dashed empty group right now — a registry entry with
+   no thought carrying its category. Only this counts for the long-press
+   delete: a group that holds thoughts never matches, even if it started as an
+   empty group (its registry entry stays as the group's identity). */
+function emptyGroupClusterFor(name){
+  if (!name) return null;
+  var clusters = getClusters(state.thoughts);
+  for (var i = 0; i < clusters.length; i++){
+    if (clusters[i] && clusters[i].empty && clusters[i].category === name) return clusters[i];
+  }
+  return null;
+}
+
+/* v55: delete an empty (dashed) group for good: its mapmob:emptyGroups:v1 entry
+   leaves the registry (saveEmptyGroups — sync.js wraps it to schedule Cloud
+   Sync, the same user_settings.data.emptyGroups path), a selection that
+   pointed at it is dropped first, and both views redraw at once. No thought
+   is touched: an empty group has none. */
+function deleteEmptyGroup(name){
+  if (!name || !emptyGroupClusterFor(name)) return false;
+  var list = loadEmptyGroups();
+  var out = [], removed = false;
+  for (var i = 0; i < list.length; i++){
+    if (list[i].name === name){ removed = true; continue; }
+    out.push(list[i]);
+  }
+  if (!removed) return false;
+  var wasSel = (state.ringSel === name) || (state.graphSel === name) || (INSIGHT.src && INSIGHT.cat === name);
+  if (wasSel){
+    /* Let go of the group first: an in-flight move is cut and the card is put
+       away at once (both the ring's and the map's card), then the redraw below
+       paints the views without it. */
+    cancelInsightDismiss();
+    cancelInsightAutoClose();
+    cancelInsightRestore();
+    if (state.ringSel === name) state.ringSel = null;
+    if (state.graphSel === name) state.graphSel = null;
+    state.subSel = null;
+    hideInsightCard();
+  }
+  saveEmptyGroups(out);
+  renderAll();
+  if (state.view === 'graph') renderGraphInsight();
+  showToast(t('toastGroupDeleted'));
+  return true;
+}
+
 /* An existing group that already answers to this keyword bundle: a registry
    group with the same bundle, or a solid group whose category name splits
    into the same keywords (뇌, 뇌 · 생각, or an ordinary user-keyword group
@@ -12662,6 +12739,7 @@ var I18N = {
     emptyGroupMeta: '0 thoughts · Empty group',
     ringEmptySegAria: function(name){ return 'Empty group ' + name + ', tap to add a thought'; },
     toastGroupCreated: 'Empty group created',
+    toastGroupDeleted: 'Empty group deleted',
     captureLinksStart: 'Automatically links related thoughts',
     captureLinksNone: 'No links yet — this starts a new cluster',
     captureLinksConnected: 'connected',
@@ -12986,6 +13064,7 @@ var I18N = {
     emptyGroupMeta: '생각 0개 · 빈 그룹',
     ringEmptySegAria: function(name){ return '빈 그룹 ' + name + ', 눌러서 생각 추가'; },
     toastGroupCreated: '빈 그룹을 만들었어요',
+    toastGroupDeleted: '빈 그룹을 삭제했어요',
     captureLinksStart: '관련된 생각을 자동으로 연결해요',
     captureLinksNone: '아직 연결이 없어요 — 새 클러스터예요',
     captureLinksConnected: '연결됨',
@@ -18141,10 +18220,13 @@ function onPointerUp(e, cancelled){
     var isTap = movedPx <= 6;
     downTargetId = null; downIsLabel = false; downLabelCat = null; panState = null; pinchState = null;
     if (isTap && !cancelled){
+      /* v55: a lift that ends a long-press on an empty group belongs to the
+         delete dialog that just opened, not to the group under the finger. */
+      if (egPressTakeSwallow()){ /* swallowed */ }
       /* A white box is a way in, like an arc on the ring: it opens that group's
          insight card (its reading and the thoughts inside it). The card's own
          rows are what open a thought. */
-      if (label) openGraphInsight(labelCat);
+      else if (label) openGraphInsight(labelCat);
       else if (id) toggleNodePop(id);
       /* With a dot's popover open the empty canvas belongs to it: the tap puts
          the popover away and leaves the insight boxes as they are. A card that
@@ -20598,8 +20680,8 @@ function detailReadHtml(t, nb){
 
 /* ---------- custom confirmation dialog (a thought, every thought, or Trash) ---------- */
 var DELETE_ANIM_MS = 300;
-var DELETE_UI = { openToken: null, closeToken: null, closeTimer: 0, mode: 'thought' };
-/* One dialog, three questions, the same two buttons. The mode says which work
+var DELETE_UI = { openToken: null, closeToken: null, closeTimer: 0, mode: 'thought', name: '' };
+/* One dialog, four questions (v54 thought / all / Trash, v55 empty group), the same two buttons. The mode says which work
    the confirm button will do, and every line above it is written when it
    opens, so the dialog never shows one question over another's work. Both the
    single delete and Delete all thoughts send their thoughts to the Trash (30
@@ -20626,6 +20708,13 @@ var DELETE_COPY = {
       title: 'Empty Trash?',
       desc: 'All {n} thoughts in Trash will be permanently deleted and cannot be recovered.',
       confirm: 'Empty Trash'
+    },
+    emptyGroup: {
+      /* v55: long-press on a dashed empty group */
+      kicker: '',
+      title: 'Delete this empty group?',
+      desc: 'The group "{name}" has no thoughts yet. Deleting it removes only this empty group.',
+      confirm: 'Delete'
     }
   },
   ko: {
@@ -20649,19 +20738,26 @@ var DELETE_COPY = {
       title: '휴지통을 비울까요?',
       desc: '휴지통에 있는 생각 {n}개가 모두 완전히 삭제되고 되돌릴 수 없어요.',
       confirm: '휴지통 비우기'
+    },
+    emptyGroup: {
+      /* v55: long-press on a dashed empty group */
+      kicker: '',
+      title: '이 빈 그룹을 삭제할까요?',
+      desc: '"{name}" 그룹은 아직 생각이 없어요. 삭제하면 이 빈 그룹만 사라져요.',
+      confirm: '삭제'
     }
   }
 };
 
-function deleteCopyFor(mode, n){
+function deleteCopyFor(mode, n, name){
   var book = DELETE_COPY[activeLang()] || DELETE_COPY.en;
   var c = book[mode] || book.thought;
   return {
     kicker: c.kicker,
     title: c.title,
     /* Numerals only for the count, so the sentence reads the same at 1 and
-       at 120. */
-    desc: c.desc.replace('{n}', String(n)),
+       at 120. v55: the empty-group question names the group ({name}). */
+    desc: c.desc.replace('{n}', String(n)).replace('{name}', String(name || '')),
     confirm: c.confirm
   };
 }
@@ -20670,7 +20766,7 @@ function applyDeleteCopy(mode){
   /* Empty Trash counts what is waiting in Trash; the other two count the
      thoughts on the map. */
   var n = (mode === 'emptyTrash') ? loadTrash().length : (state.thoughts || []).length;
-  var c = deleteCopyFor(mode, n);
+  var c = deleteCopyFor(mode, n, DELETE_UI.name || '');
   /* v46/v47: every mode now carries no kicker copy (v47 removed the red
      top line from thought/all too), so the row stays hidden and the
      title takes the top of the card with its 8px lead dropped. */
@@ -20702,6 +20798,7 @@ function finishDeleteClose(){
 
 function hideDeleteLayerNow(){
   state.deleteConfirm = false;
+  DELETE_UI.name = '';
   DELETE_UI.openToken = null;
   DELETE_UI.closeToken = null;
   if (DELETE_UI.closeTimer){ clearTimeout(DELETE_UI.closeTimer); DELETE_UI.closeTimer = 0; }
@@ -20712,13 +20809,20 @@ function hideDeleteLayerNow(){
   }
 }
 
-function openDeleteConfirm(mode){
-  var m = (mode === 'emptyTrash') ? 'emptyTrash' : (mode === 'all' ? 'all' : 'thought');
-  /* Nothing to ask about: no thought on screen, nothing saved, or nothing
-     waiting in Trash. */
+function openDeleteConfirm(mode, opts){
+  var m = (mode === 'emptyTrash') ? 'emptyTrash' : (mode === 'all' ? 'all' : (mode === 'emptyGroup' ? 'emptyGroup' : 'thought'));
+  /* Nothing to ask about: no thought on screen, nothing saved, nothing
+     waiting in Trash, or (v55) no dashed empty group by that name. */
   if (m === 'all'){ if (!(state.thoughts || []).length) return; }
   else if (m === 'emptyTrash'){ purgeTrash(); if (!loadTrash().length) return; }
+  else if (m === 'emptyGroup'){
+    var egName = (opts && opts.name) ? String(opts.name) : '';
+    /* Strictly an empty group: a group that holds thoughts never gets here. */
+    if (!egName || !emptyGroupClusterFor(egName)) return;
+    DELETE_UI.name = egName;
+  }
   else if (!state.detailId) return;
+  if (m !== 'emptyGroup') DELETE_UI.name = '';
   DELETE_UI.mode = m;
   applyDeleteCopy(m);
   state.deleteConfirm = true;
@@ -21427,8 +21531,14 @@ function saveEdit(){
 }
 
 function confirmDelete(){
-  /* The same dialog may be asking about every thought, or about emptying the
-     Trash, instead of about one thought. */
+  /* The same dialog may be asking about every thought, about emptying the
+     Trash, or (v55) about an empty dashed group, instead of about one thought. */
+  if (DELETE_UI.mode === 'emptyGroup'){
+    var egName = DELETE_UI.name;
+    hideDeleteLayerNow();
+    DELETE_UI.mode = 'thought';
+    return deleteEmptyGroup(egName);
+  }
   if (DELETE_UI.mode === 'emptyTrash'){
     hideDeleteLayerNow();
     DELETE_UI.mode = 'thought';
@@ -24051,6 +24161,167 @@ function bindKwDrag(){
   document.addEventListener('contextmenu', kwDragContextMenu, true);
 }
 
+/* ---------- v55: long-press an empty (dashed) group to delete it ---------- */
+/* User (2027-01-02): "생각이 비어 있는 점선 그룹을 롱터치하면 삭제할지 물어보는
+   팝업을 주자."
+
+   Targets — strictly the dashed empty groups of mapmob:emptyGroups:v1 with no
+   thought in them yet:
+     · ring view: a ring arc .ring-seg.is-empty (its dashed capsule outline)
+     · map view:  the dashed circle .eg-node or the dashed box .clabel.is-empty
+   A group that holds thoughts never starts a hold.
+
+   Gesture — pointer events (mouse + touch): press and hold 500ms with the
+   finger still (≤ 10px, the v50 keyword-pill convention). Any travel past the
+   slop, pointerup, pointercancel or pointerleave cancels the timer. When the
+   hold completes the dialog opens straight away, a 15ms haptic fires where the
+   device offers navigator.vibrate, and the tap / click the lift would send to
+   the group is swallowed (egPressTakeSwallow for the map's pointerup tap,
+   egPressClick for the ring's click) so the capture sheet never opens behind
+   the dialog. The dialog ignores its own first 450ms of clicks so a lift that
+   lands on it is not a tap on 취소 / 삭제. Nothing here reads
+   prefers-reduced-motion. */
+var EG_PRESS = {
+  pending: false, fired: false, pointerId: null, kind: '', name: '',
+  x0: 0, y0: 0, timer: 0, swallow: false, swallowUntil: 0, openedAt: 0
+};
+var EG_PRESS_HOLD_MS = 500;      /* press and hold before the dialog opens */
+var EG_PRESS_SLOP = 10;          /* px of travel that cancels a pending hold */
+var EG_PRESS_SWALLOW_MS = 1200;  /* how long a lift's tap stays swallowed */
+var EG_PRESS_GHOST_MS = 450;     /* dialog ignores clicks right after opening */
+
+/* The empty group a pointerdown landed on (its name), or '' when the target
+   is not a dashed empty group in the view that is up. */
+function egEmptyNameFromTarget(target){
+  if (!target || !target.closest) return '';
+  if (state.view === 'ring'){
+    var seg = target.closest('#ringSvg .ring-seg.is-empty');
+    if (!seg) return '';
+    var idx = parseInt(seg.getAttribute('data-cluster-index'), 10);
+    if (isNaN(idx) || idx < 0) return '';
+    var clusters = getClusters(state.thoughts);
+    var c = clusters[idx];
+    return (c && c.empty) ? String(c.category || '') : '';
+  }
+  if (state.view === 'graph'){
+    var node = target.closest('#graphHost .eg-node');
+    if (node) return String(node.getAttribute('data-empty-cat') || '');
+    var box = target.closest('#graphHost .clabel.is-empty');
+    if (box) return String(box.getAttribute('data-category') || '');
+  }
+  return '';
+}
+
+function egPressDown(e){
+  if (!e) return;
+  if (e.isPrimary === false) return;
+  if (e.pointerType === 'mouse' && e.button) return;
+  if (EG_PRESS.pending) return;
+  if (state.deleteConfirm || state.sheetOpen || state.editing) return;
+  if (state.view !== 'ring' && state.view !== 'graph') return;
+  if (el.deleteLayer && !el.deleteLayer.hidden) return;
+  if (el.sheetLayer && !el.sheetLayer.hidden) return;
+  var name = egEmptyNameFromTarget(e.target);
+  if (!name || !emptyGroupClusterFor(name)) return;
+  EG_PRESS.pending = true;
+  EG_PRESS.fired = false;
+  EG_PRESS.pointerId = (e.pointerId === undefined) ? null : e.pointerId;
+  EG_PRESS.kind = state.view;
+  EG_PRESS.name = name;
+  EG_PRESS.x0 = Number(e.clientX) || 0;
+  EG_PRESS.y0 = Number(e.clientY) || 0;
+  if (EG_PRESS.timer) clearTimeout(EG_PRESS.timer);
+  EG_PRESS.timer = setTimeout(egPressFire, EG_PRESS_HOLD_MS);
+}
+
+function egPressCancel(){
+  if (EG_PRESS.timer){ clearTimeout(EG_PRESS.timer); EG_PRESS.timer = 0; }
+  EG_PRESS.pending = false;
+}
+
+function egPressFire(){
+  EG_PRESS.timer = 0;
+  if (!EG_PRESS.pending) return;
+  var name = EG_PRESS.name;
+  EG_PRESS.pending = false;
+  if (!name || !emptyGroupClusterFor(name)) return;
+  EG_PRESS.fired = true;
+  EG_PRESS.openedAt = Date.now();
+  EG_PRESS.swallow = true;
+  EG_PRESS.swallowUntil = EG_PRESS.openedAt + EG_PRESS_SWALLOW_MS;
+  try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) {}
+  openDeleteConfirm('emptyGroup', { name: name });
+}
+
+function egPressMove(e){
+  if (!EG_PRESS.pending || !e) return;
+  if (EG_PRESS.pointerId !== null && e.pointerId !== undefined && e.pointerId !== EG_PRESS.pointerId) return;
+  var x = Number(e.clientX), y = Number(e.clientY);
+  if (!isFinite(x) || !isFinite(y)) return;
+  var dx = x - EG_PRESS.x0, dy = y - EG_PRESS.y0;
+  if (dx * dx + dy * dy > EG_PRESS_SLOP * EG_PRESS_SLOP) egPressCancel();
+}
+
+function egPressUp(e){
+  if (!e) return;
+  if (EG_PRESS.pointerId !== null && e.pointerId !== undefined && e.pointerId !== EG_PRESS.pointerId) return;
+  if (EG_PRESS.pending) egPressCancel();
+  /* The lift after the dialog opened still sends its tap: keep it swallowed
+     a little longer so the click never reaches the group. */
+  if (EG_PRESS.fired && EG_PRESS.swallow){
+    var until = Date.now() + EG_PRESS_SWALLOW_MS;
+    if (until > EG_PRESS.swallowUntil) EG_PRESS.swallowUntil = until;
+  }
+}
+
+/* The map view acts on a tap at pointerup, not on click: the lift that ends a
+   completed hold is taken here and dropped. */
+function egPressTakeSwallow(){
+  if (!EG_PRESS.swallow) return false;
+  if (Date.now() > EG_PRESS.swallowUntil){ EG_PRESS.swallow = false; return false; }
+  EG_PRESS.swallow = false;
+  return true;
+}
+
+/* The ring view acts on click: swallow the lift's click. A click that lands
+   on the fresh dialog inside its ghost window is swallowed too; after that
+   only a click still inside the ring / map canvas counts as the lift's own. */
+function egPressClick(e){
+  if (!EG_PRESS.swallow) return;
+  if (Date.now() > EG_PRESS.swallowUntil){ EG_PRESS.swallow = false; return; }
+  var t = e && e.target;
+  var inCanvas = !!(t && t.closest && t.closest('#ringSvg, #graphHost'));
+  var ghost = EG_PRESS.openedAt && (Date.now() - EG_PRESS.openedAt) < EG_PRESS_GHOST_MS;
+  if (!inCanvas && !ghost) return;
+  EG_PRESS.swallow = false;
+  if (e.preventDefault) e.preventDefault();
+  if (e.stopPropagation) e.stopPropagation();
+}
+
+function egPressGhostGuard(){
+  return DELETE_UI.mode === 'emptyGroup' && EG_PRESS.openedAt && (Date.now() - EG_PRESS.openedAt) < EG_PRESS_GHOST_MS;
+}
+
+/* A long press must not raise the browser's own callout / context menu. */
+function egPressContextMenu(e){
+  if (!EG_PRESS.pending && !(EG_PRESS.fired && (Date.now() - EG_PRESS.openedAt) < 700)) return;
+  var t = e && e.target;
+  if (!t || !t.closest) return;
+  if (!t.closest('#ringSvg .ring-seg.is-empty, #graphHost .eg-node, #graphHost .clabel.is-empty')) return;
+  if (e.preventDefault) e.preventDefault();
+  if (e.stopPropagation) e.stopPropagation();
+}
+
+function bindEmptyGroupPress(){
+  if (typeof document === 'undefined' || !document.addEventListener) return;
+  document.addEventListener('pointerdown', egPressDown, true);
+  document.addEventListener('pointermove', egPressMove, true);
+  document.addEventListener('pointerup', egPressUp, true);
+  document.addEventListener('pointercancel', egPressUp, true);
+  document.addEventListener('click', egPressClick, true);
+  document.addEventListener('contextmenu', egPressContextMenu, true);
+}
+
 /* ---------- v48: edge-swipe back from both screen edges ---------- */
 /* The pages that own a back arrow — the thought screen #detailView (reading and
    edit mode), the drawer's pages #settingsView / #aboutView / #privacyView /
@@ -25153,6 +25424,7 @@ function bindEvents(){
   bindMenuView(IMPORT);
   bindSwipeBack();   /* v48: edge-swipe back from both screen edges */
   bindKwDrag();      /* v50: long-press drag reorder of the chosen keyword pills */
+  bindEmptyGroupPress();   /* v55: long-press an empty (dashed) group to delete it */
   if (el.importTextarea && el.importTextarea.addEventListener){
     el.importTextarea.addEventListener('input', importOnTextareaInput);
   }
@@ -25453,7 +25725,10 @@ function bindEvents(){
   if (el.sampleDialog && el.sampleDialog.addEventListener){
     el.sampleDialog.addEventListener('transitionend', onSampleDialogTransitionEnd);
   }
-  el.deleteBackdrop.addEventListener('click', closeDeleteConfirm);
+  el.deleteBackdrop.addEventListener('click', function(){ if (egPressGhostGuard()) return; closeDeleteConfirm(); });
+  /* v55: the first 450ms of the empty-group dialog belong to the lift that
+     opened it — a tap there never cancels or confirms by accident. */
+  el.deleteLayer.addEventListener('click', function(e){ if (egPressGhostGuard()){ if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); } }, true);
   el.deleteCancel.addEventListener('click', closeDeleteConfirm);
   el.deleteConfirm.addEventListener('click', confirmDelete);
   el.deleteDialog.addEventListener('transitionend', onDeleteDialogTransitionEnd);
