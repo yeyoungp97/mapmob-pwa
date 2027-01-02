@@ -4967,6 +4967,59 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
     word-break: break-word;
     overflow-wrap: anywhere;
   }
+  /* v54: checklist rows on the reading screen. A line written as "☐ ..." /
+     "[ ] ..." (unchecked) or "■ ..." / "☑ ..." / "[x] ..." (checked) is a real
+     tap row: an 18px rounded square that fills solid when checked — the fill
+     alone says checked (no tick mark), the text is never struck through and
+     never dimmed (full ink in both states), and the row's padding gives the
+     box a comfortable touch area. */
+  .cl-list{ margin: 8px 0 0; display: flex; flex-direction: column; }
+  .cl-row{
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 2px 10px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: -.01em;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .cl-box{
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin-top: 3px;
+    border-radius: 4px;
+    border: 1.5px solid var(--ink-2);
+    background: transparent;
+    transition: background-color .16s ease, border-color .16s ease;
+  }
+  .cl-row.is-checked .cl-box{
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .cl-text{
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .cl-row:active .cl-box{ opacity: .72; }
+  .cl-gap{ height: 6px; }
   /* One-line extractive summary for a thought whose text came from a photo
      (OCR or a pasted transcription): a quiet card at the top of the body,
      above the thought's own words. Only drawn when the thought carries one. */
@@ -5278,6 +5331,7 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   html[lang="ko"] .ct-empty,
   html[lang="ko"] .d-text,
   html[lang="ko"] .d-body,
+  html[lang="ko"] .cl-text,
   html[lang="ko"] .d-lab,
   html[lang="ko"] .edit-note,
   html[lang="ko"] .edit-text,
@@ -6264,6 +6318,8 @@ const GA4_MEASUREMENT_ID = 'G-TKH7QND9YK'; /* the one line: GA4 measurement ID (
   html.font-large .d-summary-text{ font-size: 16.5px; }
   html.font-large .d-text{ font-size: clamp(26px, 7.4vw, 32px); line-height: 1.36; }
   html.font-large .d-body{ font-size: 18px; line-height: 1.62; }
+  html.font-large .cl-row{ font-size: 19px; }
+  html.font-large .cl-box{ width: 21px; height: 21px; margin-top: 4px; }
   html.font-large .chip{ font-size: 14px; padding: 6px 11px; }
   html.font-large .d-num{ font-size: 36px; }
   html.font-large .d-ord-unit{ font-size: 24px; }
@@ -9003,7 +9059,7 @@ function conceptMatchToken(tok){
 }
 
 function extractConceptIds(text){
-  var s = String(text === null || text === undefined ? '' : text).toLowerCase();
+  var s = stripChecklistMarkers(String(text === null || text === undefined ? '' : text)).toLowerCase();
   try { if (s.normalize) s = s.normalize('NFC'); } catch (e) {}
   var toks = s.split(/[^0-9a-z\uac00-\ud7a3]+/);
   var out = [];
@@ -9296,11 +9352,17 @@ function scheduleCaptureConceptRefresh(){
 }
 
 function onCaptureTextCompositionStart(){ CAPTURE_CONCEPT.composing = true; }
-function onCaptureTextCompositionEnd(){ CAPTURE_CONCEPT.composing = false; scheduleCaptureConceptRefresh(); }
+function onCaptureTextCompositionEnd(){
+  CAPTURE_CONCEPT.composing = false;
+  /* v54: a marker just committed with the IME still converts right after. */
+  if (handleChecklistTyping(el.captureText)){ updateCaptureCTA(); updateCapturePreview(); }
+  scheduleCaptureConceptRefresh();
+}
 
 function extractKeywords(text, tagInput){
   var out = [];
-  var plain = String(text || '').replace(new RegExp('#[0-9A-Za-z_' + KO + '-]+', 'g'), ' ');
+  /* v54: a checklist marker (☐ ■ ☑ [ ] [x] [X]) at a line start is not a word. */
+  var plain = stripChecklistMarkers(String(text || '')).replace(new RegExp('#[0-9A-Za-z_' + KO + '-]+', 'g'), ' ');
   var preferKo = kwPrefersKorean(plain);
   function push(w){
     var c = kwKeywordRep(w, preferKo);
@@ -9466,7 +9528,7 @@ function detectCategory(text, keywords, tagInput){
   var bag = {};
   function add(w){ w = String(w || '').toLowerCase(); if (w) bag[w] = (bag[w] || 0) + 1; }
   (keywords || []).forEach(function(k){ add(k); });
-  rawTokens(String(text || '')).forEach(function(t){
+  rawTokens(stripChecklistMarkers(String(text || ''))).forEach(function(t){
     add(t);
     var c = canonical(t);
     if (c) add(c);
@@ -19697,7 +19759,9 @@ function onCapturePickedClick(e){
   if (x) removeCapturePick(x.getAttribute('data-pick-remove'));
 }
 
-function onCaptureInput(){
+function onCaptureInput(e){
+  /* v54: "[] " → "☐ ", Enter continues the checklist (never while composing). */
+  if (!(e && e.isComposing) && !CAPTURE_CONCEPT.composing) handleChecklistTyping(el.captureText);
   updateCaptureCTA();
   updateCapturePreview();
   /* The caution only follows the text; it never touches the Save button. */
@@ -20309,6 +20373,187 @@ function splitDetailText(text){
   return { lead: lead, rest: rest };
 }
 
+/* ---------- v54: checklist lines (☐ / ■) in the thought ----------
+   User spec (2026-01-02): typing "[] " (or "[ ] ") at the start of a line in
+   the capture or edit field turns into "☐ " at once; Enter on a checklist
+   line with content opens the next line with "☐ ", and Enter on an empty
+   "☐ " line drops the marker to leave the list. In the reading screen a line
+   that starts with ☐ / [ ] (unchecked) or ■ / ☑ / [x] / [X] (checked) is a
+   real check row: the box fills solid when checked (no tick mark), text is
+   never struck through or dimmed, and a tap flips only that line's marker —
+   the thought is stored as the same plain t.text string as before, so
+   backup, sync and older data need no new schema. */
+var CL_UNCHECKED = '\u2610';
+var CL_CHECKED = '\u25A0';
+var CL_MARK_RE = /^([ \t]*)(\u2610|\u25A0|\u2611|\[ \]|\[x\]|\[X\])(?=[ \t]|$)/;
+var CL_ENTER_RE = /(^|\n)([ \t]*)(\[\]|\[ \]) $/;
+
+function parseChecklistLine(line){
+  var src = String(line === null || line === undefined ? '' : line);
+  var m = CL_MARK_RE.exec(src);
+  if (!m) return null;
+  var mark = m[2];
+  return {
+    markStart: m[1].length,
+    markEnd: m[1].length + mark.length,
+    checked: mark === CL_CHECKED || mark === '\u2611' || mark === '[x]' || mark === '[X]'
+  };
+}
+
+/* Lines of a thought as both the reader and a tap count them: one \n split,
+   so data-cl-line always points at the very line it was drawn from. */
+function clLines(text){
+  return String(text === null || text === undefined ? '' : text).replace(/\r\n?/g, '\n').split('\n');
+}
+
+/* The marker glyphs are punctuation, never words: strip a line-leading marker
+   before keyword / category / concept extraction so ☐ ■ ☑ [ ] [x] can never
+   become a keyword or a group name. */
+function stripChecklistMarkers(text){
+  return String(text === null || text === undefined ? '' : text)
+    .replace(/^([ \t]*)(?:\u2610|\u25A0|\u2611|\[ \]|\[x\]|\[X\])(?=[ \t]|$)[ \t]?/gm, '$1');
+}
+
+/* Runs right after an input event (and after compositionend) on #captureText
+   and #editText. It only ever edits the text up to the caret, only at a line
+   start, and only when a space or a newline was the last thing typed — plain
+   "[]" inside a sentence is left alone. */
+function handleChecklistTyping(ta){
+  if (!ta) return false;
+  var v = String(ta.value || '');
+  var pos = ta.selectionStart;
+  if (typeof pos !== 'number' || pos < 0 || pos !== ta.selectionEnd) return false;
+  if (!v || pos <= 0) return false;
+  var before = v.slice(0, pos), after = v.slice(pos);
+  var changed = false;
+  var m = CL_ENTER_RE.exec(before);
+  if (m){
+    /* "[] " / "[ ] " typed at the start of a line (after optional indent) */
+    before = before.slice(0, m.index) + m[1] + m[2] + CL_UNCHECKED + ' ';
+    changed = true;
+  } else if (before.charAt(before.length - 1) === '\n'){
+    /* Enter just opened a new line: continue the checklist, or step out of it
+       when the line that ended was an empty marker. */
+    var prevStart = before.lastIndexOf('\n', before.length - 2) + 1;
+    var prevLine = before.slice(prevStart, before.length - 1);
+    var info = parseChecklistLine(prevLine);
+    if (info){
+      var content = prevLine.slice(info.markEnd).replace(/[ \t]/g, '');
+      if (content.length){
+        before = before + CL_UNCHECKED + ' ';
+      } else {
+        before = before.slice(0, prevStart) + prevLine.slice(0, info.markStart) + '\n';
+      }
+      changed = true;
+    }
+  }
+  if (!changed) return false;
+  var next = before + after;
+  if (next === v) return false;
+  ta.value = next;
+  try { ta.setSelectionRange(before.length, before.length); } catch (err) {}
+  return true;
+}
+
+/* The reading screen's thought body. Without a checklist line it is exactly
+   the old layout (splitDetailText: opening line/sentence as .d-text, the rest
+   as .d-body). As soon as one line starts with a checklist marker the text is
+   drawn line by line: checklist lines become tap rows with a box, plain lines
+   keep .d-text for the opening block and .d-body after it. The saved text is
+   never changed here — data-cl-line is the line's own index in t.text. */
+function detailTextHtml(t){
+  var lines = clLines(t && t.text);
+  var hasCl = false;
+  for (var k = 0; k < lines.length; k++){ if (parseChecklistLine(lines[k])){ hasCl = true; break; } }
+  if (!hasCl){
+    var parts = splitDetailText(t.text);
+    return '<h1 class="d-text">' + esc(parts.lead) + '</h1>' +
+      (parts.rest ? '<p class="d-body">' + esc(parts.rest) + '</p>' : '');
+  }
+  var first = 0, last = lines.length - 1;
+  while (first <= last && !lines[first].trim()) first++;
+  while (last >= first && !lines[last].trim()) last--;
+  var out = '';
+  var buf = [];
+  var titleDone = false;
+  var listOpen = false;
+  var gapPending = false;
+  function flushPlain(){
+    gapPending = false;
+    if (!buf.length) return;
+    var txt = buf.join('\n').replace(/^\n+|\n+$/g, '');
+    buf = [];
+    if (!txt) return;
+    if (!titleDone){
+      titleDone = true;
+      out += '<h1 class="d-text">' + esc(txt) + '</h1>';
+      return;
+    }
+    out += '<p class="d-body">' + esc(txt) + '</p>';
+  }
+  for (var i = first; i <= last; i++){
+    var line = lines[i];
+    var info = parseChecklistLine(line);
+    if (info){
+      flushPlain();
+      titleDone = true;
+      gapPending = false;
+      if (!listOpen){ out += '<div class="cl-list">'; listOpen = true; }
+      var content = line.slice(info.markEnd).replace(/^[ \t]+/, '');
+      out += '<button class="cl-row' + (info.checked ? ' is-checked' : '') + '" type="button" role="checkbox" aria-checked="' + (info.checked ? 'true' : 'false') + '" data-cl-line="' + i + '">' +
+        '<span class="cl-box" aria-hidden="true"></span>' +
+        '<span class="cl-text">' + esc(content) + '</span>' +
+        '</button>';
+      continue;
+    }
+    if (!line.trim()){
+      if (buf.length) buf.push('');
+      else if (listOpen && !gapPending){ out += '<div class="cl-gap" aria-hidden="true"></div>'; gapPending = true; }
+      continue;
+    }
+    if (listOpen){ out += '</div>'; listOpen = false; }
+    buf.push(line);
+  }
+  flushPlain();
+  if (listOpen) out += '</div>';
+  return out;
+}
+
+/* A tap on a check row: flip that one line's marker ☐ ↔ ■ (whichever alias
+   it wore becomes the standard one), save through the same saveThought() the
+   editor uses (so Cloud Sync's saveThought hook fires too), redraw and put
+   the scroll back where it was. Every other line, photo, keyword and link is
+   left byte-for-byte as it was. */
+function toggleChecklistLine(lineIdx){
+  var t = getCurrentThought();
+  if (!t || state.editing) return false;
+  var idx = parseInt(lineIdx, 10);
+  if (!isFinite(idx) || idx < 0) return false;
+  var lines = clLines(t.text);
+  if (idx >= lines.length) return false;
+  var info = parseChecklistLine(lines[idx]);
+  if (!info) return false;
+  var line = lines[idx];
+  var mark = info.checked ? CL_UNCHECKED : CL_CHECKED;
+  lines[idx] = line.slice(0, info.markStart) + mark + line.slice(info.markEnd);
+  var next = lines.join('\n');
+  if (next === t.text) return false;
+  var scroll = 0;
+  try { if (el.detailScroll) scroll = el.detailScroll.scrollTop || 0; } catch (e) {}
+  var updated = normalizeThought({
+    id: t.id, text: next, category: t.category, keywords: t.keywords,
+    userKeywords: t.userKeywords, userGroup: t.userGroup, pinnedGroup: t.pinnedGroup,
+    excludedLinks: t.excludedLinks, manualLinks: t.manualLinks, photoIds: t.photoIds,
+    fromOcr: t.fromOcr, summary: t.summary, autoGroup: t.autoGroup,
+    createdAt: t.createdAt, updatedAt: Date.now(), x: t.x, y: t.y
+  });
+  saveThought(updated);
+  renderAll();
+  renderDetail();
+  try { if (el.detailScroll) el.detailScroll.scrollTop = scroll; } catch (e) {}
+  return true;
+}
+
 function detailReadHtml(t, nb){
   var chips = t.keywords.length
     ? t.keywords.map(function(k){ return '<span class="chip">' + esc(k) + '</span>'; }).join('')
@@ -20326,12 +20571,12 @@ function detailReadHtml(t, nb){
   }
   /* The first line or sentence keeps the big title face and the rest is
      drawn smaller as .d-body; the saved t.text itself is left whole. */
-  var parts = splitDetailText(t.text);
+  /* v54: a thought with checklist lines is drawn row by row instead
+     (detailTextHtml); every other thought keeps the old split. */
   return '<div class="detail-inner">' +
     '<div class="d-badge"><span class="badge-dot" style="background:' + categoryColorVar(t.category) + '"></span>' + esc(catLabel(t.category).toUpperCase()) + '</div>' +
     summaryHtml +
-    '<h1 class="d-text">' + esc(parts.lead) + '</h1>' +
-    (parts.rest ? '<p class="d-body">' + esc(parts.rest) + '</p>' : '') +
+    detailTextHtml(t) +
     detailPhotosHtml(t) +
     '<div class="d-chips">' + chips + '</div>' +
     '<div class="d-stats">' +
@@ -20626,6 +20871,8 @@ function onDetailInput(e){
      capture field: it follows the text only and never blocks Save. v22: the
      concept pills follow the edit text with the same 160ms pause. */
   if (target.id === 'editText'){
+    /* v54: same "[] " → "☐ " + Enter list continuation as the capture field. */
+    if (!(e && e.isComposing) && !EDIT_CONCEPT.composing) handleChecklistTyping(target);
     checkEditSensitive(String(target.value || ''));
     if (!EDIT_CONCEPT.composing) scheduleEditConceptRefresh();
     return;
@@ -20876,7 +21123,7 @@ function onEditFieldCompositionEnd(e){
   var t = e && e.target;
   if (!t) return;
   if (t.id === 'editKwInput'){ EDIT_KW.composing = false; sizeEditKwInput(); return; }
-  if (t.id === 'editText'){ EDIT_CONCEPT.composing = false; scheduleEditConceptRefresh(); }
+  if (t.id === 'editText'){ EDIT_CONCEPT.composing = false; handleChecklistTyping(t); scheduleEditConceptRefresh(); }
 }
 
 function detailEditHtml(t){
@@ -21258,6 +21505,16 @@ function onDetailClick(e){
     if (a === 'ask-delete'){ openDeleteConfirm(); return; }
     if (a === 'cancel-delete'){ closeDeleteConfirm(); return; }
     if (a === 'confirm-delete'){ confirmDelete(); return; }
+  }
+  /* v54: a checklist row in the reading screen flips only its own line's
+     marker; the tap never starts editing and nothing else on the screen moves. */
+  if (!state.editing){
+    var clRow = target.closest('[data-cl-line]');
+    if (clRow){
+      if (e && e.preventDefault) e.preventDefault();
+      toggleChecklistLine(clRow.getAttribute('data-cl-line'));
+      return;
+    }
   }
   if (state.editing){
     /* The only things a tap acts on in the editor are its own controls: the
