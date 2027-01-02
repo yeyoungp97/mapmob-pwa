@@ -8102,7 +8102,23 @@ var STOP = makeSet([
   '등이','등을','등에','등은','등도','등의','등으로','등과',
   '점이','점은','점을','점에','점도','점만','점의','점으로','점에서',
   '거는','거를','거가','거도','건은','건이','건을','건도','게는','게를','게가',
-  '할수'
+  '할수',
+  /* v56 (2027-01-02, user circled 상대방 and 가까 on IMG_7043): -이 / -히
+     adverbs and generic people words. keywordTokens checks STOP on the token
+     as written (before stripKo) and on the stripped form after it, so a
+     particle cut can never turn 가까이 into the fragment 가까, 일찍이 into
+     일찍, 똑같이 into 똑같, 누군가 into 누군. Only words that are never a
+     topic keyword are listed; ordinary nouns that end in -이 (고양이·어린이·
+     강아지·나이·차이·종이·놀이·먹이·꽃이·높이·깊이·길이·넓이 …) are NOT here —
+     see KO_KEEP_I. Words already in STOP above (많이·같이·가만히·천천히·빨리·
+     열심히·조용히·솔직히·다행히·특히·완전히·전혀·매우·너무·더욱·가장·정말·
+     진짜·항상·늘·자주·가끔·이미·벌써·아직·계속·금방·곧·서로·함께·누구·모두·
+     그쪽·이쪽·저쪽·아무나·누구나) are not repeated. */
+  '가까이','가까이서','가까이에','가까이로','가까이만','가까이도','가까이는','가까이의','가까이까지','가까이부터',
+  '멀리','멀리서','없이','굳이','일찍이','똑같이','서서히','충분히','확실히','간단히','분명히','당연히','흔히','꾸준히','정확히',
+  '상대방','상대','상대들','본인','본인들','자신','자신들','자기','타인','타인들','남들','누군가','누군','모두들','우리들','당신','당신들','여러분','아무나','아무개','사람들','사람',
+  /* v56: cut fragments that are not words of their own — 가까(from 가까이), 일찍(from 일찍이), 똑같(from 똑같이). Stopped too, so an old saved keyword that already holds one of them is never offered again as a suggestion pill. */
+  '가까','일찍','똑같'
 ]);
 var KO_SUFFIX = ['에서는','에서도','에서의','에게서','에게는','에게도','한테서','한테는','으로부터','으로서','으로써','으로는','으로의','까지는','부터는','처럼은',
   '되었습니다','이었습니다','였습니다','했습니다','되었어요','이었어요','였어요','했어요',
@@ -8146,6 +8162,16 @@ var KO_NOUN_DA = makeSet(['바다','소다','사이다','캐나다']);
    stop word plus a particle (것은 → 것), or like a ㄹ-stem verb + 수
    (필수, 실수 …). stripKo and koIsPredicate leave these whole. */
 var KO_KEEP_WHOLE = makeSet(['수요','수도','아이','편의','속도','이의','수다','중도','수은','수로','참가','안과','필수','실수','홀수','일수','골수']);
+
+/* v56 (2027-01-02): real nouns that end in 이 — stripKo's one-syllable
+   particle 이 used to cut them to a non-word (고양이 → 고양, 어린이 → 어린).
+   For these words only the final 이 is kept, the same way KO_KEEP_DO keeps
+   the 도 of 해상도; every other particle still comes off (고양이를 → 고양이,
+   고양이가 → 고양이, 어린이에게 → 어린이). Two-syllable words such as 나이·
+   차이·종이·놀이·먹이·높이·깊이·길이·넓이 were already left whole because the
+   cut would leave one syllable; they are listed in the tests to make sure
+   that stays true. */
+var KO_KEEP_I = makeSet(['고양이','어린이','호랑이','원숭이','지렁이','올챙이','달팽이','거북이','부엉이','떡볶이','계란말이','엉덩이','오토바이','목걸이','귀걸이','넥타이']);
 
 /* v22: ~도(度) nouns (해상도, 만족도, 온도 …) end in 도 but keep it. Without
    this guard stripKo took the final 도 as the particle 도(also), so 해상도를
@@ -8886,6 +8912,8 @@ function stripKo(word){
     for (var i = 0; i < KO_SUFFIX.length; i++){
       var suf = KO_SUFFIX[i];
       if (suf === '도' && has(KO_KEEP_DO, w)) continue;
+      /* v56: 고양이·어린이 keep their final 이 (see KO_KEEP_I). */
+      if (suf === '이' && has(KO_KEEP_I, w)) continue;
       if (w.length - suf.length >= 1 && w.slice(w.length - suf.length) === suf){
         var rest = w.slice(0, w.length - suf.length);
         if (rest.length >= 2 || has(CANON, rest) || (has(STOP, rest) && !has(KO_KEEP_WHOLE, w) && !has(KO_NOUN_DA, w))){
@@ -8898,6 +8926,24 @@ function stripKo(word){
     if (!changed) break;
   }
   return w;
+}
+
+/* v56: true when a Korean token is a STOP word as written, or a STOP word
+   with one particle attached (가까이에 → 가까이, 상대방의 → 상대방,
+   자신에게 → 자신, 사람들이 → 사람들, 누군가가 → 누군가). keywordTokens
+   runs this BEFORE stripKo so a stop adverb like 가까이 is dropped whole and
+   the particle pass never reaches its last 이 to leave 가까 behind; the
+   stripped result is checked against STOP again afterwards. */
+function kwIsStopForm(w){
+  var s = String(w || '');
+  if (has(STOP, s)) return true;
+  for (var i = 0; i < KO_SUFFIX.length; i++){
+    var suf = KO_SUFFIX[i];
+    if (s.length - suf.length >= 1 && s.slice(s.length - suf.length) === suf){
+      if (has(STOP, s.slice(0, s.length - suf.length))) return true;
+    }
+  }
+  return false;
 }
 
 function rawTokens(text){
@@ -8997,19 +9043,29 @@ function keywordTokens(text){
       out.push({ lang: 'en', raw: orig, tok: tok, acronym: acronym, particle: false });
     } else {
       if (koIsPredicate(orig)) continue;
+      /* v56 (user circled 상대방 / 가까): STOP is checked around the particle
+         cut. 1) before — the token as written (가까이, 멀리, 굳이, 상대방,
+         상대방의, 사람들, 사람들이, 누군가 …) is dropped whole, so stripKo
+         never gets to cut the 이 of an adverb and leave a broken fragment
+         (가까·일찍·똑같·누군). 2) after — the stripped form (상대방의 → 상대방,
+         자신에게 → 자신, 사람들이 → 사람들) meets STOP again below. */
+      if (kwIsStopForm(orig)) continue;
       /* v22: question / polite / past ending before the particle pass:
          프로젝트인가요 → 프로젝트, 무엇인가요 → 무엇, 담당하셨나요 →
          담당하셨(→ cut fragment, dropped), 어땠나요 → 어땠 (dropped). */
       var qStem = kwStripQuestionEnding(orig);
       if (qStem !== orig){
         if (!kwQuestionStemOk(qStem)) continue;
+        if (kwIsStopForm(qStem)) continue;                 /* v56: before stripKo */
         var qTok = stripKo(qStem);
+        if (has(STOP, qTok)) continue;                     /* v56: after stripKo */
         if (qTok !== qStem && koIsPredicate(qTok)) continue;
         if (qTok.length < 2 && !has(CANON, qTok)) continue;
         out.push({ lang: 'ko', raw: orig, tok: qTok, acronym: false, particle: qTok !== orig });
         continue;
       }
       var stripped = stripKo(orig);
+      if (has(STOP, stripped)) continue;                   /* v56: after stripKo */
       if (stripped !== orig && koIsPredicate(stripped)) continue;
       if (stripped.length < 2 && !has(CANON, stripped)) continue;
       if (kwEndsWithPreFinal(stripped)) continue;
@@ -9201,6 +9257,8 @@ var KW_TRUSTED_SET = (function(){
   /* ~도 nouns protected from the particle cut (해상도·집중도·피로도 …) are
      also real words for the typo check (집중도 is not a typo of 집중). */
   for (var d in KO_KEEP_DO) if (Object.prototype.hasOwnProperty.call(KO_KEEP_DO, d)) o[d] = true;
+  /* v56: 고양이·어린이 … kept whole by KO_KEEP_I are real words, never typos. */
+  for (var ki in KO_KEEP_I) if (Object.prototype.hasOwnProperty.call(KO_KEEP_I, ki)) o[ki] = true;
   CONCEPT_DICT.forEach(function(c){
     [c.ko, c.en].concat(c.koWords, c.enWords).forEach(function(w){ var k = String(w).toLowerCase(); if (k) o[k] = true; });
   });
